@@ -3297,6 +3297,411 @@
     .preset-pick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dev-result-grid { grid-template-columns: 1fr; }
   }
+
+  /* =========================================================================
+     GAMEPLAY-04B1-UI: モバイル専用レイアウト最適化・他社ログ折りたたみ・キーボード入力追従
+     ※ 681px以上のPCレイアウトは既存表示を完全維持し、680px以下のみへ限定適用
+     ========================================================================= */
+  .rsp-mobile-toggle,
+  .mobile-report-toggle-wrap,
+  .dialogue-expand-btn,
+  .report-mobile-history-row {
+    display: none;
+  }
+
+  /* モーダル表示中のみ背景ページの意図しないスクロールをロック（終了時に必ず解除） */
+  html.modal-scroll-lock,
+  body.modal-scroll-lock {
+    overflow: hidden !important;
+    overscroll-behavior: contain;
+  }
+
+  @media (max-width: 680px) {
+    /* 1. 上部HUD：年月・ロゴ・警戒・5社シェアを320px〜430px幅に切れず収める */
+    .top-hud-bar {
+      top: 4px;
+      left: 5px;
+      right: 5px;
+      padding: 4px 7px;
+      gap: 3px;
+      border-radius: 9px;
+    }
+    .top-identity {
+      gap: 4px;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+    }
+    .top-season-meta,
+    .mode-pill-mini {
+      display: none !important;
+    }
+    .dock-date {
+      font-size: 11.5px;
+      padding: 2px 6px;
+      flex: 0 0 auto;
+    }
+    .dock-logo-pill {
+      height: 20px;
+      padding: 1px 4px;
+      flex: 0 0 auto;
+    }
+    .dock-logo-pill canvas {
+      max-width: 64px;
+      height: auto;
+    }
+    .hud-alert-pill {
+      margin-left: auto;
+      font-size: 10px;
+      padding: 2px 7px;
+      max-width: 122px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 0 1 auto;
+    }
+    .share-bar-slim {
+      height: 6px;
+    }
+    .share-mini-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 2px 5px;
+      font-size: 9.8px;
+      line-height: 1.25;
+    }
+    .share-mini-item {
+      padding: 1px 3px;
+      gap: 2px;
+      font-size: 9.8px;
+    }
+
+    /* 2. 自社ステータス：初期コンパクト（資金/利益/社員/技術＋RCI）、展開で全8項目表示 */
+    .right-status-panel {
+      left: 5px;
+      right: 5px;
+      top: calc(var(--mob-hud-bottom, 64px) + 4px);
+      bottom: auto;
+      width: auto;
+      border-radius: 9px;
+      z-index: 7;
+    }
+    .right-status-panel.mobile-expanded {
+      max-height: calc(100dvh - var(--mob-hud-bottom, 64px) - var(--mob-bottom-safe, 210px) - 10px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      z-index: 9;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58);
+    }
+    .rsp-head {
+      padding: 3px 8px;
+      font-size: 10.8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .rsp-mobile-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      appearance: none;
+      border: 1px solid rgba(147, 197, 253, 0.55);
+      background: rgba(30, 58, 138, 0.65);
+      color: #e0f2fe;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-family: var(--font-ui);
+      font-size: 9.8px;
+      font-weight: 800;
+      line-height: 1.4;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .rsp-mobile-toggle:active { transform: scale(0.96); }
+    .rsp-list {
+      padding: 2px 8px 3px;
+      grid-template-columns: auto minmax(0, 1.15fr) auto minmax(0, 1fr);
+      grid-template-rows: auto;
+      gap: 0 5px;
+    }
+    .right-status-panel:not(.mobile-expanded) .rsp-detail-only {
+      display: none !important;
+    }
+    .rsp-list dt {
+      font-size: 9.2px;
+      padding: 2px 0;
+    }
+    .rsp-list dd {
+      font-size: 10.5px;
+      padding: 2px 0;
+    }
+    .rci-strip-btn {
+      padding: 3px 8px 4px;
+      gap: 6px;
+    }
+    .rci-strip-title { font-size: 9.6px; }
+    .rci-strip-sub { font-size: 9.5px; }
+    .rci-meter { width: 12px; height: 20px; }
+    .rci-lbl { font-size: 8.8px; }
+
+    /* 3. 他社行動報告：完了後自動折りたたみピル＋セーフゾーン内スクロール展開 */
+    .mobile-report-toggle-wrap {
+      position: absolute;
+      top: calc(var(--mob-top-safe, 166px) + 4px);
+      left: 6px;
+      right: 6px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .mobile-report-toggle-wrap.hidden {
+      display: none !important;
+    }
+    .mobile-report-toggle {
+      pointer-events: auto;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(147, 197, 253, 0.72);
+      background: rgba(15, 23, 42, 0.88);
+      color: #e0f2fe;
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .mobile-report-toggle.has-important {
+      border-color: rgba(251, 191, 36, 0.92);
+      background: linear-gradient(135deg, rgba(120, 32, 18, 0.92), rgba(30, 18, 14, 0.94));
+      color: #fef08a;
+    }
+    .mobile-report-toggle:active { transform: scale(0.97); }
+
+    .report-stack-layer {
+      left: 6px;
+      right: 6px;
+      top: calc(var(--mob-top-safe, 166px) + var(--mob-toggle-h, 30px) + 6px);
+      bottom: calc(var(--mob-bottom-safe, 206px) + 6px);
+      width: auto;
+      min-width: 0;
+      z-index: 6;
+      justify-content: flex-start;
+      align-items: stretch;
+      gap: 4px;
+      padding: 6px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      pointer-events: auto;
+      background: rgba(9, 14, 28, 0.78);
+      border: 1px solid rgba(148, 197, 255, 0.36);
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+    }
+    .report-stack-layer.mobile-collapsed {
+      display: none !important;
+    }
+    .report-stack-bubble {
+      width: 100%;
+      max-width: 100%;
+      flex: 0 0 auto;
+      pointer-events: auto;
+      padding: 4px 7px;
+      background: rgba(15, 23, 42, 0.90);
+    }
+    .report-bubble-body { font-size: 11.5px; line-height: 1.32; }
+    .report-mobile-history-row {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 2px;
+      flex: 0 0 auto;
+    }
+    .report-mobile-history-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 197, 255, 0.45);
+      background: rgba(30, 58, 138, 0.72);
+      color: #dbeafe;
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* 4. 中央立ち絵・コマンドレール・セリフ枠（実測高さ連動で重なりゼロ） */
+    .char-stage-layer {
+      top: calc(var(--mob-top-safe, 166px) + 22px);
+      bottom: calc(var(--mob-bottom-safe, 206px) - 10px);
+      height: auto;
+      right: 4px;
+      left: auto;
+      width: min(64%, 248px);
+      max-width: 248px;
+    }
+    .left-cmd-rail {
+      left: 5px;
+      right: 5px;
+      bottom: calc(var(--mob-stack-h, 152px) + 15px);
+      gap: 5px;
+      z-index: 8;
+    }
+    .cat-btn {
+      padding: 7px 3px;
+      font-size: 12px;
+    }
+    .cat-submenu-popover {
+      left: 6px;
+      bottom: calc(var(--mob-bottom-safe, 206px) + 6px);
+      max-height: calc(100dvh - var(--mob-top-safe, 166px) - var(--mob-bottom-safe, 206px) - 14px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      z-index: 10;
+    }
+
+    /* 長い秘書メッセージを全文読める展開ボタン＆内部スクロール */
+    .dialogue-wrap { padding: 0 6px 5px; }
+    .dialogue-box { padding: 10px 10px 7px; min-height: 54px; }
+    .dialogue-box .speaker-badge { font-size: 11px; padding: 1px 10px; top: -11px; left: 10px; }
+    .dialogue-text {
+      font-size: 12px;
+      line-height: 1.38;
+      min-height: 34px;
+      max-height: 52px;
+    }
+    .dialogue-box.msg-expanded .dialogue-text {
+      display: block;
+      -webkit-line-clamp: unset;
+      max-height: min(34dvh, 195px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .dialogue-expand-btn {
+      display: inline-flex;
+      align-items: center;
+      position: absolute;
+      top: -11px;
+      right: 10px;
+      appearance: none;
+      border: 1px solid rgba(147, 197, 253, 0.72);
+      background: rgba(15, 23, 42, 0.94);
+      color: #bae6fd;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-family: var(--font-ui);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.5;
+      cursor: pointer;
+      z-index: 3;
+    }
+    .dialogue-expand-btn.hidden,
+    .dialogue-box.reporting .dialogue-expand-btn {
+      display: none !important;
+    }
+
+    /* 5. キーボード入力時のiOS自動ズーム防止（16px以上）＋VisualViewport固定モーダル */
+    .ui-input,
+    .ui-select,
+    .slider-num-input,
+    #ovModal input[type="text"],
+    #ovModal input[type="number"],
+    #ovModal textarea,
+    #ovModal select {
+      font-size: 16px !important;
+      line-height: 1.35;
+    }
+    .slider-num-input {
+      width: 132px;
+      padding: 5px 8px;
+    }
+
+    #ovModal.center-overlay.active {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100dvh;
+      right: auto;
+      bottom: auto;
+      z-index: 60;
+      padding: 6px;
+      overscroll-behavior: contain;
+    }
+    #ovModal .modal-unit,
+    #ovModal .modal-unit.wide {
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      max-height: 100%;
+      gap: 4px;
+      justify-content: center;
+    }
+    #ovModal .modal-unit-top {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: none;
+      flex-direction: column-reverse;
+      align-items: stretch;
+      justify-content: center;
+      gap: 4px;
+    }
+    #ovModal .glass-card {
+      flex: 0 1 auto;
+      min-height: 0;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    #ovModal .card-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 10px 11px;
+    }
+
+    /* ソフトウェアキーボード表示中／入力フォーカス中：立ち絵・補助セリフを省き入力領域を最大化 */
+    #ovModal.kbd-active {
+      align-items: stretch;
+      padding: 4px;
+    }
+    #ovModal.kbd-active .modal-sd-stage,
+    #ovModal.kbd-active .modal-dialogue-box {
+      display: none !important;
+    }
+    #ovModal.kbd-active .modal-unit {
+      justify-content: flex-start;
+    }
+    #ovModal.kbd-active .modal-unit-top {
+      flex: 1 1 auto;
+      justify-content: flex-start;
+    }
+    #ovModal.kbd-active .glass-card {
+      flex: 1 1 auto;
+      height: 100%;
+      max-height: 100%;
+    }
+    #ovModal.kbd-active .card-head {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    #ovModal.kbd-active .card-body {
+      padding: 8px 10px 18px;
+      gap: 8px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -3450,7 +3855,10 @@
     <div id="catSubmenuList" class="cat-sub-list"></div>
   </div>
 
-  <!-- 2.8 GAMEPLAY-02：社長室背景オーバーレイ 積み上げ式他社行動報告ログ（操作非阻害） -->
+  <!-- 2.8 GAMEPLAY-02/04B1-UI：他社行動報告ログ（スマホ版は終了後自動折りたたみピル＋展開スクロール対応） -->
+  <div id="mobileReportToggleWrap" class="mobile-report-toggle-wrap hidden" aria-label="他社行動報告トグル">
+    <button id="btnMobileReportToggle" class="mobile-report-toggle" type="button" aria-expanded="false" aria-controls="reportStackLayer">他社動向 0件 ▾</button>
+  </div>
   <div id="reportStackLayer" class="report-stack-layer hidden" aria-live="polite" aria-label="他社行動報告ログ"></div>
 
   <!-- 3. 画面中央寄り：キャラクター立ち絵レイヤー（右側ステータスのすぐ左に寄り添うADV構図） -->
@@ -3461,20 +3869,21 @@
     </div>
   </div>
 
-  <!-- 3.5 画面右側：自社ステータス常時表示ウィンドウ（原作準拠8項目・コンパクト） -->
+  <!-- 3.5 画面右側：自社ステータス常時表示ウィンドウ（原作準拠8項目・スマホはコンパクト＋展開切替） -->
   <aside id="selfStatusPanel" class="right-status-panel hidden" aria-label="自社ステータス常時表示">
     <div class="rsp-head">
       <span id="rspCompanyTitle">自社ステータス</span>
+      <button id="btnMobileStatusToggle" class="rsp-mobile-toggle" type="button" aria-expanded="false" aria-controls="rspListGrid">詳細 ▾</button>
     </div>
-    <dl class="rsp-list num">
+    <dl id="rspListGrid" class="rsp-list num">
       <dt>運営金残高</dt><dd id="stCash" class="rsp-val-cash">---</dd>
-      <dt>売上</dt><dd id="stSales">---</dd>
-      <dt>支出</dt><dd id="stExpense">---</dd>
+      <dt class="rsp-detail-only">売上</dt><dd id="stSales" class="rsp-detail-only">---</dd>
+      <dt class="rsp-detail-only">支出</dt><dd id="stExpense" class="rsp-detail-only">---</dd>
       <dt>利益</dt><dd id="stProfit">---</dd>
       <dt>社員数</dt><dd id="stStaff">---</dd>
-      <dt>給料(月給)</dt><dd id="stSalary">---</dd>
+      <dt class="rsp-detail-only">給料(月給)</dt><dd id="stSalary" class="rsp-detail-only">---</dd>
       <dt>技術</dt><dd id="stTech">---</dd>
-      <dt>シェア</dt><dd id="stShare" class="rsp-val-share">---</dd>
+      <dt class="rsp-detail-only">シェア</dt><dd id="stShare" class="rsp-val-share rsp-detail-only">---</dd>
     </dl>
     <!-- GAMEPLAY-04B1: RCI型4部門需要・需給インジケーター（クリックで市場情報を開く） -->
     <button id="rciMarketWidget" class="rci-strip-btn" type="button" title="今月潜在需要・現在在庫から算出した目安（今後の生産は含まない） — クリックで市場情報を開く" aria-label="4部門需給インジケーター（クリックで市場情報を開く）">
@@ -3492,6 +3901,7 @@
     <div class="dialogue-wrap">
       <div id="dialogueBox" class="dialogue-box" aria-live="polite">
         <span id="msgSpeaker" class="speaker-badge">案内</span>
+        <button id="btnMobileMsgExpand" class="dialogue-expand-btn hidden" type="button" aria-expanded="false" aria-controls="msgMain">全文 ▾</button>
         <div id="dialogueReportBar" class="dialogue-report-bar" aria-label="他社行動報告コントロール">
           <span id="reportProgressBadge" class="report-progress-badge num">報告中</span>
           <button id="btnReportInstant" class="report-ctrl-btn" type="button">すべて表示 ▶</button>
@@ -3687,7 +4097,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">Key: sfc_hard_maker_full_remake_saves_04b1_v5 (Format v5 / 04B1分離保存)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04B1-UI-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04b1_v5 (Format v5)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -3798,6 +4208,7 @@
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
   const RULES_SIGNATURE = "GAMEPLAY-04B1-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04B1-UI-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -11870,8 +12281,326 @@
     currentRole: null,
     currentMood: null,
     lastDialogueText: "",
-    modalOnClose: null
+    modalOnClose: null,
+    // GAMEPLAY-04B1-UI: モバイル専用UI状態（セーブデータには一切保存しない）
+    mobileReportCollapsed: false,
+    mobileStatusExpanded: false,
+    mobileMsgExpanded: false,
+    modalScrollLocked: false,
+    lockedScrollY: 0,
+    modalKbdActive: false,
+    modalSawViewportShrink: false,
+    modalFocusOutTimer: null,
+    lastViewportMetrics: null
   };
+
+  function isMobileViewport() {
+    if (typeof window === "undefined") return false;
+    const w = (window.visualViewport && Number.isFinite(window.visualViewport.width))
+      ? window.visualViewport.width
+      : (window.innerWidth || 1024);
+    return w <= 680;
+  }
+
+  function isTextOrNumberInput(el) {
+    if (!el || !el.tagName) return false;
+    const tag = String(el.tagName).toUpperCase();
+    if (tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (tag === "INPUT") {
+      const t = String(el.type || "text").toLowerCase();
+      return !["range", "checkbox", "radio", "button", "submit", "reset", "file", "hidden", "color"].includes(t);
+    }
+    return false;
+  }
+
+  // モバイル画面の上部HUD・自社ステータス・下部コマンド/セリフ/ドックの実測高さをCSS変数へ反映
+  function syncMobileLayoutMetrics() {
+    const screen = $("gameScreen");
+    if (!screen || !screen.style || !screen.getBoundingClientRect) return;
+    if (!isMobileViewport()) {
+      screen.style.removeProperty("--mob-hud-bottom");
+      screen.style.removeProperty("--mob-top-safe");
+      screen.style.removeProperty("--mob-stack-h");
+      screen.style.removeProperty("--mob-bottom-safe");
+      screen.style.removeProperty("--mob-toggle-h");
+      return;
+    }
+
+    const scrRect = screen.getBoundingClientRect();
+    if (!scrRect || scrRect.height <= 0) return;
+
+    const hudEl = document.querySelector && document.querySelector(".top-hud-bar");
+    const hudRect = hudEl && hudEl.getBoundingClientRect ? hudEl.getBoundingClientRect() : null;
+    const hudBottom = hudRect && hudRect.height > 0 ? Math.ceil(hudRect.bottom - scrRect.top) : 64;
+    screen.style.setProperty("--mob-hud-bottom", `${hudBottom}px`);
+
+    const statusEl = $("selfStatusPanel");
+    let topSafe = hudBottom + 4;
+    if (statusEl && !statusEl.classList.contains("hidden") && statusEl.getBoundingClientRect) {
+      const stRect = statusEl.getBoundingClientRect();
+      if (stRect.height > 0) {
+        topSafe = Math.ceil(stRect.bottom - scrRect.top);
+      }
+    }
+    screen.style.setProperty("--mob-top-safe", `${topSafe}px`);
+
+    const stackEl = document.querySelector && document.querySelector(".bottom-overlay-stack");
+    const stackRect = stackEl && stackEl.getBoundingClientRect ? stackEl.getBoundingClientRect() : null;
+    const stackH = stackRect && stackRect.height > 0 ? Math.ceil(stackRect.height) : 152;
+    screen.style.setProperty("--mob-stack-h", `${stackH}px`);
+
+    const railEl = $("leftCmdRail");
+    let bottomSafe = stackH + 15;
+    if (railEl && !railEl.classList.contains("hidden") && railEl.getBoundingClientRect) {
+      const rRect = railEl.getBoundingClientRect();
+      if (rRect.height > 0) {
+        bottomSafe = Math.ceil(stackH + 15 + rRect.height);
+      }
+    }
+    screen.style.setProperty("--mob-bottom-safe", `${bottomSafe}px`);
+
+    const togWrap = $("mobileReportToggleWrap");
+    let toggleH = 0;
+    if (togWrap && !togWrap.classList.contains("hidden") && togWrap.getBoundingClientRect) {
+      const tRect = togWrap.getBoundingClientRect();
+      if (tRect.height > 0) toggleH = Math.ceil(tRect.height);
+    }
+    screen.style.setProperty("--mob-toggle-h", `${toggleH}px`);
+  }
+
+  function setMobileStatusExpanded(expanded) {
+    stateUI.mobileStatusExpanded = !!expanded;
+    const panel = $("selfStatusPanel");
+    const btn = $("btnMobileStatusToggle");
+    if (panel) panel.classList.toggle("mobile-expanded", stateUI.mobileStatusExpanded);
+    if (btn) {
+      btn.setAttribute("aria-expanded", stateUI.mobileStatusExpanded ? "true" : "false");
+      btn.textContent = stateUI.mobileStatusExpanded ? "閉じる ▴" : "詳細 ▾";
+    }
+    syncMobileLayoutMetrics();
+  }
+
+  function syncDialogueExpandUI() {
+    const box = $("dialogueBox");
+    const msgEl = $("msgMain");
+    const btn = $("btnMobileMsgExpand");
+    if (!box || !msgEl || !btn) return;
+    if (!isMobileViewport() || stateUI.isReporting) {
+      box.classList.remove("msg-expanded");
+      stateUI.mobileMsgExpanded = false;
+      btn.classList.add("hidden");
+      btn.setAttribute("aria-expanded", "false");
+      btn.textContent = "全文 ▾";
+      return;
+    }
+    const wasExpanded = box.classList.contains("msg-expanded");
+    if (wasExpanded) box.classList.remove("msg-expanded");
+    const overflows = (msgEl.scrollHeight > msgEl.clientHeight + 2) || ((msgEl.textContent || "").length > 52);
+    if (wasExpanded) box.classList.add("msg-expanded");
+    btn.classList.toggle("hidden", !overflows);
+    btn.setAttribute("aria-expanded", stateUI.mobileMsgExpanded ? "true" : "false");
+    btn.textContent = stateUI.mobileMsgExpanded ? "閉じる ▴" : "全文 ▾";
+  }
+
+  function setMobileMsgExpanded(expanded) {
+    stateUI.mobileMsgExpanded = !!expanded;
+    const box = $("dialogueBox");
+    if (box) box.classList.toggle("msg-expanded", stateUI.mobileMsgExpanded);
+    syncDialogueExpandUI();
+    syncMobileLayoutMetrics();
+  }
+
+  function syncMobileReportUI() {
+    const layer = $("reportStackLayer");
+    const wrap = $("mobileReportToggleWrap");
+    const btn = $("btnMobileReportToggle");
+    const inMain = engine.phase === "player_turn" || stateUI.isReporting;
+    const logs = stateUI.displayedReportLogs || [];
+    const count = logs.length;
+    const hasImportant = logs.some((ev) => ev && ev.important);
+
+    // 報告中またはログ0件でなければ、スマホでのみ折りたたみ状態を反映（PCは常に従来の積み上げ表示）
+    const mobileCollapseActive = !stateUI.isReporting && stateUI.mobileReportCollapsed && count > 0;
+    if (layer) {
+      layer.classList.toggle("hidden", !inMain || count === 0);
+      layer.classList.toggle("mobile-collapsed", mobileCollapseActive);
+      // 履歴モーダル導線（スマホ展開時用・重複追加防止）
+      const histRow = layer.querySelector && layer.querySelector(".report-mobile-history-row");
+      if (count > 0 && !stateUI.isReporting) {
+        if (!histRow) {
+          const row = document.createElement("div");
+          row.className = "report-mobile-history-row";
+          row.innerHTML = `<button type="button" class="report-mobile-history-btn">過去12か月の行動履歴を見る</button>`;
+          const hBtn = row.querySelector && row.querySelector("button");
+          if (hBtn) {
+            hBtn.addEventListener("click", (e) => {
+              if (e && e.stopPropagation) e.stopPropagation();
+              if (engine.phase !== "player_turn" || stateUI.isReporting) return;
+              audio.beepClick();
+              openActionHistoryModal(0);
+            });
+          }
+          layer.appendChild(row);
+        } else if (layer.lastElementChild !== histRow) {
+          layer.appendChild(histRow);
+        }
+      } else if (histRow && histRow.remove) {
+        histRow.remove();
+      }
+    }
+
+    if (wrap && btn) {
+      const showToggle = inMain && count > 0 && !stateUI.isReporting;
+      wrap.classList.toggle("hidden", !showToggle);
+      btn.classList.toggle("has-important", hasImportant);
+      const isExpanded = !stateUI.mobileReportCollapsed;
+      btn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+      if (isExpanded) {
+        btn.textContent = `他社動向 ${count}件を閉じる ▴`;
+      } else {
+        btn.textContent = hasImportant
+          ? `★ 業界速報あり 他社動向 ${count}件 ▾`
+          : `他社動向 ${count}件 ▾`;
+      }
+    }
+    syncMobileLayoutMetrics();
+  }
+
+  function setMobileReportCollapsed(collapsed) {
+    if (stateUI.isReporting) return;
+    stateUI.mobileReportCollapsed = !!collapsed;
+    syncMobileReportUI();
+  }
+
+  // モバイルモーダル表示中のみ背景スクロールを安全にロック（解除漏れゼロ）
+  function lockBackgroundScrollForModal() {
+    if (typeof document === "undefined" || !document.documentElement || !document.body) return;
+    if (!isMobileViewport()) return;
+    if (!stateUI.modalScrollLocked) {
+      stateUI.lockedScrollY = (typeof window !== "undefined" ? (window.scrollY || window.pageYOffset || 0) : 0);
+      stateUI.modalScrollLocked = true;
+    }
+    document.documentElement.classList.add("modal-scroll-lock");
+    document.body.classList.add("modal-scroll-lock");
+  }
+
+  function unlockBackgroundScrollForModal() {
+    if (stateUI.modalFocusOutTimer) {
+      clearTimeout(stateUI.modalFocusOutTimer);
+      stateUI.modalFocusOutTimer = null;
+    }
+    stateUI.modalKbdActive = false;
+    stateUI.modalSawViewportShrink = false;
+    const ov = $("ovModal");
+    if (ov) {
+      ov.classList.remove("kbd-active");
+      if (ov.style) {
+        ov.style.top = "";
+        ov.style.left = "";
+        ov.style.width = "";
+        ov.style.height = "";
+      }
+    }
+    if (typeof document !== "undefined" && document.documentElement && document.body) {
+      document.documentElement.classList.remove("modal-scroll-lock");
+      document.body.classList.remove("modal-scroll-lock");
+    }
+    if (stateUI.modalScrollLocked) {
+      const y = stateUI.lockedScrollY || 0;
+      stateUI.modalScrollLocked = false;
+      stateUI.lockedScrollY = 0;
+      if (typeof window !== "undefined" && typeof window.scrollTo === "function" && Math.abs((window.scrollY || 0) - y) > 2) {
+        try { window.scrollTo(0, y); } catch (_) {}
+      }
+    }
+  }
+
+  // フォーカス中の入力欄をモーダル内 .card-body の内部スクロールだけで可視範囲へ寄せる（window.scrollTo・再生成・blur禁止）
+  function ensureInputVisibleInModal(inputEl) {
+    const body = $("modalBody");
+    if (!body || !inputEl || !body.getBoundingClientRect || !inputEl.getBoundingClientRect) return;
+    if (!body.contains || !body.contains(inputEl)) return;
+    const bRect = body.getBoundingClientRect();
+    const iRect = inputEl.getBoundingClientRect();
+    if (bRect.height <= 0 || iRect.height <= 0) return;
+    const pad = 16;
+    if (iRect.top < bRect.top + pad) {
+      body.scrollTop = Math.max(0, body.scrollTop - (bRect.top + pad - iRect.top));
+    } else if (iRect.bottom > bRect.bottom - pad) {
+      body.scrollTop = body.scrollTop + (iRect.bottom - (bRect.bottom - pad));
+    }
+  }
+
+  // VisualViewport（未対応時は innerHeight/innerWidth）に追従してアクティブモーダルを可視領域へ収める
+  function syncModalVisualViewport({ ensureFocusedVisible = false } = {}) {
+    const ov = $("ovModal");
+    if (!ov) return;
+    const isActive = ov.classList.contains("active");
+    if (!isActive || !isMobileViewport()) {
+      if (ov.style) {
+        ov.style.top = "";
+        ov.style.left = "";
+        ov.style.width = "";
+        ov.style.height = "";
+      }
+      ov.classList.remove("kbd-active");
+      stateUI.modalKbdActive = false;
+      stateUI.modalSawViewportShrink = false;
+      if (!isActive) unlockBackgroundScrollForModal();
+      return;
+    }
+
+    lockBackgroundScrollForModal();
+
+    const vv = (typeof window !== "undefined" && window.visualViewport) ? window.visualViewport : null;
+    const layoutW = (typeof window !== "undefined" && window.innerWidth) ? window.innerWidth : 390;
+    const layoutH = (typeof window !== "undefined" && window.innerHeight) ? window.innerHeight : 844;
+    const vvW = vv && Number.isFinite(vv.width) && vv.width > 0 ? vv.width : layoutW;
+    const vvH = vv && Number.isFinite(vv.height) && vv.height > 0 ? vv.height : layoutH;
+    const vvTop = vv && Number.isFinite(vv.offsetTop) ? Math.max(0, vv.offsetTop) : 0;
+    const vvLeft = vv && Number.isFinite(vv.offsetLeft) ? Math.max(0, vv.offsetLeft) : 0;
+
+    const activeEl = (typeof document !== "undefined") ? document.activeElement : null;
+    const inputFocusedInModal = !!(activeEl && ov.contains && ov.contains(activeEl) && isTextOrNumberInput(activeEl));
+    const shrinkDelta = Math.max(0, layoutH - vvH);
+    const viewportShrunk = shrinkDelta >= 120;
+
+    if (viewportShrunk) {
+      stateUI.modalSawViewportShrink = true;
+    }
+    let kbdActive = inputFocusedInModal || viewportShrunk;
+    // キーボードを閉じた際にフォーカスが残る端末でも、可視領域高さが復帰していれば通常表示へ戻す
+    if (stateUI.modalSawViewportShrink && shrinkDelta < 90) {
+      stateUI.modalSawViewportShrink = false;
+      if (!viewportShrunk) kbdActive = false;
+    }
+
+    stateUI.modalKbdActive = kbdActive;
+    ov.classList.toggle("kbd-active", kbdActive);
+
+    if (ov.style) {
+      ov.style.top = `${Math.round(vvTop)}px`;
+      ov.style.left = `${Math.round(vvLeft)}px`;
+      ov.style.width = `${Math.round(vvW)}px`;
+      ov.style.height = `${Math.round(vvH)}px`;
+    }
+
+    stateUI.lastViewportMetrics = {
+      layoutW,
+      layoutH,
+      vvW: Math.round(vvW),
+      vvH: Math.round(vvH),
+      vvTop: Math.round(vvTop),
+      vvLeft: Math.round(vvLeft),
+      shrinkDelta: Math.round(shrinkDelta),
+      inputFocusedInModal,
+      kbdActive
+    };
+
+    if (ensureFocusedVisible && inputFocusedInModal) {
+      ensureInputVisibleInModal(activeEl);
+    }
+  }
 
   // =========================================================================
   // 6.1 他社行動報告フォーマッタ＆積み上げ式ログコントローラー（GAMEPLAY-02 改修D・E）
@@ -11968,10 +12697,12 @@
   // 積み上げログを画面から完全消去する（ターン消費型コマンド確定／新規開始／タイトル戻り／別ロード時のみ呼ぶ）
   function clearStackedReportLog() {
     stateUI.displayedReportLogs = [];
+    stateUI.mobileReportCollapsed = false;
     const layer = $("reportStackLayer");
     if (layer) {
       layer.innerHTML = "";
     }
+    syncMobileReportUI();
   }
 
   // 1件の積み上げ吹き出しを最下部へ追加（既存ログは自然と上側へ移動）
@@ -12015,14 +12746,19 @@
     }
 
     layer.appendChild(bubble);
+    // モバイル再生中は最新吹き出しが常に見えるよう内部スクロールを追従
+    if (isMobileViewport() && layer.scrollHeight > layer.clientHeight) {
+      layer.scrollTop = layer.scrollHeight;
+    }
 
     if (ev.important) {
       audio.playSE("fanfare");
       showToast(`【業界速報】${formatCompanyActionMessage(ev)}`);
     }
+    syncMobileReportUI();
   }
 
-  // セーブデータからの復元時に直近ログをアニメーションなしで再描画
+  // セーブデータからの復元時に直近ログをアニメーションなしで再描画（スマホは折りたたみ状態で復元）
   function restoreStackedReportLogs(events) {
     clearStackedReportLog();
     if (!Array.isArray(events) || events.length === 0) return;
@@ -12031,14 +12767,19 @@
         appendStackedReportBubble(ev, { animMode: "none" });
       }
     }
+    if (stateUI.displayedReportLogs.length > 0) {
+      stateUI.mobileReportCollapsed = true;
+      syncMobileReportUI();
+    }
   }
 
-  function cancelReportTimers({ runCallback = false } = {}) {
+  function cancelReportTimers({ runCallback = false, autoCollapse = false } = {}) {
     if (stateUI.reportTimer) {
       clearTimeout(stateUI.reportTimer);
       stateUI.reportTimer = null;
     }
     const cb = stateUI.reportOnFinish;
+    const wasGameOver = stateUI.reportIsGameOver;
     stateUI.reportQueue = [];
     stateUI.reportIndex = 0;
     stateUI.reportOnFinish = null;
@@ -12049,6 +12790,12 @@
     const box = $("dialogueBox");
     if (bar) bar.classList.remove("active");
     if (box) box.classList.remove("reporting", "important-news");
+
+    if (autoCollapse && !wasGameOver && stateUI.displayedReportLogs.length > 0) {
+      stateUI.mobileReportCollapsed = true;
+    }
+    syncMobileReportUI();
+    syncDialogueExpandUI();
     if (runCallback && typeof cb === "function") cb();
   }
 
@@ -12064,11 +12811,19 @@
       if (stateUI.reportIsGameOver) {
         const waitMs = stateUI.reportSpeed === "instant" ? 800 : 1450;
         stateUI.reportTimer = setTimeout(() => {
-          cancelReportTimers({ runCallback: true });
+          cancelReportTimers({ runCallback: true, autoCollapse: false });
         }, waitMs);
         return;
       }
-      cancelReportTimers({ runCallback: true });
+      // 重要報告が含まれる場合もスマホ自動折りたたみ前に認識の間を確保
+      const hasImp = stateUI.displayedReportLogs.some((ev) => ev && ev.important);
+      if (hasImp && isMobileViewport()) {
+        stateUI.reportTimer = setTimeout(() => {
+          cancelReportTimers({ runCallback: true, autoCollapse: true });
+        }, stateUI.reportSpeed === "fast" ? 360 : 650);
+        return;
+      }
+      cancelReportTimers({ runCallback: true, autoCollapse: true });
       return;
     }
 
@@ -12103,11 +12858,11 @@
       appendStackedReportBubble(stateUI.reportQueue[stateUI.reportIndex], { animMode: "none" });
       stateUI.reportIndex++;
     }
-    cancelReportTimers({ runCallback: true });
+    cancelReportTimers({ runCallback: true, autoCollapse: true });
   }
 
   function startTurnReportPlayback(events, { onFinish = null, isGameOverFlow = false } = {}) {
-    cancelReportTimers({ runCallback: false });
+    cancelReportTimers({ runCallback: false, autoCollapse: false });
     clearStackedReportLog();
 
     const cpuEvents = (events || []).filter((e) => e.type === "company_action" && !e.isPlayer);
@@ -12116,7 +12871,10 @@
       return;
     }
 
-    // 即時モード：アニメーションなしで全件を一気に積み上げ表示（内容は省略しない）
+    // 新ターンの報告開始時は展開状態から開始する
+    stateUI.mobileReportCollapsed = false;
+
+    // 即時モード：アニメーションなしで全件を生成し、GAME OVER時以外はスマホで自動折りたたみ
     if (stateUI.reportSpeed === "instant") {
       for (const ev of cpuEvents) {
         appendStackedReportBubble(ev, { animMode: "none" });
@@ -12129,9 +12887,12 @@
         const box = $("dialogueBox");
         if (bar) bar.classList.add("active");
         if (box) box.classList.add("reporting", "important-news");
-        stateUI.reportTimer = setTimeout(() => cancelReportTimers({ runCallback: true }), 900);
+        syncMobileReportUI();
+        stateUI.reportTimer = setTimeout(() => cancelReportTimers({ runCallback: true, autoCollapse: false }), 900);
         return;
       }
+      stateUI.mobileReportCollapsed = true;
+      syncMobileReportUI();
       if (typeof onFinish === "function") onFinish();
       return;
     }
@@ -12147,6 +12908,8 @@
     const box = $("dialogueBox");
     if (bar) bar.classList.add("active");
     if (box) box.classList.add("reporting");
+    syncMobileReportUI();
+    syncDialogueExpandUI();
     stepStackedReportPlayback();
   }
 
@@ -12200,9 +12963,17 @@
     };
     if (stateUI.fastText || opts.instant || !text) {
       setAllMsgText(text);
+      stateUI.mobileMsgExpanded = false;
+      const box = $("dialogueBox");
+      if (box) box.classList.remove("msg-expanded");
+      syncDialogueExpandUI();
+      syncMobileLayoutMetrics();
       return;
     }
     setAllMsgText("");
+    stateUI.mobileMsgExpanded = false;
+    const box = $("dialogueBox");
+    if (box) box.classList.remove("msg-expanded");
     let idx = 0;
     stateUI.typeTimer = setInterval(() => {
       idx++;
@@ -12211,8 +12982,11 @@
       if (idx >= text.length) {
         clearInterval(stateUI.typeTimer);
         stateUI.typeTimer = null;
+        syncDialogueExpandUI();
+        syncMobileLayoutMetrics();
       }
     }, 16);
+    syncDialogueExpandUI();
   }
 
   function updateSeasonBackground() {
@@ -12617,7 +13391,13 @@
     }
     const body = $("modalBody");
     body.innerHTML = html;
+    body.scrollTop = 0;
     $("ovModal").classList.add("active");
+    if (stateUI.modalFocusOutTimer) {
+      clearTimeout(stateUI.modalFocusOutTimer);
+      stateUI.modalFocusOutTimer = null;
+    }
+    syncModalVisualViewport();
     if (onReady) onReady(body);
   }
 
@@ -12626,6 +13406,8 @@
     const unit = $("modalUnit");
     if (unit) unit.classList.remove("power-wide");
     closeCategoryMenu();
+    unlockBackgroundScrollForModal();
+    syncMobileLayoutMetrics();
     const cb = stateUI.modalOnClose;
     stateUI.modalOnClose = null;
     if (invokeOnClose && typeof cb === "function") cb();
@@ -15103,7 +15885,7 @@
         <div class="slider-group">
           <div class="slider-top-row">
             <label for="mDevPrice">1台あたり定価（円）</label>
-            <input id="mDevPrice" class="slider-num-input num" type="number" min="0" step="1000" value="${currentPrice}">
+            <input id="mDevPrice" class="slider-num-input num" type="number" inputmode="numeric" min="0" step="1000" value="${currentPrice}">
           </div>
           <input id="mDevPriceRange" class="ui-range" type="range" min="0" max="${Math.max(500000, currentPrice * 3)}" step="1000" value="${currentPrice}">
           <div class="preset-row">
@@ -15368,7 +16150,7 @@
         <div class="slider-group">
           <div class="slider-top-row">
             <label for="mNewPrice">新しい定価（円）</label>
-            <input id="mNewPrice" class="slider-num-input num" type="number" min="0" step="1000" value="${currentPrice}">
+            <input id="mNewPrice" class="slider-num-input num" type="number" inputmode="numeric" min="0" step="1000" value="${currentPrice}">
           </div>
           <input id="mNewPriceRange" class="ui-range" type="range" min="0" max="${Math.max(500000, initAnchor * 3, currentPrice)}" step="1000" value="${currentPrice}">
           <div class="preset-row">
@@ -15507,7 +16289,7 @@
         <div class="slider-group">
           <div class="slider-top-row">
             <label for="mProdQty">生産台数（上限 ${maxProd.toLocaleString()}台）</label>
-            <input id="mProdQty" class="slider-num-input num" type="number" min="0" max="${maxProd}" value="0">
+            <input id="mProdQty" class="slider-num-input num" type="number" inputmode="numeric" min="0" max="${maxProd}" value="0">
           </div>
           <input id="mProdRange" class="ui-range" type="range" min="0" max="${maxProd}" step="1" value="0">
           <div class="preset-row">
@@ -15619,7 +16401,7 @@
         <div class="slider-group">
           <div class="slider-top-row">
             <label for="mHireCount">雇う人数（人） ※上限 ${sliderMax.toLocaleString()}人</label>
-            <input id="mHireCount" class="slider-num-input num" type="number" min="0" max="${sliderMax}" step="${hireStep}" value="100">
+            <input id="mHireCount" class="slider-num-input num" type="number" inputmode="numeric" min="0" max="${sliderMax}" step="${hireStep}" value="100">
           </div>
           <input id="mHireRange" class="ui-range" type="range" min="0" max="${sliderMax}" step="${hireStep}" value="100">
           <div class="preset-row">
@@ -15687,7 +16469,7 @@
         <div class="slider-group">
           <div class="slider-top-row">
             <label for="mSalary">1人あたり月給（万円）</label>
-            <input id="mSalary" class="slider-num-input num" type="number" min="${minSal}" value="${curSal}">
+            <input id="mSalary" class="slider-num-input num" type="number" inputmode="numeric" min="${minSal}" value="${curSal}">
           </div>
           <input id="mSalRange" class="ui-range" type="range" min="${minSal}" max="${maxSal}" step="1" value="${curSal}">
           <div class="preset-row">
@@ -16214,15 +16996,20 @@
     $("leftCmdRail").classList.toggle("hidden", !inMain);
     $("selfStatusPanel").classList.toggle("hidden", !inMain);
     $("charStageLayer").classList.toggle("hidden", !showChar);
-    const stackLayer = $("reportStackLayer");
-    if (stackLayer) {
-      stackLayer.classList.toggle("hidden", !inMain || stateUI.displayedReportLogs.length === 0);
+    if (!inMain) {
+      closeCategoryMenu();
+      setMobileStatusExpanded(false);
     }
-    if (!inMain) closeCategoryMenu();
 
     syncModeUI();
     renderStatusDock();
     renderSaveSlots();
+    syncMobileReportUI();
+    syncDialogueExpandUI();
+    syncMobileLayoutMetrics();
+    if (!$("ovModal").classList.contains("active")) {
+      unlockBackgroundScrollForModal();
+    }
 
     if (engine.phase === "title") {
       drawDotLogo($("titleLogoCanvas"), 5);
@@ -16357,6 +17144,90 @@
     });
   }
 
+  // GAMEPLAY-04B1-UI: モバイル折りたたみトグル群（すべてターン消費なし）
+  const btnMobReport = $("btnMobileReportToggle");
+  if (btnMobReport) {
+    btnMobReport.addEventListener("click", (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (stateUI.isReporting) return;
+      audio.unlock();
+      audio.beepClick();
+      setMobileReportCollapsed(!stateUI.mobileReportCollapsed);
+    });
+  }
+  const btnMobStatus = $("btnMobileStatusToggle");
+  if (btnMobStatus) {
+    btnMobStatus.addEventListener("click", (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      audio.unlock();
+      audio.beepClick();
+      setMobileStatusExpanded(!stateUI.mobileStatusExpanded);
+    });
+  }
+  const btnMobMsg = $("btnMobileMsgExpand");
+  if (btnMobMsg) {
+    btnMobMsg.addEventListener("click", (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (stateUI.isReporting) return;
+      audio.unlock();
+      audio.beepClick();
+      setMobileMsgExpanded(!stateUI.mobileMsgExpanded);
+    });
+  }
+
+  // GAMEPLAY-04B1-UI: モーダル内入力フォーカス＆VisualViewport追従（リスナー重複なし・IME維持）
+  const ovModalEl = $("ovModal");
+  if (ovModalEl) {
+    ovModalEl.addEventListener("focusin", (e) => {
+      if (!isMobileViewport() || !ovModalEl.classList.contains("active")) return;
+      if (!isTextOrNumberInput(e.target)) return;
+      if (stateUI.modalFocusOutTimer) {
+        clearTimeout(stateUI.modalFocusOutTimer);
+        stateUI.modalFocusOutTimer = null;
+      }
+      syncModalVisualViewport({ ensureFocusedVisible: true });
+    });
+    ovModalEl.addEventListener("focusout", () => {
+      if (!isMobileViewport()) return;
+      if (stateUI.modalFocusOutTimer) clearTimeout(stateUI.modalFocusOutTimer);
+      stateUI.modalFocusOutTimer = setTimeout(() => {
+        stateUI.modalFocusOutTimer = null;
+        syncModalVisualViewport({ ensureFocusedVisible: false });
+      }, 80);
+    });
+  }
+  const handleViewportChange = () => {
+    syncMobileLayoutMetrics();
+    syncDialogueExpandUI();
+    const ov = $("ovModal");
+    if (ov && ov.classList.contains("active")) {
+      syncModalVisualViewport({ ensureFocusedVisible: true });
+    }
+  };
+  if (typeof window !== "undefined") {
+    if (window.visualViewport && window.visualViewport.addEventListener) {
+      window.visualViewport.addEventListener("resize", handleViewportChange);
+      window.visualViewport.addEventListener("scroll", handleViewportChange);
+    }
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("orientationchange", handleViewportChange);
+  }
+  if (typeof ResizeObserver === "function") {
+    try {
+      const ro = new ResizeObserver(() => {
+        if (isMobileViewport()) syncMobileLayoutMetrics();
+      });
+      for (const el of [
+        document.querySelector(".top-hud-bar"),
+        $("selfStatusPanel"),
+        document.querySelector(".bottom-overlay-stack"),
+        $("leftCmdRail")
+      ]) {
+        if (el) ro.observe(el);
+      }
+    } catch (_) {}
+  }
+
   // システム設定＆サウンド
   $("btnBgm").addEventListener("click", () => {
     audio.setBgmEnabled(!audio.bgmEnabled);
@@ -16481,6 +17352,8 @@
   });
 
   window.addEventListener("keydown", (e) => {
+    // 日本語IME変換中（isComposing / keyCode 229）はショートカットで横取りしない
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape") {
       if ($("ovModal").classList.contains("active")) {
         audio.playSE("cancel");
@@ -16516,7 +17389,7 @@
     engine, audio, saveManager, HardMakerEngine, CpuThinker,
     COMPANY_DEFS, COMPANY_IDS, COMPANY_LOGOS, CPU_AI_CONFIG, CPU_CASHFLOW_CONFIG, ACTION_META,
     MARKET_SHARE_CONFIG, MARKET_DEMAND_CONFIG, MARKET_SEGMENTS_CONFIG, MARKET_SEGMENT_IDS, PRODUCT_DESIGN_CONFIG,
-    ECONOMY_OPS_CONFIG, TECHNOLOGY_CONFIG, ACQUISITION_CONFIG, ALERT_CONFIG, POWER_MAP_CONFIG, RULES_SIGNATURE,
+    ECONOMY_OPS_CONFIG, TECHNOLOGY_CONFIG, ACQUISITION_CONFIG, ALERT_CONFIG, POWER_MAP_CONFIG, RULES_SIGNATURE, UI_BUILD_SIGNATURE,
     SAVE_STORAGE_KEY, LEGACY_04B0_SAVE_STORAGE_KEY, LEGACY_04A2_SAVE_STORAGE_KEY, SAVE_FORMAT, SAVE_VERSION,
     monthToFiscalIndex, allocateLargestRemainder, getYearSegmentMonthlyTable, getSegmentDemands, getMonthlyMarketDemand,
     normalizeDevPrngState, nextDevPrngStep, getPresetSpec, normalizeProductSpecs, createZeroSegmentMap,
@@ -16538,6 +17411,9 @@
     CATEGORIES, openCategoryMenu, closeCategoryMenu, openCommandForm, openCompanyStatusModal, openActionHistoryModal, openPowerMapModal, openMarketInfoModal, powerMapUIState, openPcQuickActionModal, renderPcDock,
     saveAutosave, loadGameFromData, closeModal, renderAll,
     runEngineCommand, clearStackedReportLog, restoreStackedReportLogs, flushReportPlayback,
+    // GAMEPLAY-04B1-UI: モバイル折りたたみ・レイアウト実測・VisualViewport検証フック
+    stateUI, isMobileViewport, syncMobileLayoutMetrics, syncMobileReportUI, setMobileReportCollapsed,
+    setMobileStatusExpanded, setMobileMsgExpanded, syncDialogueExpandUI, syncModalVisualViewport, unlockBackgroundScrollForModal,
     // 開発者向けCPU思考ログ・表示速度・積み上げログ操作ヘルパー
     getCpuLogs: () => engine.cpuDecisionLogs.slice(),
     getDisplayedReportLogs: () => stateUI.displayedReportLogs.slice(),

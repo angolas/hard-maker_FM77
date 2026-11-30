@@ -2003,7 +2003,7 @@
   /* =========================================================================
      8.5 GAMEPLAY-02 積み上げ式他社行動報告ログ＆可変幅ドットロゴ
          ・社長室背景の上に配置し、左コマンド・右ステータス・立ち絵・下部UIを極力隠さない
-         ・pointer-events: none で操作を一切阻害しない
+         ・会社名と製品名のボタンだけ透過レイヤーで操作を受け付ける
      ========================================================================= */
   .report-stack-layer {
     position: absolute;
@@ -2279,6 +2279,29 @@
     background: #2563eb;
     border-color: #1d4ed8;
     color: #fff;
+  }
+  .report-detail-link {
+    appearance: none;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    padding: 0 2px;
+    text-align: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .report-detail-link:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+  .report-detail-link:disabled { cursor: default; pointer-events: none; }
+  .report-detail-link.report-logo-pill { background: rgba(255, 255, 255, 0.95); padding: 2px 5px; }
+  .report-detail-link.report-comp-name-fallback { color: #e0f2fe; }
+  .report-detail-link.report-logo-pill canvas { border-bottom: 1px solid #64748b; }
+  .product-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 760px) {
+    .report-detail-link { min-height: 32px; padding-inline: 4px; }
   }
   .history-list {
     display: flex;
@@ -4198,7 +4221,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04B2A-UI-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04b2a_v7 (Format v7)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04B2A-UI-PERF-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04b2a_v7 (Format v7)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4309,7 +4332,7 @@
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
   const RULES_SIGNATURE = "GAMEPLAY-04B2A-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04B2A-UI-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04B2A-UI-PERF-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -8242,6 +8265,11 @@
     { chords: [ { name: "Gm9",    root: 43, fifth: 38, notes: [53, 57, 58, 62] }, { name: "Fmaj9",  root: 41, fifth: 45, notes: [52, 55, 57, 60] } ], bass: [43, 48, 41, 37] }
   ];
 
+  const ARRANGE_BGM_LOOKAHEAD_SECONDS = 1.5;
+  const ARRANGE_BGM_TICK_MS = 25;
+  const ARRANGE_BGM_RESTART_LEAD_SECONDS = 0.06;
+  const ARRANGE_BGM_SEASON_LEAD_SECONDS = 0.18;
+
   class JupiterArrangeAudio {
     constructor(initialStyle = "bossa") {
       this.ctx = null;
@@ -8277,6 +8305,7 @@
       this.currentStep = 0;
       this.nextStepTime = 0;
       this.activeNodes = new Set();
+      this.scheduledSteps = [];
     }
 
     applyStyleDefaults(styleName, { keepMasterVolume = true } = {}) {
@@ -8297,7 +8326,9 @@
       const next = (month >= 4 && month <= 9) ? "bossa" : "jazz";
       const changed = (this.style !== next);
       if (changed) {
+        if (this.isPlaying) this._trimSeasonReservations();
         this.applyStyleDefaults(next, { keepMasterVolume: true });
+        this.primeBGM();
       }
       return { changed, style: this.style, name: SEASON_STYLE_DEFAULTS[this.style].name };
     }
@@ -8400,6 +8431,7 @@
 
     _trackNode(node, cleanupNodes) {
       this.activeNodes.add(node);
+      this.scheduledSteps[this.scheduledSteps.length - 1]?.nodes.push(node);
       node.onended = () => {
         this.activeNodes.delete(node);
         for (const n of cleanupNodes) { try { n.disconnect(); } catch (_) {} }
@@ -8480,7 +8512,7 @@
         osc.connect(lp); osc.start(t); osc.stop(stopAt + 0.02);
         created.push(osc);
         if (idx === midiNotes.length - 1) this._trackNode(osc, created);
-        else { this.activeNodes.add(osc); osc.onended = () => this.activeNodes.delete(osc); }
+        else this._trackNode(osc, []);
       });
     }
 
@@ -8639,7 +8671,7 @@
         osc.connect(lp); osc.start(t); osc.stop(stopAt + 0.02);
         created.push(osc);
         if (idx === midiNotes.length - 1) this._trackNode(osc, created);
-        else { this.activeNodes.add(osc); osc.onended = () => this.activeNodes.delete(osc); }
+        else this._trackNode(osc, []);
       });
     }
 
@@ -8752,21 +8784,45 @@
       if (!this.ctx) return;
       this.isPlaying = true;
       this.currentStep = 0;
-      this.nextStepTime = this.ctx.currentTime + 0.06;
+      this.nextStepTime = this.ctx.currentTime + ARRANGE_BGM_RESTART_LEAD_SECONDS;
       this.bgmBus.gain.cancelScheduledValues(this.ctx.currentTime);
       this.bgmBus.gain.setValueAtTime(0.0001, this.ctx.currentTime);
       this.bgmBus.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + 0.05);
 
-      const tick = () => {
-        if (!this.isPlaying || !this.ctx) return;
-        while (this.nextStepTime < this.ctx.currentTime + 0.18) {
-          this._scheduleStep(this.currentStep, this.nextStepTime);
-          this.nextStepTime += this.getStepDuration(this.currentStep);
-          this.currentStep = (this.currentStep + 1) % this.totalSteps;
+      this.primeBGM();
+      this.schedulerTimer = setInterval(() => this.primeBGM(), ARRANGE_BGM_TICK_MS);
+    }
+
+    primeBGM() {
+      if (!this.isPlaying || !this.ctx || this.ctx.state !== "running") return;
+      const now = this.ctx.currentTime;
+      while (this.scheduledSteps.length && this.scheduledSteps[0].time <= now) {
+        this.scheduledSteps.shift();
+      }
+      // 長時間の停止後は未予約の拍から再開。過去分を一斉に発音しない。
+      if (this.nextStepTime < now) this.nextStepTime = now + ARRANGE_BGM_RESTART_LEAD_SECONDS;
+      const horizon = now + ARRANGE_BGM_LOOKAHEAD_SECONDS;
+      while (this.nextStepTime < horizon) {
+        this.scheduledSteps.push({ step: this.currentStep, time: this.nextStepTime, nodes: [] });
+        this._scheduleStep(this.currentStep, this.nextStepTime);
+        this.nextStepTime += this.getStepDuration(this.currentStep);
+        this.currentStep = (this.currentStep + 1) % this.totalSteps;
+      }
+    }
+
+    _trimSeasonReservations() {
+      // 旧版の切替幅を残し、それより先の拍を新しいスタイルで予約し直す。
+      const now = this.ctx.currentTime;
+      const first = this.scheduledSteps.findIndex(({ time }) => time >= now + ARRANGE_BGM_SEASON_LEAD_SECONDS);
+      if (first === -1) return;
+      const cancelled = this.scheduledSteps.splice(first);
+      for (const { nodes } of cancelled) {
+        for (const node of nodes) {
+          if (this.activeNodes.has(node)) node.stop(now);
         }
-      };
-      tick();
-      this.schedulerTimer = setInterval(tick, 25);
+      }
+      this.currentStep = cancelled[0].step;
+      this.nextStepTime = cancelled[0].time;
     }
 
     stopBGM() {
@@ -8777,10 +8833,14 @@
         this.bgmBus.gain.cancelScheduledValues(now);
         this.bgmBus.gain.setTargetAtTime(0.0001, now, 0.015);
       }
-      for (const n of this.activeNodes) {
-        try { n.stop(this.ctx ? this.ctx.currentTime + 0.04 : 0); } catch (_) {}
+      // 再起動直後も予約済みの旧音符を鳴らさない。発音中の音だけ短く減衰。
+      const now = this.ctx ? this.ctx.currentTime : 0;
+      const future = new Set(this.scheduledSteps.filter(({ time }) => time > now).flatMap(({ nodes }) => nodes));
+      for (const node of this.activeNodes) {
+        try { node.stop(now + (future.has(node) ? 0 : 0.04)); } catch (_) {}
       }
       this.activeNodes.clear();
+      this.scheduledSteps.length = 0;
     }
 
     // 文字送り用の控えめで柔らかいソフトクリック
@@ -8954,6 +9014,10 @@
     startBGM() {
       this.bgmActive = true;
       this._startActiveEngine();
+    }
+
+    primeBGM() {
+      if (this.bgmActive && this.bgmEnabled && this.soundMode === "remake") this.arrange.primeBGM();
     }
 
     stopBGM() {
@@ -14629,6 +14693,7 @@
     fastText: false,
     reportSpeed: "normal", // "normal" | "fast" | "instant"
     isReporting: false,
+    isExecutingTurn: false,
     reportQueue: [],
     reportIndex: 0,
     reportTimer: null,
@@ -15053,8 +15118,101 @@
     }
   }
 
+  const PRODUCT_REPORT_ACTIONS = new Set(["develop", "produce", "change_price", "price_changed"]);
+  const PRODUCT_INFO_UNAVAILABLE = "現在この製品の情報はありません";
+
+  function canOpenReportDetails() {
+    return engine.phase === "player_turn" && !stateUI.isReporting && !stateUI.isExecutingTurn;
+  }
+
+  function hasProductDate(year, month) {
+    return Number.isInteger(year) && year > 0 && Number.isInteger(month) && month >= 1 && month <= 12;
+  }
+
+  function getReportProduct(ev) {
+    if (!PRODUCT_REPORT_ACTIONS.has(ev.action) ||
+        !COMPANY_IDS.includes(ev.companyId) || !Number.isInteger(ev.productSlot) ||
+        typeof ev.productName !== "string" || !ev.productName) return null;
+    const company = engine.getPublicCompanyInfo(ev.companyId);
+    if (!company?.alive) return null;
+    const product = company.publicProducts.find((p) => p.id === ev.productSlot);
+    if (!product || product.name !== ev.productName ||
+        !hasProductDate(product.developedYear, product.developedMonth) ||
+        !hasProductDate(ev.year, ev.month)) return null;
+    const reportMonth = calcAbsMonth(ev.year, ev.month);
+    const developmentMonth = calcAbsMonth(product.developedYear, product.developedMonth);
+    // 1社1行動のため、生産・値付けは開発の翌月以降。
+    return (ev.action === "develop" ? developmentMonth === reportMonth : developmentMonth < reportMonth)
+      ? product : null;
+  }
+
+  function wireReportCompanyLink(label, ev, onBack) {
+    if (!label || !COMPANY_IDS.includes(ev.companyId) || !engine.ST[ev.companyId]) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = label.className + " report-detail-link";
+    button.style.cssText = label.style.cssText;
+    button.title = label.title;
+    button.setAttribute("aria-label", "企業情報：" + (ev.companyName || COMPANY_NAMES[ev.companyId]));
+    button.disabled = !canOpenReportDetails();
+    button.append(...label.childNodes);
+    label.replaceWith(button);
+    button.addEventListener("click", () => {
+      if (!canOpenReportDetails()) return;
+      openCompanyStatusModal(ev.companyId, { returnTo: "main", onBack });
+    });
+  }
+
+  function renderReportProductLink(body, ev, { stacked = false, onBack } = {}) {
+    if (ev.action === "stop_product") {
+      body.append("（" + PRODUCT_INFO_UNAVAILABLE + "）");
+      return;
+    }
+    if (!PRODUCT_REPORT_ACTIONS.has(ev.action)) return;
+    if (typeof ev.productName !== "string" || !ev.productName) {
+      body.append("（" + PRODUCT_INFO_UNAVAILABLE + "）");
+      return;
+    }
+    const message = stacked ? formatStackedActionText(ev) : formatCompanyActionMessage(ev);
+    const nameLength = (ev.companyName || COMPANY_NAMES[ev.companyId] || "他社").length;
+    const start = message.indexOf("『", stacked ? 0 : nameLength) + 1;
+    const end = start + ev.productName.length;
+    const product = getReportProduct(ev);
+    body.replaceChildren(message.slice(0, start));
+    if (product) {
+      const button = document.createElement("button");
+      button.className = "report-detail-link";
+      button.type = "button";
+      button.textContent = ev.productName;
+      button.disabled = !canOpenReportDetails();
+      button.addEventListener("click", () => {
+        if (!canOpenReportDetails()) return;
+        openPublicProductModal(ev.companyId, getReportProduct(ev)?.id, { onBack, fromReport: true });
+      });
+      body.append(button);
+    } else {
+      body.append(ev.productName);
+    }
+    if (stacked && isPriceChangeEvent(ev)) {
+      const arrow = document.createElement("span");
+      arrow.className = "report-price-arrow";
+      arrow.textContent = formatYen(ev.oldPrice) + " → " + formatYen(ev.price);
+      body.append("』の価格を改定しました。（", arrow, "）");
+    } else {
+      body.append(message.slice(end));
+    }
+    if (!product) body.append("（" + PRODUCT_INFO_UNAVAILABLE + "）");
+  }
+
+  function syncReportDetailButtons() {
+    $("reportStackLayer")?.querySelectorAll(".report-detail-link").forEach((button) => {
+      button.disabled = !canOpenReportDetails();
+    });
+  }
+
   function setPlayerInputLocked(locked) {
     stateUI.isReporting = !!locked;
+    syncReportDetailButtons();
     const rail = $("leftCmdRail");
     const dock = $("pcDockPanel");
     if (rail) rail.classList.toggle("locked", stateUI.isReporting);
@@ -15113,10 +15271,14 @@
           <span class="report-comp-dot" style="background:${compCol}"></span>
           <span>${escapeHtml(compName)}</span>
         </span>
-        <span class="report-bubble-date num">${ev.year}年${ev.month}月</span>
+        <span class="report-bubble-date num">${escapeHtml(ev.year)}年${escapeHtml(ev.month)}月</span>
       </div>
       <div class="report-bubble-body">${bodyHtml}</div>
     `;
+
+    wireReportCompanyLink(bubble.querySelector(".report-logo-pill"), ev);
+    wireReportCompanyLink(bubble.querySelector(".report-comp-name-fallback"), ev);
+    renderReportProductLink(bubble.querySelector(".report-bubble-body"), ev, { stacked: true });
 
     // 改修E：縦横比1:1・企業別可変幅解像度で原作ドットロゴを描画（MORIYA GAMESも潰れず鮮明）
     const cvs = bubble.querySelector ? bubble.querySelector("canvas") : null;
@@ -15985,6 +16147,63 @@
     });
   }
 
+  function openPublicProductModal(companyId, productId, { onBack, fromReport = false } = {}) {
+    if (!canOpenReportDetails()) return;
+    const company = engine.getPublicCompanyInfo(companyId);
+    const products = company?.alive ? company.publicProducts : [];
+    const index = products.findIndex((p) => p.id === productId);
+    const product = products[index];
+    const hasNav = !!product && products.length > 1;
+    const date = product && hasProductDate(product.developedYear, product.developedMonth)
+      ? '<div class="rival-pc-sub num">開発 ' + product.developedYear + '年' + product.developedMonth + '月</div>'
+      : "";
+    openModal("製品情報", `
+      <div class="company-status-nav">
+        ${hasNav ? '<button class="company-nav-btn" data-product-step="-1" type="button" aria-label="前の製品">◀</button>' : ""}
+        <strong class="company-nav-center">${escapeHtml(company?.name || "他社")}</strong>
+        ${hasNav ? '<button class="company-nav-btn" data-product-step="1" type="button" aria-label="次の製品">▶</button>' : ""}
+      </div>
+      ${product ? `
+        <div class="rival-pc-row">
+          <div class="rival-pc-left">
+            ${renderPcIcon(product.bits, { small: true })}
+            <div style="min-width:0;">
+              <div class="rival-pc-name">${escapeHtml(product.name)} (${product.bits}BIT) ${formatPresetBadgeHtml(product.presetId) || '<span class="rival-pc-sub">プリセット：未設定</span>'}</div>
+              <div class="rival-pc-sub num">現在販売価格 ${formatYen(product.price)}</div>
+              ${date}
+              ${formatSpecsChipsHtml(product.specs) || '<div class="rival-pc-sub">性能：記録なし</div>'}
+            </div>
+          </div>
+          <div class="rival-pc-right">
+            <span class="rival-pc-status ${product.onSale ? "on-sale" : "sold-out"}">${product.onSale ? "販売中" : "在庫切れ"}</span>
+          </div>
+        </div>` : '<div class="hint-box">' + PRODUCT_INFO_UNAVAILABLE + '</div>'}
+      <div class="product-detail-actions">
+        ${onBack ? '<button class="ui-btn" data-product-back type="button">戻る</button>' : ""}
+        ${fromReport && company ? '<button class="ui-btn" data-product-company type="button">企業情報</button>' : ""}
+      </div>
+    `, {
+      onReady: (body) => {
+        body.querySelectorAll("[data-product-step]").forEach((button) => {
+          const step = Number(button.dataset.productStep);
+          button.addEventListener("click", () => {
+            const next = products[(index + step + products.length) % products.length];
+            openPublicProductModal(companyId, next.id, { onBack, fromReport });
+            body.querySelector('[data-product-step="' + step + '"]')?.focus({ preventScroll: true });
+          });
+        });
+        body.querySelector("[data-product-back]")?.addEventListener("click", onBack);
+        $("btnModalClose").focus({ preventScroll: true });
+        body.querySelector("[data-product-company]")?.addEventListener("click", () => {
+          openCompanyStatusModal(companyId, {
+            returnTo: "main",
+            onBack: () => openPublicProductModal(companyId, productId, { onBack, fromReport })
+          });
+        });
+      }
+    });
+  }
+
   function openCompanyStatusModal(companyId, opts = {}) {
     const cid = companyId || engine.PM;
     const st = engine.ST[cid];
@@ -15994,7 +16213,7 @@
     const isSelf = cid === engine.PM;
     const pubInfo = engine.getPublicCompanyInfo(cid);
     const fullProds = engine.getCompanyProducts(cid).filter((p) => p.developed);
-    const pubProds = pubInfo ? pubInfo.publicProducts : [];
+    const pubProds = pubInfo?.alive ? pubInfo.publicProducts : [];
 
     const idxInIds = COMPANY_IDS.indexOf(cid);
     const prevCid = COMPANY_IDS[(idxInIds - 1 + COMPANY_IDS.length) % COMPANY_IDS.length];
@@ -16040,7 +16259,7 @@
                   <div class="rival-pc-left">
                     ${renderPcIcon(p.bits, { small: true })}
                     <div style="min-width:0;">
-                      <div class="rival-pc-name">${escapeHtml(p.name)} <span style="font-size:10.5px;color:#64748b;">(${p.bits}BIT)</span> ${formatPresetBadgeHtml(p.presetId)}</div>
+                      <div class="rival-pc-name"><button type="button" class="report-detail-link" data-company-product="${p.id}">${escapeHtml(p.name)}</button> <span style="font-size:10.5px;color:#64748b;">(${p.bits}BIT)</span> ${formatPresetBadgeHtml(p.presetId)}</div>
                       <div class="rival-pc-sub num">販売価格 ${formatYen(p.price)}</div>
                       ${p.specs ? formatSpecsChipsHtml(p.specs) : ""}
                     </div>
@@ -16052,7 +16271,7 @@
               `).join("")}
             </div>`);
 
-    const backBtnLabel = returnTo === "info_menu"
+    const backBtnLabel = opts.onBack ? "戻る" : returnTo === "info_menu"
       ? "情報メニューへ"
       : (returnTo === "main" ? "企業一覧へ" : "戻る");
     const backBtnId = returnTo === "info_menu" ? "mBackInfo" : "mBackCompanyList";
@@ -16106,7 +16325,17 @@
       headerCloseLabel,
       hideHeaderClose: returnTo === "main",
       onHeaderClose,
-      onReady: () => {
+      onReady: (body) => {
+        body.scrollTop = opts.scrollTop || 0;
+        body.querySelectorAll("[data-company-product]").forEach((button) => {
+          button.disabled = !canOpenReportDetails();
+          button.addEventListener("click", () => {
+            const scrollTop = body.scrollTop;
+            openPublicProductModal(cid, Number(button.dataset.companyProduct), {
+              onBack: () => openCompanyStatusModal(cid, { ...opts, scrollTop })
+            });
+          });
+        });
         drawDotLogo($("mStatusLogo"), cid);
         const btnPrev = $("btnCompPrev");
         const btnNext = $("btnCompNext");
@@ -16115,7 +16344,7 @@
             audio.beepClick();
             const res = engine.executeCommand(10, { targetId: prevCid });
             if (res.ok) setDialogue("調査報告", res.message, "秘書");
-            openCompanyStatusModal(prevCid, { returnTo });
+            openCompanyStatusModal(prevCid, { returnTo, onBack: opts.onBack });
           });
         }
         if (btnNext) {
@@ -16123,7 +16352,7 @@
             audio.beepClick();
             const res = engine.executeCommand(10, { targetId: nextCid });
             if (res.ok) setDialogue("調査報告", res.message, "秘書");
-            openCompanyStatusModal(nextCid, { returnTo });
+            openCompanyStatusModal(nextCid, { returnTo, onBack: opts.onBack });
           });
         }
         const backBtn = $(backBtnId);
@@ -16131,7 +16360,9 @@
           backBtn.addEventListener("click", (e) => {
             if (e && e.stopPropagation) e.stopPropagation();
             audio.beepClick();
-            if (returnTo === "info_menu") {
+            if (opts.onBack) {
+              opts.onBack();
+            } else if (returnTo === "info_menu") {
               openCategoryMenu("info");
             } else {
               openCommandForm(10);
@@ -16148,7 +16379,7 @@
 
 
   // 他社行動履歴モーダル（直近12か月分・企業フィルタ対応・ターン消費なし）
-  function openActionHistoryModal(filterCompanyId = 0) {
+  function openActionHistoryModal(filterCompanyId = 0, scroll = {}) {
     if (engine.phase !== "player_turn" || stateUI.isReporting) return;
     renderCharacter("secretary", determineCharacterMood({ phase: engine.phase }));
     setDialogue("秘書", `直近${CPU_AI_CONFIG.historyRetentionMonths}か月分の他社行動履歴を確認しています（ターン消費なし）。`, "secretary");
@@ -16175,7 +16406,7 @@
               <div class="history-item ${h.important ? "important" : ""} ${isPriceChange ? "price-changed" : ""}" style="border-left-color:${h.important ? "#dc2626" : col};">
                 <div class="history-item-top">
                   <span>
-                    <span class="history-date num">${h.year}年${h.month}月</span>
+                    <span class="history-date num">${escapeHtml(h.year)}年${escapeHtml(h.month)}月</span>
                     <span class="history-comp-name" style="margin-left:6px;color:${col};">${escapeHtml(h.companyName)}</span>
                   </span>
                   <span class="history-action-tag">${escapeHtml(tagLabel)}</span>
@@ -16202,6 +16433,20 @@
     `, {
       wide: true,
       onReady: (body) => {
+        const list = body.querySelector(".history-list");
+        if (list) {
+          let previousScroll;
+          list.addEventListener("click", () => {
+            previousScroll = { list: list.scrollTop, body: body.scrollTop };
+          }, { capture: true });
+          const onBack = () => openActionHistoryModal(filterCompanyId, previousScroll);
+          list.querySelectorAll(".history-item").forEach((row, index) => {
+            wireReportCompanyLink(row.querySelector(".history-comp-name"), filtered[index], onBack);
+            renderReportProductLink(row.querySelector(".history-msg"), filtered[index], { onBack });
+          });
+          list.scrollTop = scroll.list || 0;
+          body.scrollTop = scroll.body || 0;
+        }
         body.querySelectorAll(".history-filter-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             audio.beepClick();
@@ -19309,9 +19554,16 @@
   }
 
   function runEngineCommand(cmdId, params) {
-    if (stateUI.isReporting) return;
+    if (stateUI.isReporting || stateUI.isExecutingTurn) return;
     audio.unlock();
-    const res = engine.executeCommand(cmdId, params);
+    audio.primeBGM();
+    stateUI.isExecutingTurn = true;
+    let res;
+    try {
+      res = engine.executeCommand(cmdId, params);
+    } finally {
+      stateUI.isExecutingTurn = false;
+    }
 
     if (!res.ok) {
       // エラー・資金不足・キャンセル時は前回の積み上げログを消去しない（§5.4）
@@ -19449,6 +19701,7 @@
     $("btnConfirmSettlement").addEventListener("click", () => {
       audio.playSE("confirm");
       // 決算画面を閉じる操作では積み上げログを消去しない（§5.4）＆改修Aにより即プレイヤー手番開始
+      audio.primeBGM();
       engine.confirmSettlement();
       if (engine.phase === "player_turn") saveAutosave();
       finalizePhasePresentation({ afterNote: `${engine.BC}年度が始まりました！` });
@@ -19591,6 +19844,7 @@
     syncModeUI();
     renderStatusDock();
     renderSaveSlots();
+    syncReportDetailButtons();
     syncMobileReportUI();
     syncDialogueExpandUI();
     syncMobileLayoutMetrics();

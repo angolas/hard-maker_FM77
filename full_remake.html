@@ -2299,7 +2299,126 @@
   .report-detail-link.report-logo-pill { background: rgba(255, 255, 255, 0.95); padding: 2px 5px; }
   .report-detail-link.report-comp-name-fallback { color: #e0f2fe; }
   .report-detail-link.report-logo-pill canvas { border-bottom: 1px solid #64748b; }
-  .product-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .advisor-reports {
+    position: absolute;
+    top: 72px;
+    bottom: 240px;
+    left: 136px;
+    width: min(305px, calc(100% - 490px));
+    z-index: 7;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    pointer-events: none;
+  }
+  .advisor-toggle, .advisor-list { pointer-events: auto; }
+  .advisor-role.role-sales { color: #6ee7b7; font-weight: 800; }
+  .advisor-role.role-engineer { color: #67e8f9; font-weight: 800; }
+  @media (min-width: 681px) {
+    .advisor-reports:has(.advisor-list:not([hidden])) ~ .report-stack-layer {
+      top: calc(112px + min(220px, 26dvh));
+    }
+  }
+  @media (min-width: 681px) and (max-width: 960px) {
+    .advisor-reports { left: 124px; }
+  }
+  @media (max-width: 680px) {
+    .advisor-reports {
+      top: calc(var(--mob-top-safe, 166px) + 4px);
+      bottom: calc(var(--mob-bottom-safe, 206px) + 6px);
+      left: auto;
+      right: 6px;
+      width: min(365px, calc(100% - 12px));
+      align-items: flex-end;
+    }
+    .advisor-reports:has(~ .report-stack-layer:not(.hidden):not(.mobile-collapsed)) {
+      width: calc(50% - 8px);
+    }
+    .advisor-reports:has(.advisor-list:not([hidden])) ~ .report-stack-layer { right: calc(50% + 2px); }
+  }
+  .advisor-reports[hidden], .advisor-list[hidden] { display: none; }
+  .advisor-toggle {
+    min-height: 32px;
+    flex: 0 0 auto;
+    background: #1e3a52;
+    color: #f0f9ff;
+    border: 1px solid #7dd3fc;
+    border-radius: 10px;
+    padding: 3px 10px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .advisor-toggle:disabled { opacity: 0.55; cursor: default; }
+  .advisor-list {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    min-height: 0;
+    max-height: min(220px, 26dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 7px;
+    border: 1px solid #52708d;
+    border-radius: 10px;
+    background: #0f172a;
+    box-shadow: 0 6px 14px #0007;
+    color: #f1f5f9;
+    text-align: left;
+    font-size: 12px;
+  }
+  .advisor-item {
+    min-height: 34px;
+    padding: 6px 8px;
+    text-align: left;
+    color: #e2e8f0;
+    font: inherit;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .advisor-item.unread { border-left: 3px solid #7dd3fc; font-weight: 800; }
+  .advisor-toggle:focus-visible, .advisor-item:focus-visible {
+    outline: 2px solid #7dd3fc;
+    outline-offset: -2px;
+  }
+  @media (min-width: 681px) {
+    .dialogue-box.advisor-detail .dialogue-text { display: block; max-height: min(130px, 22dvh); overflow-y: auto; }
+  }
+  .product-browser-head {
+    flex: 0 0 auto;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 4px;
+    background: #f8fafc;
+    border-radius: 8px;
+  }
+  .product-browser-list { flex: 0 0 auto; max-height: none; overflow: visible; }
+  .product-browser-list .rival-pc-name { white-space: normal; }
+  .product-browser-head .company-status-nav { margin-bottom: 0; }
+  .product-browser-head .ui-btn { margin-top: 4px; }
+  .product-browser-list .rival-pc-name, .market-rank-model { overflow-wrap: anywhere; }
+  .product-browser-list .rival-pc-row:focus-visible,
+  .product-browser-list .rival-pc-row.product-highlight {
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+    background: #eff6ff;
+  }
+  .market-rank-table { table-layout: fixed; }
+  .market-rank-table .market-rank-company { width: 19%; overflow-wrap: anywhere; }
+  .market-rank-table .market-rank-value { width: clamp(66px, 23%, 100px); }
+  .market-rank-table .market-rank-date { color: #475569; font-size: 10px; }
+  .market-rank-table .market-rank-model .report-detail-link { max-width: 100%; }
+  @media (max-width: 680px) {
+    .market-rank-table .market-rank-value { width: 68px; white-space: normal; overflow-wrap: anywhere; }
+    .market-rank-table .market-rank-company { width: 16%; }
+    .market-rank-table .market-rank-company .report-comp-dot { display: none !important; }
+  }
   @media (max-width: 760px) {
     .report-detail-link { min-height: 32px; padding-inline: 4px; }
   }
@@ -3983,6 +4102,10 @@
   <div id="mobileReportToggleWrap" class="mobile-report-toggle-wrap hidden" aria-label="他社行動報告トグル">
     <button id="btnMobileReportToggle" class="mobile-report-toggle" type="button" aria-expanded="false" aria-controls="reportStackLayer">他社動向 0件 ▾</button>
   </div>
+  <section id="advisorReports" class="advisor-reports" aria-label="経営報告" hidden>
+    <button id="btnAdvisorReports" class="advisor-toggle" type="button" aria-expanded="false" aria-controls="advisorList">報告 0件 ▾</button>
+    <div id="advisorList" class="advisor-list" hidden></div>
+  </section>
   <div id="reportStackLayer" class="report-stack-layer hidden" aria-live="polite" aria-label="他社行動報告ログ"></div>
 
   <!-- 3. 画面中央寄り：キャラクター立ち絵レイヤー（右側ステータスのすぐ左に寄り添うADV構図） -->
@@ -4221,7 +4344,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04B2A-UI-PERF-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04b2a_v7 (Format v7)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04B2A-ADVISOR-REFINEMENT-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04b2a_v7 (Format v7)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4332,7 +4455,7 @@
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
   const RULES_SIGNATURE = "GAMEPLAY-04B2A-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04B2A-UI-PERF-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04B2A-ADVISOR-REFINEMENT-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -15212,6 +15335,7 @@
 
   function setPlayerInputLocked(locked) {
     stateUI.isReporting = !!locked;
+    syncAdvisorPanel();
     syncReportDetailButtons();
     const rail = $("leftCmdRail");
     const dock = $("pcDockPanel");
@@ -15474,6 +15598,7 @@
   }
 
   function setDialogue(speaker, text, charRoleOrId, moodOrCtx, opts = {}) {
+    $("dialogueBox").classList.toggle("advisor-detail", !!opts.advisorDetail);
     const roleId = normalizeRoleId(charRoleOrId || speaker);
     const mood = (typeof moodOrCtx === "string")
       ? moodOrCtx
@@ -15839,6 +15964,7 @@
             定価 <strong>${formatYen(sd[0])}</strong> ／ 原価 ${formatYen(sd[1])} ／ 在庫 <strong>${Math.floor(sd[2]).toLocaleString()}台</strong>
           </div>
           ${prodObj && prodObj.specs ? formatSpecsChipsHtml(prodObj.specs) : ""}
+          <div class="rival-pc-sub num">${formatDevelopmentDate(prodObj)}</div>
           <div class="num" style="font-size:10.5px;color:${lastSalesInfo.hasRecord ? "#334155" : "#64748b"};margin-top:4px;">先月部門別販売: <strong>${escapeHtml(lastSalesInfo.text)}</strong></div>
         </div>
       </div>
@@ -16147,59 +16273,103 @@
     });
   }
 
-  function openPublicProductModal(companyId, productId, { onBack, fromReport = false } = {}) {
+  function formatDevelopmentDate(product, unknown = "記録なし") {
+    return hasProductDate(product?.developedYear, product?.developedMonth)
+      ? `開発年月：${product.developedYear}年${product.developedMonth}月`
+      : `開発年月：${unknown}`;
+  }
+
+  function hasRecordedSpecs(product) {
+    return MARKET_SEGMENTS_CONFIG.specKeys.every((key) =>
+      Number.isFinite(product?.specs?.[key]) && product.specs[key] >= 0);
+  }
+
+  function getCurrentRankedProduct(rank, result) {
+    if (!rank || !COMPANY_IDS.includes(rank.companyId) || !Number.isInteger(rank.slot) ||
+        !hasProductDate(result?.year, result?.month) || !hasRecordedSpecs(rank)) return null;
+    const company = engine.getPublicCompanyInfo(rank.companyId);
+    if (!company?.alive) return null;
+    const product = company.publicProducts.find(({ id }) => id === rank.slot);
+    if (!product || product.name !== rank.name || product.bits !== rank.bits ||
+        (rank.presetId && product.presetId !== rank.presetId) || !hasRecordedSpecs(product) ||
+        !hasProductDate(product.developedYear, product.developedMonth) ||
+        calcAbsMonth(product.developedYear, product.developedMonth) > calcAbsMonth(result.year, result.month) ||
+        !MARKET_SEGMENTS_CONFIG.specKeys.every((key) => product.specs[key] === rank.specs[key])) return null;
+    return product;
+  }
+
+  function renderPublicProductRow(product, { link = false, highlighted = false } = {}) {
+    const name = escapeHtml(product.name);
+    return `
+      <div class="rival-pc-row${highlighted ? " product-highlight" : ""}" data-product-row="${product.id}"${highlighted ? ' tabindex="-1"' : ""}>
+        <div class="rival-pc-left">
+          ${renderPcIcon(product.bits, { small: true })}
+          <div style="min-width:0;">
+            <div class="rival-pc-name">${link ? `<button type="button" class="report-detail-link" data-company-product="${product.id}">${name}</button>` : name}
+              <span>(${product.bits}BIT)</span> ${formatPresetBadgeHtml(product.presetId) || '<span class="rival-pc-sub">プリセット：未設定</span>'}
+            </div>
+            <div class="rival-pc-sub num">現在販売価格 ${formatYen(product.price)}</div>
+            <div class="rival-pc-sub num">${formatDevelopmentDate(product)}</div>
+            ${formatSpecsChipsHtml(product.specs) || '<div class="rival-pc-sub">性能：記録なし</div>'}
+          </div>
+        </div>
+        <div class="rival-pc-right">
+          <span class="rival-pc-status ${product.onSale ? "on-sale" : "sold-out"}">${product.onSale ? "販売中" : "在庫切れ"}</span>
+        </div>
+      </div>`;
+  }
+
+  function openPublicProductModal(companyId, productId, { onBack, fromReport = false, unavailable = false } = {}) {
     if (!canOpenReportDetails()) return;
     const company = engine.getPublicCompanyInfo(companyId);
     const products = company?.alive ? company.publicProducts : [];
-    const index = products.findIndex((p) => p.id === productId);
-    const product = products[index];
-    const hasNav = !!product && products.length > 1;
-    const date = product && hasProductDate(product.developedYear, product.developedMonth)
-      ? '<div class="rival-pc-sub num">開発 ' + product.developedYear + '年' + product.developedMonth + '月</div>'
-      : "";
-    openModal("製品情報", `
-      <div class="company-status-nav">
-        ${hasNav ? '<button class="company-nav-btn" data-product-step="-1" type="button" aria-label="前の製品">◀</button>' : ""}
-        <strong class="company-nav-center">${escapeHtml(company?.name || "他社")}</strong>
-        ${hasNav ? '<button class="company-nav-btn" data-product-step="1" type="button" aria-label="次の製品">▶</button>' : ""}
+    const liveIds = COMPANY_IDS.filter((id) => engine.ST[id]?.[9]);
+    const index = liveIds.indexOf(companyId);
+    const missing = unavailable || (fromReport && productId === undefined) ||
+      (productId !== undefined && !products.some((p) => p.id === productId));
+    const canSwitch = !missing && index !== -1 && liveIds.length > 1;
+    openModal("メーカー別製品一覧", `
+      <div class="product-browser-head">
+        <div class="company-status-nav">
+          <button class="company-nav-btn" data-maker-step="-1" type="button" aria-label="前のメーカー" ${canSwitch ? "" : "disabled"}>◀</button>
+          <strong class="company-nav-center">${escapeHtml(company?.name || "他社")}${companyId === engine.PM ? "（自社）" : ""}</strong>
+          <button class="company-nav-btn" data-maker-step="1" type="button" aria-label="次のメーカー" ${canSwitch ? "" : "disabled"}>▶</button>
+        </div>
+        ${onBack ? '<button class="ui-btn sm" data-product-back type="button">戻る</button>' : ""}
+        ${fromReport && company ? '<button class="ui-btn sm" data-product-company type="button">企業情報</button>' : ""}
       </div>
-      ${product ? `
-        <div class="rival-pc-row">
-          <div class="rival-pc-left">
-            ${renderPcIcon(product.bits, { small: true })}
-            <div style="min-width:0;">
-              <div class="rival-pc-name">${escapeHtml(product.name)} (${product.bits}BIT) ${formatPresetBadgeHtml(product.presetId) || '<span class="rival-pc-sub">プリセット：未設定</span>'}</div>
-              <div class="rival-pc-sub num">現在販売価格 ${formatYen(product.price)}</div>
-              ${date}
-              ${formatSpecsChipsHtml(product.specs) || '<div class="rival-pc-sub">性能：記録なし</div>'}
-            </div>
-          </div>
-          <div class="rival-pc-right">
-            <span class="rival-pc-status ${product.onSale ? "on-sale" : "sold-out"}">${product.onSale ? "販売中" : "在庫切れ"}</span>
-          </div>
-        </div>` : '<div class="hint-box">' + PRODUCT_INFO_UNAVAILABLE + '</div>'}
-      <div class="product-detail-actions">
-        ${onBack ? '<button class="ui-btn" data-product-back type="button">戻る</button>' : ""}
-        ${fromReport && company ? '<button class="ui-btn" data-product-company type="button">企業情報</button>' : ""}
-      </div>
+      ${missing ? '<div class="hint-box">' + PRODUCT_INFO_UNAVAILABLE + '</div>' :
+        products.length ? `<div class="rival-pc-list product-browser-list">
+          ${products.map((p) => renderPublicProductRow(p, { highlighted: p.id === productId })).join("")}
+        </div>` : '<div class="hint-box">現存製品なし</div>'}
     `, {
       onReady: (body) => {
-        body.querySelectorAll("[data-product-step]").forEach((button) => {
-          const step = Number(button.dataset.productStep);
+        body.querySelectorAll("[data-maker-step]").forEach((button) => {
           button.addEventListener("click", () => {
-            const next = products[(index + step + products.length) % products.length];
-            openPublicProductModal(companyId, next.id, { onBack, fromReport });
-            body.querySelector('[data-product-step="' + step + '"]')?.focus({ preventScroll: true });
+            const step = Number(button.dataset.makerStep);
+            const nextId = liveIds[(index + step + liveIds.length) % liveIds.length];
+            openPublicProductModal(nextId, undefined, { onBack });
+            body.querySelector('[data-maker-step="' + step + '"]')?.focus({ preventScroll: true });
           });
         });
         body.querySelector("[data-product-back]")?.addEventListener("click", onBack);
-        $("btnModalClose").focus({ preventScroll: true });
         body.querySelector("[data-product-company]")?.addEventListener("click", () => {
           openCompanyStatusModal(companyId, {
             returnTo: "main",
-            onBack: () => openPublicProductModal(companyId, productId, { onBack, fromReport })
+            onBack: () => openPublicProductModal(companyId, productId, { onBack, fromReport, unavailable })
           });
         });
+        const row = body.querySelector(".product-highlight");
+        if (row) {
+          const top = body.querySelector(".product-browser-head").getBoundingClientRect().bottom;
+          const rect = row.getBoundingClientRect();
+          if (rect.top < top || rect.bottom > body.getBoundingClientRect().bottom) {
+            body.scrollTop += rect.top - top - 6;
+          }
+          row.focus({ preventScroll: true });
+        } else {
+          $("btnModalClose").focus({ preventScroll: true });
+        }
       }
     });
   }
@@ -16240,7 +16410,8 @@
                   <div class="rival-pc-left">
                     ${renderPcIcon(p.bits, { small: true })}
                     <div style="min-width:0;">
-                      <div class="rival-pc-name">${escapeHtml(p.name)} <span style="font-size:10.5px;color:#64748b;">(${p.bits}BIT)</span> ${formatPresetBadgeHtml(p.presetId)}</div>
+                      <div class="rival-pc-name"><button type="button" class="report-detail-link" data-company-product="${p.id}">${escapeHtml(p.name)}</button> <span style="font-size:10.5px;color:#64748b;">(${p.bits}BIT)</span> ${formatPresetBadgeHtml(p.presetId)}</div>
+                      <div class="rival-pc-sub num">${formatDevelopmentDate(p)}</div>
                       <div class="rival-pc-sub num">定価 ${formatYen(p.price)} ／ 原価 ${formatYen(p.unitCost)} ／ 在庫 ${Math.floor(p.stock).toLocaleString()}台</div>
                       ${p.specs ? formatSpecsChipsHtml(p.specs) : ""}
                     </div>
@@ -16254,21 +16425,7 @@
       : (pubProds.length === 0
           ? `<div class="hint-box">${st[9] ? "現在、発売中または開発済みのパソコンはありません。" : "買収済みのため保有製品はありません。"}</div>`
           : `<div class="rival-pc-list">
-              ${pubProds.map((p) => `
-                <div class="rival-pc-row">
-                  <div class="rival-pc-left">
-                    ${renderPcIcon(p.bits, { small: true })}
-                    <div style="min-width:0;">
-                      <div class="rival-pc-name"><button type="button" class="report-detail-link" data-company-product="${p.id}">${escapeHtml(p.name)}</button> <span style="font-size:10.5px;color:#64748b;">(${p.bits}BIT)</span> ${formatPresetBadgeHtml(p.presetId)}</div>
-                      <div class="rival-pc-sub num">販売価格 ${formatYen(p.price)}</div>
-                      ${p.specs ? formatSpecsChipsHtml(p.specs) : ""}
-                    </div>
-                  </div>
-                  <div class="rival-pc-right">
-                    <span class="rival-pc-status ${p.onSale ? "on-sale" : "sold-out"}">${p.onSale ? "販売中" : "在庫切れ"}</span>
-                  </div>
-                </div>
-              `).join("")}
+              ${pubProds.map((p) => renderPublicProductRow(p, { link: true })).join("")}
             </div>`);
 
     const backBtnLabel = opts.onBack ? "戻る" : returnTo === "info_menu"
@@ -17997,7 +18154,7 @@
     return `${result.year}年${result.month}月の需要充足率は ${fill.toFixed(1)}% でした。未充足需要（${unsat.toLocaleString()}台）が残っています。`;
   }
 
-  function openMarketInfoModal({ tab = null, range = null, showAllRanking = null, _internal = false } = {}) {
+  function openMarketInfoModal({ tab = null, range = null, showAllRanking = null, _internal = false, scroll = null } = {}) {
     if (engine.phase !== "player_turn" || stateUI.isReporting) return;
     if (tab && (tab === "overview" || tab === "history")) marketInfoUIState.tab = tab;
     if (range && ["12m", "36m", "all"].includes(range)) marketInfoUIState.range = range;
@@ -18013,6 +18170,7 @@
     const nextGauge = engine.getNextMonthWholesaleGauge();
     const curPred = engine.predictMonthlyMarket({ companyId: engine.PM });
     const last = engine.lastMarketResult;
+    let displayedRanking = [];
 
     // 現在の全社合計在庫（先月末残存在庫とは別時点として明確に区別）
     let currentAllStock = 0;
@@ -18117,7 +18275,7 @@
       `;
     } else {
       const allRank = Array.isArray(last.ranking) ? last.ranking : [];
-      const shownRank = marketInfoUIState.showAllRanking ? allRank : allRank.slice(0, 10);
+      displayedRanking = marketInfoUIState.showAllRanking ? allRank : allRank.slice(0, 10);
       const hasMore = allRank.length > 10;
 
       const lastSegRowHtml = last.bySegment ? `
@@ -18143,27 +18301,29 @@
         </div>
       ` : "";
 
-      const rankRowsHtml = shownRank.length === 0
-        ? `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:12px;">${last.year}年${last.month}月は販売実績のある製品がありませんでした。</td></tr>`
-        : shownRank.map((r, idx) => {
+      const rankRowsHtml = displayedRanking.length === 0
+        ? `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:12px;">${last.year}年${last.month}月は販売実績のある製品がありませんでした。</td></tr>`
+        : displayedRanking.map((r, idx) => {
             const rankNo = idx + 1;
             const rankCls = rankNo === 1 ? "top1" : (rankNo === 2 ? "top2" : (rankNo === 3 ? "top3" : ""));
             const isSelf = r.companyId === engine.PM;
             const specInline = r.specs ? formatSpecsInlineText(r.specs) : "";
+            const current = getCurrentRankedProduct(r, last);
+            const bits = [8, 16, 32, 64].includes(r.bits) ? r.bits + "BIT" : "BIT不明";
             return `
               <tr class="${isSelf ? "market-self-row" : ""}">
                 <td style="width:30px;text-align:center;"><span class="market-rank-num ${rankCls}">${rankNo}</span></td>
-                <td>
+                <td class="market-rank-company">
                   <span class="report-comp-dot" style="display:inline-block;vertical-align:middle;margin-right:4px;background:${COMPANY_COLORS[r.companyId] || "#64748b"}"></span>
                   <strong>${escapeHtml(r.companyName)}</strong>${isSelf ? ` <span class="pm-self-pill">自社</span>` : ""}
                 </td>
-                <td>
-                  <strong>${escapeHtml(r.name)}</strong> ${formatPresetBadgeHtml(r.presetId)}${r.soldOut ? ` <span style="font-size:9.5px;color:#dc2626;font-weight:800;">[完売]</span>` : ""}
+                <td class="market-rank-model">
+                  <strong><button class="report-detail-link" type="button" data-ranked-product="${idx}">${escapeHtml(r.name)}</button></strong> ${formatPresetBadgeHtml(r.presetId)}${r.soldOut ? ` <span style="font-size:9.5px;color:#dc2626;font-weight:800;">[完売]</span>` : ""}
+                  <div class="market-rank-date num">${bits} ／ ${formatDevelopmentDate(current, "不明")}</div>
                   ${specInline ? `<div class="num" style="font-size:9.5px;color:#64748b;">${escapeHtml(specInline)}</div>` : ""}
                 </td>
-                <td class="num market-hide-sm">${r.bits}BIT</td>
-                <td class="num">${formatYen(r.price)}</td>
-                <td class="num"><strong>${Math.floor(r.sold).toLocaleString()}台</strong></td>
+                <td class="num market-rank-value">${formatYen(r.price)}</td>
+                <td class="num market-rank-value"><strong>${Math.floor(r.sold).toLocaleString()}台</strong></td>
               </tr>
             `;
           }).join("");
@@ -18202,6 +18362,7 @@
           ${hasMore ? `<button id="mToggleAllRank" type="button" class="ui-btn sm">${marketInfoUIState.showAllRanking ? "上位10件に戻す" : `全${allRank.length}機種を表示`}</button>` : ""}
         </div>
 
+        <div class="rival-pc-sub">価格は販売確定時点のものです。現在の価格と異なる場合があります。</div>
         <div class="market-rank-wrap">
           <div class="market-rank-scroll">
             <table class="market-rank-table">
@@ -18210,9 +18371,8 @@
                   <th style="width:30px;text-align:center;">順位</th>
                   <th>会社</th>
                   <th>製品名 / 設計・性能</th>
-                  <th class="num market-hide-sm">BIT</th>
-                  <th class="num">販売価格</th>
-                  <th class="num">販売台数</th>
+                  <th class="num market-rank-value">当時価格</th>
+                  <th class="num market-rank-value">販売台数</th>
                 </tr>
               </thead>
               <tbody>${rankRowsHtml}</tbody>
@@ -18242,6 +18402,26 @@
       powerWide: true,
       role: "sales",
       onReady: (body) => {
+        const rankScroll = body.querySelector(".market-rank-scroll");
+        body.querySelectorAll("[data-ranked-product]").forEach((button) => {
+          button.addEventListener("click", () => {
+            if (!canOpenReportDetails()) return;
+            const rank = displayedRanking[Number(button.dataset.rankedProduct)];
+            const product = getCurrentRankedProduct(rank, last);
+            const previous = {
+              tab: activeTab, range: marketInfoUIState.range,
+              showAllRanking: marketInfoUIState.showAllRanking,
+              scroll: { body: body.scrollTop, rank: rankScroll.scrollTop }, _internal: true
+            };
+            openPublicProductModal(rank.companyId, product?.id, {
+              unavailable: !product, onBack: () => openMarketInfoModal(previous)
+            });
+          });
+        });
+        if (scroll) {
+          if (rankScroll) rankScroll.scrollTop = scroll.rank;
+          body.scrollTop = scroll.body;
+        }
         body.querySelectorAll("[data-mkt-tab]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const nextTab = btn.getAttribute("data-mkt-tab");
@@ -18340,6 +18520,7 @@
                   <dt>在庫</dt><dd>${Math.floor(sd[2]).toLocaleString()}台</dd>
                 </dl>
                 ${prodObj && prodObj.specs ? formatSpecsChipsHtml(prodObj.specs) : ""}
+                <div class="rival-pc-sub num">${formatDevelopmentDate(prodObj)}</div>
                 <div class="num" style="font-size:9.5px;color:${lastSalesInfo && lastSalesInfo.hasRecord ? "#334155" : "#64748b"};margin-top:2px;">先月部門別販売: ${escapeHtml(lastSalesInfo ? lastSalesInfo.text : "実績なし")}</div>
                 <div class="pc-quick-actions">
                   <button type="button" class="pc-qbtn" data-qcmd="5" data-slot="${u}">生産</button>
@@ -19105,6 +19286,7 @@
         </div>
 
         <div id="mProdLastSales" class="prod-last-sales-box num"></div>
+        <div id="mProdDevelopmentDate" class="rival-pc-sub num"></div>
 
         <div class="slider-group">
           <div class="slider-top-row">
@@ -19132,6 +19314,7 @@
           const rng = $("mProdRange");
           const hint = $("mProdHint");
           const lastSalesEl = $("mProdLastSales");
+          const developmentDateEl = $("mProdDevelopmentDate");
 
           const getAffordableMax = (slot) => {
             const unitCostMan = engine.SD[slot][1] / 10000;
@@ -19141,6 +19324,7 @@
 
           const updateHint = () => {
             const prodObj = engine.products[engine.PM] ? engine.products[engine.PM][selectedSlot] : null;
+            developmentDateEl.textContent = formatDevelopmentDate(prodObj);
             if (lastSalesEl) {
               const ls = formatProductLastMonthSales(prodObj, engine);
               const prodName = engine.PN[selectedSlot] || `NO.${selectedSlot}`;
@@ -19405,13 +19589,311 @@
     }
   }
 
-  function showPlayerTurnPrompt({ prefix = "", includeAlerts = true } = {}) {
-    const mo = calcDisplayMonth(engine.BE);
-    const report = includeAlerts
-      ? (engine.lastAlertReport || engine.evaluateAcquisitionAlerts({ playerId: engine.PM, updateHistory: false }))
-      : null;
-    const alertSummary = report ? buildSecretaryAlertSummary(report) : { items: [], text: "", hasUrgent: false };
+  const ADVISOR_CONFIG = Object.freeze({
+    maxReports: 50,
+    nearGateMargin: 0.15,
+    monthsAhead: 6,
+    rivalRecentMonths: 12,
+    rivalQualityLead: 1.15,
+    rivalDemandShare: 0.05,
+    lowMonths: 2,
+    lowSalesRatio: 0.50,
+    lowSellThrough: 0.05,
+    minLeftoverStock: 100,
+    highPriceToBudget: 1.25,
+    rivalSalesLead: 2
+  });
+  const advisor = {
+    reports: [], opened: false, lastMonth: null, pairs: new Map(),
+    products: new Map(), acquisitions: [], completedAcquisitions: new Set()
+  };
 
+  function resetAdvisorReports() {
+    advisor.reports.length = 0;
+    advisor.opened = false;
+    advisor.lastMonth = null;
+    advisor.pairs.clear();
+    advisor.products.clear();
+    advisor.acquisitions.length = 0;
+    advisor.completedAcquisitions.clear();
+    renderAdvisorList();
+  }
+
+  function syncAdvisorPanel() {
+    const host = $("advisorReports");
+    const button = $("btnAdvisorReports");
+    const readable = canOpenReportDetails();
+    host.hidden = engine.phase !== "player_turn";
+    button.disabled = !readable;
+    button.setAttribute("aria-expanded", String(readable && advisor.opened));
+    $("advisorList").hidden = !readable || !advisor.opened;
+    const unread = advisor.reports.filter((report) => !report.read).length;
+    button.textContent = `報告 ${advisor.reports.length}件${unread ? "（未読 " + unread + "）" : ""} ${advisor.opened && readable ? "▴" : "▾"}`;
+  }
+
+  function renderAdvisorList() {
+    const list = $("advisorList");
+    const scroll = list.scrollTop;
+    list.replaceChildren();
+    for (const report of advisor.reports) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "advisor-item";
+      button.classList.toggle("unread", !report.read);
+      const role = CHARACTER_META[report.role];
+      const name = document.createElement("span");
+      name.className = "advisor-role " + role.badgeClass;
+      name.textContent = role.name;
+      button.append(`${report.year}年${report.month}月 · `, name, ` · ${report.title}`);
+      button.addEventListener("click", () => {
+        if (!canOpenReportDetails() || !advisor.opened || $("ovModal").classList.contains("active")) return;
+        report.read = true;
+        button.classList.remove("unread");
+        const label = report.resumed ? "再開時の現状確認" : `${report.year}年${report.month}月の報告`;
+        setDialogue(CHARACTER_META[report.role].name, `【${label}】${report.detail}`, report.role, report.mood, { instant: true, advisorDetail: true });
+        if (isMobileViewport() && !$("btnMobileMsgExpand").classList.contains("hidden")) {
+          setMobileMsgExpanded(true);
+        }
+        syncAdvisorPanel();
+      });
+      list.append(button);
+    }
+    if (!list.childElementCount) list.textContent = "現在、報告はありません。";
+    list.scrollTop = scroll;
+    syncAdvisorPanel();
+  }
+
+  function queueAdvisorAcquisitions(events) {
+    for (const ev of events) {
+      if (ev.type === "company_action" && ev.action === "buy_company" &&
+          ev.companyId !== engine.PM && ev.targetCompanyId !== engine.PM) {
+        advisor.acquisitions.push({
+          year: ev.year, month: ev.month, buyer: ev.companyId, target: ev.targetCompanyId, price: ev.buyPrice
+        });
+      }
+    }
+  }
+
+  function collectAdvisorAcquisitions(add) {
+    for (const { year, month, buyer, target, price } of advisor.acquisitions.splice(0)) {
+      const key = `${buyer}-${target}`;
+      if (advisor.completedAcquisitions.has(key)) continue;
+      advisor.completedAcquisitions.add(key);
+      const title = `${COMPANY_NAMES[buyer]}が${COMPANY_NAMES[target]}を買収`;
+      const priceText = Number.isFinite(price) ? `買収価格は${formatManYen(price)}です。` : "";
+      add("sales", "normal", title, `${title}しました。${priceText}`, { year, month });
+    }
+
+    const report = engine.lastAlertReport || engine.evaluateAcquisitionAlerts({ playerId: engine.PM, updateHistory: false });
+    for (const buyer of COMPANY_IDS) {
+      for (const target of COMPANY_IDS) {
+        const cell = report.matrix?.[buyer]?.[target];
+        if (!cell?.alive || !cell.assessment || buyer === target) continue;
+        const key = `${buyer}-${target}`;
+        const threat = target === engine.PM;
+        const opportunity = buyer === engine.PM;
+        const assessment = cell.assessment;
+        // 買収可能を先に評価し、80%を飛び越えた場合も下の段階は通知済みとする。
+        const stage = assessment.canAcquire ? 2
+          : (threat || opportunity) && cell.reachRatio >= POWER_MAP_CONFIG.warningArrowRatio ? 1 : 0;
+        if (stage <= (advisor.pairs.get(key) || 0) || advisor.completedAcquisitions.has(key)) continue;
+        advisor.pairs.set(key, stage);
+
+        const from = COMPANY_NAMES[buyer];
+        const to = COMPANY_NAMES[target];
+        const mood = threat ? "worried" : opportunity ? "happy" : "normal";
+        if (stage === 2) {
+          const title = opportunity ? `${to}を買収可能`
+            : `${from}が${threat ? "自社" : to}を買収可能`;
+          let detail = opportunity ? `${to}を買収できる資金がそろいました。`
+            : `${from}は${threat ? "わが社" : to}を買収できる状態です。`;
+          if (opportunity && Number.isFinite(assessment.cashAfterBuy)) {
+            detail += `代金支払い後の残金は${formatManYen(assessment.cashAfterBuy)}の見込みです。`;
+          }
+          add("sales", mood, title, detail);
+          continue;
+        }
+
+        const pct = Math.floor(cell.reachRatio * 100);
+        const title = threat ? `${from}からの買収に警戒` : `${to}の買収に接近`;
+        let detail = threat ? `${from}の資金は、わが社の買収に必要な額の${pct}%に達しました。`
+          : `${to}の買収に必要な資金の${pct}%がそろいました。`;
+        if (cell.reachRatio >= 1) {
+          detail += "買収の成立条件はまだそろっていません。";
+        } else if (opportunity && assessment.shortfall > 0 && Number.isFinite(assessment.shortfall)) {
+          detail += `あと${formatManYen(assessment.shortfall)}です。`;
+        } else if (threat) {
+          detail += "次の決算には注意が必要ですね。";
+        }
+        add("sales", mood, title, detail);
+      }
+    }
+  }
+
+  function advisorProductIdentity(product) {
+    return JSON.stringify([product.id, product.name, product.developedYear, product.developedMonth]);
+  }
+
+  function advisorMainSegment(product) {
+    const sold = product.totalSoldBySegment;
+    const segment = MARKET_SEGMENT_IDS.reduce((best, key) =>
+      (sold?.[key] || 0) > (sold?.[best] || 0) ? key : best, null);
+    if (segment) return { segment, source: "累計販売の中心" };
+    return MARKET_SEGMENT_IDS.includes(product.presetId)
+      ? { segment: product.presetId, source: "想定用途" } : { segment: null, source: "" };
+  }
+
+  function assessAdvisorObsolescence(product, primary, min, futureMin) {
+    if (!hasRecordedSpecs(product)) return { level: 0, live: [] };
+    const current = MARKET_SEGMENT_IDS.map((segment) =>
+      [segment, checkProductMinimumRequirements(product, segment, min)]);
+    const live = current.filter(([, gate]) => gate.ok).map(([segment]) => segment);
+    if (!live.length) return { level: 2, live };
+    if (!primary) return { level: 0, live };
+    const [, gate] = current.find(([segment]) => segment === primary);
+    const margin = Math.min(gate.actualCpu / gate.minCpu, gate.actualQualityQ / gate.minQualityQ) - 1;
+    const nextGate = checkProductMinimumRequirements(product, primary, futureMin);
+    return { level: !gate.ok || margin <= ADVISOR_CONFIG.nearGateMargin || !nextGate.ok ? 1 : 0, live };
+  }
+
+  function getAdvisorSalesSample(product, segment, market, turnMonth, isBaseline) {
+    if (isBaseline || !segment || !hasRecordedSpecs(product) || !hasProductDate(market?.year, market?.month)) return null;
+    const month = calcAbsMonth(market.year, market.month);
+    const dated = hasProductDate(product.developedYear, product.developedMonth);
+    const inMarket = dated && calcAbsMonth(product.developedYear, product.developedMonth) < month;
+    const demand = market.bySegment?.[segment]?.demand;
+    if (month !== turnMonth - 1 || !inMarket || product.monthsActive < 2 ||
+        product.totalSold <= 0 || !Number.isFinite(product.stock) || product.stock < ADVISOR_CONFIG.minLeftoverStock ||
+        !Number.isFinite(demand) || demand <= 0) return null;
+    const rank = market.ranking?.find((row) => row.companyId === engine.PM && row.slot === product.id);
+    // player_turn 直前の自社在庫・販売値は先月の確定分。ランキング非掲載だけでゼロとはみなさない。
+    if (rank && (!getCurrentRankedProduct(rank, market) || rank.soldOut || rank.endStock !== product.stock)) return null;
+    const sold = product.lastSoldBySegment?.[segment];
+    const total = product.lastSold;
+    if (!Number.isFinite(sold) || sold < 0 || !Number.isFinite(total) || total < sold ||
+        (rank ? rank.sold !== total || rank.soldBySegment?.[segment] !== sold : total !== 0)) return null;
+    return { month, sold, share: sold / demand, total, stock: product.stock, price: rank?.price ?? product.price };
+  }
+
+  function getAdvisorSalesReason(product, segment, sample, market, min) {
+    if (!checkProductMinimumRequirements(product, segment, min).ok) return null;
+    const seg = MARKET_SEGMENTS_CONFIG.segments[segment];
+    if (sample.price >= seg.budgetYen * ADVISOR_CONFIG.highPriceToBudget) return { key: "price" };
+    const quality = computeProductSegmentQualityQ(product.specs, segment);
+    const rival = (market.ranking || []).find((row) =>
+      row.companyId !== engine.PM && hasRecordedSpecs(row) &&
+      row.soldBySegment?.[segment] > 0 &&
+      row.soldBySegment[segment] >= Math.max(sample.sold * ADVISOR_CONFIG.rivalSalesLead,
+        market.bySegment[segment].demand * ADVISOR_CONFIG.rivalDemandShare) &&
+      Number.isFinite(row.price) && (row.price <= sample.price ||
+        computeProductSegmentQualityQ(row.specs, segment) >= quality * ADVISOR_CONFIG.rivalQualityLead));
+    return rival ? { key: "competition", name: rival.name, sold: rival.soldBySegment[segment] } : null;
+  }
+
+  function updateAdvisorSales(product, segment, memory, market, min, month, isBaseline, suppressed, add) {
+    if (memory.segment !== segment) memory.sales = {};
+    memory.segment = segment;
+    const state = memory.sales || (memory.sales = {});
+    const sample = getAdvisorSalesSample(product, segment, market, month, isBaseline);
+    if (!sample) {
+      state.count = 0;
+      return;
+    }
+    const low = (state.normalShare > 0 && sample.share <= state.normalShare * ADVISOR_CONFIG.lowSalesRatio) ||
+      sample.total / (sample.total + sample.stock) <= ADVISOR_CONFIG.lowSellThrough;
+    const reason = low && !suppressed ? getAdvisorSalesReason(product, segment, sample, market, min) : null;
+    state.count = reason ? (state.month === sample.month - 1 && state.cause === reason.key ? (state.count || 0) + 1 : 1) : 0;
+    state.month = sample.month;
+    state.cause = reason?.key;
+    if (!low) {
+      state.normalShare = sample.share;
+      state.notified = null;
+    }
+    if (!reason || state.count < ADVISOR_CONFIG.lowMonths || state.notified === reason.key) return;
+    state.notified = reason.key;
+    const area = MARKET_SEGMENTS_CONFIG.segments[segment].label;
+    const sales = `${market.year}年${market.month}月の${area}向けは${sample.sold.toLocaleString()}台、月末在庫は全体で${sample.stock.toLocaleString()}台でした。`;
+    if (reason.key === "price") {
+      add("engineer", "worried", `『${product.name}』の価格に見直しの余地`,
+        `『${product.name}』は在庫がある月の伸び悩みが続いています。${sales} 性能はまだ通用しますし、この用途では当時の${formatYen(sample.price)}という価格も見直す余地がありそうです。`);
+    } else {
+      add("engineer", "normal", `『${product.name}』と競合機の販売差`,
+        `『${product.name}』は他社製品に押されているようです。${sales} 同じ部門で『${reason.name}』は${reason.sold.toLocaleString()}台。価格や得意な用途の違いが出ているかもしれません。`);
+    }
+  }
+
+  function advisorTechnologyNote(product, primary, market, min, requirements) {
+    if (!primary || !(requirements[primary] > min.dateFactor)) return "";
+    const soldMonth = calcAbsMonth(market?.year, market?.month);
+    const area = market?.bySegment?.[primary];
+    if (!(area?.demand > 0)) return "";
+    const ownQuality = computeProductSegmentQualityQ(product.specs, primary);
+    for (const rank of market.ranking || []) {
+      if (rank.companyId === engine.PM || !(rank.soldBySegment?.[primary] >= area.demand * ADVISOR_CONFIG.rivalDemandShare)) continue;
+      const rival = getCurrentRankedProduct(rank, market);
+      if (!rival || soldMonth - calcAbsMonth(rival.developedYear, rival.developedMonth) >= ADVISOR_CONFIG.rivalRecentMonths) continue;
+      if (computeProductSegmentQualityQ(rival.specs, primary) >= ownQuality * ADVISOR_CONFIG.rivalQualityLead) {
+        return `他社の新しい技術も普及しつつあります。先月の${area.label || MARKET_SEGMENTS_CONFIG.segments[primary].label}では『${rival.name}』が${rank.soldBySegment[primary].toLocaleString()}台売れました。`;
+      }
+    }
+    return "";
+  }
+
+  function collectAdvisorProducts(add, date, isBaseline) {
+    const { year, month, absolute } = date;
+    const min = computeDateMinimumRequirements(year, month);
+    const ahead = absolute + ADVISOR_CONFIG.monthsAhead;
+    const futureMin = computeDateMinimumRequirements(Math.floor(ahead / 12), ahead % 12 + 1);
+    const requirements = engine.getCurrentRequirementMultipliers();
+    const market = engine.lastMarketResult;
+    const previous = advisor.products;
+    advisor.products = new Map();
+    for (const product of engine.getCompanyProducts().filter((entry) => entry.developed)) {
+      const key = advisorProductIdentity(product);
+      const memory = previous.get(key) || {};
+      const { segment, source } = advisorMainSegment(product);
+      const { level, live } = assessAdvisorObsolescence(product, segment, min, futureMin);
+      advisor.products.set(key, memory);
+      if (level > (memory.level || 0)) {
+        const rival = advisorTechnologyNote(product, segment, market, min, requirements);
+        if (level === 2) {
+          add("engineer", "worried", `『${product.name}』は時代遅れに`,
+            `『${product.name}』は、完全に役目を終えた感じです。長い間よく働いてくれましたが……残念ながら、もう今の市場が求める性能には応えられません。${rival}`);
+        } else {
+          const labels = live.map((sid) => MARKET_SEGMENTS_CONFIG.segments[sid].label).join("・");
+          const area = MARKET_SEGMENTS_CONFIG.segments[segment].label;
+          add("engineer", "normal", `『${product.name}』に世代交代の兆し`,
+            `『${product.name}』は、そろそろ古いPCというイメージです。${source}の${area}では最低性能が気になります。${labels}では、まだ最低性能を満たしています。${rival}`);
+        }
+      }
+      memory.level = level;
+      updateAdvisorSales(product, segment, memory, market, min, absolute, isBaseline, level > 0, add);
+    }
+  }
+
+  function collectAdvisorReports({ resumed = false } = {}) {
+    if (engine.phase !== "player_turn" || engine.BE <= 0) return;
+    const year = engine.BC;
+    const month = calcDisplayMonth(engine.BE);
+    const absolute = calcAbsMonth(year, month);
+    if (advisor.lastMonth === absolute) return;
+    const isBaseline = advisor.lastMonth === null;
+    advisor.lastMonth = absolute;
+    const additions = [];
+    const add = (role, mood, title, detail, when = { year, month }) => {
+      additions.push({ role, mood, title, detail, ...when, resumed, read: false });
+    };
+    collectAdvisorAcquisitions(add);
+    collectAdvisorProducts(add, { year, month, absolute }, isBaseline);
+    advisor.reports = [...advisor.reports, ...additions]
+      .sort((a, b) => calcAbsMonth(b.year, b.month) - calcAbsMonth(a.year, a.month))
+      .slice(0, ADVISOR_CONFIG.maxReports);
+    if (additions.length) renderAdvisorList();
+    else syncAdvisorPanel();
+  }
+
+  function showPlayerTurnPrompt({ prefix = "" } = {}) {
+    const mo = calcDisplayMonth(engine.BE);
     // 1993/4（32BIT）・1998/4（64BIT）の新技術解放を簡潔通知（通常手番非消費）
     let unlockPrefix = "";
     const curUnlocks = (engine.lastTechUnlocks && engine.lastTechUnlocks.year === engine.BC && engine.lastTechUnlocks.month === mo)
@@ -19424,26 +19906,16 @@
     }
 
     const mergedPrefix = [unlockPrefix, prefix].filter(Boolean).join(" ／ ");
-    let msg = "";
-    if (alertSummary.text) {
-      // アラートがある月は秘書から重要報告を優先通知し、続けて「アナタノバンデス」を案内
-      msg = mergedPrefix
-        ? `${mergedPrefix} ／ ${alertSummary.text} ／ ${engine.BC}年${mo}月、アナタノバンデス。`
-        : `${alertSummary.text} ／ ${engine.BC}年${mo}月、アナタノバンデス。`;
-    } else {
-      const base = `${engine.BC}年${mo}月 — ${COMPANY_NAMES[engine.PM]}社長、アナタノバンデス。左のメニューからご指示ください。`;
-      msg = mergedPrefix ? `${mergedPrefix} ／ ${base}` : base;
-    }
-
-    const mood = alertSummary.hasUrgent
-      ? "worried"
-      : (unlockPrefix ? "happy" : determineCharacterMood({ phase: "player_turn" }));
+    const base = `${engine.BC}年${mo}月 — ${COMPANY_NAMES[engine.PM]}社長、アナタノバンデス。左のメニューからご指示ください。`;
+    const msg = mergedPrefix ? `${mergedPrefix} ／ ${base}` : base;
+    const mood = unlockPrefix ? "happy" : determineCharacterMood({ phase: "player_turn" });
     setDialogue("秘書", msg, "secretary", mood);
   }
 
   function finalizePhasePresentation({ cmdId = 0, cmdResult = null, afterNote = "" } = {}) {
     renderAll();
     if (engine.phase === "player_turn") {
+      collectAdvisorReports();
       showPlayerTurnPrompt({ prefix: afterNote });
     } else if (engine.phase === "settlement") {
       audio.playSE("settlement");
@@ -19586,6 +20058,7 @@
     }
 
     // プレイヤー自身のコマンド実行結果サマリー（販売年月を明記して次月報告時の誤認を防止）
+    queueAdvisorAcquisitions(res.events);
     const resultRole = CMD_ROLE_MAP[cmdId] || "secretary";
     const speakerName = CHARACTER_META[resultRole].name;
     const salesEv = res.events.find((e) => e.type === "player_sales");
@@ -19609,6 +20082,7 @@
         clearStackedReportLog();
         renderAll();
         if (engine.phase === "player_turn") {
+          collectAdvisorReports();
           setDialogue(speakerName, `${playerSummaryText} ／ アナタノバンデス`, resultRole, moodCtx);
         } else {
           finalizePhasePresentation({ cmdId, cmdResult: res });
@@ -19668,8 +20142,10 @@
         clearStackedReportLog();
         const res = engine.selectCompany(i);
         if (res.ok) {
+          resetAdvisorReports();
           saveAutosave({ isNewGame: true });
           renderAll();
+          collectAdvisorReports();
           showPlayerTurnPrompt();
         }
       });
@@ -19815,8 +20291,10 @@
     audio.startBGM();
     closeModal();
     syncModeUI();
+    resetAdvisorReports();
     restoreStackedReportLogs(engine.lastReportEvents);
     renderAll();
+    collectAdvisorReports({ resumed: true });
     showPlayerTurnPrompt({ prefix: `セーブデータ（Format v${SAVE_VERSION}）から再開しました！` });
     showToast(toastMsg);
     if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -19846,6 +20324,7 @@
     renderSaveSlots();
     syncReportDetailButtons();
     syncMobileReportUI();
+    syncAdvisorPanel();
     syncDialogueExpandUI();
     syncMobileLayoutMetrics();
     if (!$("ovModal").classList.contains("active")) {
@@ -19948,6 +20427,7 @@
     engine.confirmEnding();
     if (engine.phase === "player_turn") saveAutosave();
     renderAll();
+    collectAdvisorReports();
     setDialogue("秘書", "全社制覇おめでとうございます！引き続き経営を続けられます。アナタノバンデス。", "secretary", { overrideMood: "happy" });
   });
   $("btnEndingTitle").addEventListener("click", () => {
@@ -19991,6 +20471,12 @@
   }
 
   // GAMEPLAY-04B1-UI: モバイル折りたたみトグル群（すべてターン消費なし）
+  $("btnAdvisorReports").addEventListener("click", () => {
+    if (!canOpenReportDetails() || $("ovModal").classList.contains("active")) return;
+    advisor.opened = !advisor.opened;
+    syncAdvisorPanel();
+  });
+
   const btnMobReport = $("btnMobileReportToggle");
   if (btnMobReport) {
     btnMobReport.addEventListener("click", (e) => {

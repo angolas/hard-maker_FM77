@@ -2316,12 +2316,32 @@
   .advisor-role.role-sales { color: #6ee7b7; font-weight: 800; }
   .advisor-role.role-engineer { color: #67e8f9; font-weight: 800; }
   @media (min-width: 681px) {
-    .advisor-reports:has(.advisor-list:not([hidden])) ~ .report-stack-layer {
-      top: calc(112px + min(220px, 26dvh));
+    .advisor-reports {
+      bottom: 216px;
+      right: 0;
+      width: auto;
+    }
+    .advisor-reports .advisor-list {
+      position: absolute;
+      top: 37px;
+      left: 0;
+      width: min(calc(clamp(260px, 100% - 354px, 390px) - 24px),
+                 calc(100% - 386px - clamp(105px, 14% + 19.04px, 162.5px)));
+      max-height: calc(100% - 37px);
+    }
+    /* Keep the log in place so new reports accumulate even while it is hidden. */
+    .advisor-reports.advisor-open:not([hidden]) ~ .report-stack-layer {
+      visibility: hidden;
     }
   }
   @media (min-width: 681px) and (max-width: 960px) {
-    .advisor-reports { left: 124px; }
+    .advisor-reports {
+      left: 124px;
+    }
+    .advisor-reports .advisor-list {
+      width: min(calc(clamp(220px, 100% - 331px, 330px) - 22px),
+                 calc(100% - 342px - clamp(92.5px, 13% + 16.12px, 130px)));
+    }
   }
   @media (max-width: 680px) {
     .advisor-reports {
@@ -4344,7 +4364,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04B2A-ADVISOR-REFINEMENT-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04b2a_v7 (Format v7)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04C-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04c_v8 (Format v8)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4443,10 +4463,12 @@
     6: "sales",           // パソコン売る（営業）
     7: "general_affairs", // 社員雇う（社内）
     8: "general_affairs", // 給料変える（社内）
-    9: "general_affairs", // 研究開発（社内）
+    9: "engineer",        // 研究開発（社内メニュー）
     10: "secretary",      // 他社を見る（情報）
     11: "secretary",      // パソコン一覧（情報）
-    12: "sales"           // なにもしない（営業）
+    12: "sales",          // なにもしない（営業）
+    13: "engineer",       // 製品改良
+    14: "sales"           // 宣伝
   };
 
   // =========================================================================
@@ -4454,8 +4476,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04B2A-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04B2A-ADVISOR-REFINEMENT-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04C-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04C-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -5747,7 +5769,41 @@
   }
 
   // 純粋関数：標準設計値（乱数係数1.0）と技術連動可能範囲・確定開発費を算出（乱数消費ゼロ）
-  function getExpectedProductDesign({ tech, salary, bits, presetId }, designCfg = PRODUCT_DESIGN_CONFIG, opsCfg = ECONOMY_OPS_CONFIG) {
+  const MANAGEMENT_CONFIG = Object.freeze({
+    baseUnitCostYen: 122880,
+    improvementCostRatio: 0.5,
+    awarenessDecay: 0.9,
+    advertisingBoost: Object.freeze({ home: 1, game: 0.6, business: 0.2, professional: 0.05 }),
+    advertising: Object.freeze({
+      magazine: Object.freeze({ label: "雑誌広告", costMan: 50000, gain: 15 }),
+      retail: Object.freeze({ label: "店頭キャンペーン", costMan: 150000, gain: 35 }),
+      television: Object.freeze({ label: "テレビCM", costMan: 300000, gain: 60 })
+    })
+  });
+
+  function salaryAttritionPercent(salary) {
+    if (salary < 25) return 1 + 7 * ((25 - salary) / 24) ** 2;
+    return Math.max(0.5, 1 - Math.max(0, salary - 35) * 0.018);
+  }
+
+  function staffAfterAttrition(staff, salary) {
+    return Math.max(1, staff * (1 - salaryAttritionPercent(salary) / 100));
+  }
+
+  function monthlySalaryTechGain(staff, salary) {
+    return Math.min(1500, Math.round(staff * 0.004 * Math.min(60, Math.max(0, salary - 25))));
+  }
+
+  function normalizeAwareness(value) {
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+  }
+
+  function getAdvertisingOption(id) {
+    const options = MANAGEMENT_CONFIG.advertising;
+    return Object.hasOwn(options, id) ? options[id] : null;
+  }
+
+  function getExpectedProductDesign({ tech, bits, presetId }, designCfg = PRODUCT_DESIGN_CONFIG, opsCfg = ECONOMY_OPS_CONFIG) {
     const cfg = designCfg || PRODUCT_DESIGN_CONFIG;
     const preset = getPresetSpec(presetId, cfg);
     const b = Number(bits);
@@ -5755,7 +5811,6 @@
     if (!preset || !Number.isInteger(b) || bitFactor <= 0) return null;
 
     const { T, q, perfFactor, costFactor, luckScale } = computeTechDesignMultipliers(tech, cfg);
-    const sal = Math.max(1, Number(salary) || 1);
     const luck = cfg.luckRanges || PRODUCT_DESIGN_CONFIG.luckRanges;
     const commonHW = Number.isFinite(Number(luck.commonHalfWidth)) ? Number(luck.commonHalfWidth) : (Number(luck.commonSpan || 0.30) * 0.5);
     const indHW = Number.isFinite(Number(luck.individualHalfWidth)) ? Number(luck.individualHalfWidth) : (Number(luck.individualSpan || 0.40) * 0.5);
@@ -5778,7 +5833,7 @@
     const bitCostFactor = (cfg.bitCostFactors && Number.isFinite(Number(cfg.bitCostFactors[b])))
       ? Number(cfg.bitCostFactors[b])
       : (b / 16);
-    const rawBaseUnitCost = sal * 256 * 16 * bitCostFactor * (Number(preset.costFactor) || 1) * costFactor;
+    const rawBaseUnitCost = MANAGEMENT_CONFIG.baseUnitCostYen * bitCostFactor * (Number(preset.costFactor) || 1) * costFactor;
     const expectedUnitCost = Math.max(1, Math.round(rawBaseUnitCost));
     const minUnitCost = Math.max(1, Math.round(rawBaseUnitCost * minCostMult));
     const maxUnitCost = Math.max(1, Math.round(rawBaseUnitCost * maxCostMult));
@@ -5811,6 +5866,7 @@
       minSpecs,
       maxSpecs,
       expectedUnitCost,
+      rawBaseUnitCost,
       minUnitCost,
       maxUnitCost,
       recommendedPriceYen
@@ -5818,9 +5874,9 @@
   }
 
   // 共通抽選関数：開発実行時に厳密に6乱数(u0..u5)のみ消費して完成性能・実原価を確定する（100上限なし）
-  function rollProductDesign({ tech, salary, bits, presetId }, randFn, designCfg = PRODUCT_DESIGN_CONFIG, opsCfg = ECONOMY_OPS_CONFIG) {
+  function rollProductDesign({ tech, bits, presetId }, randFn, designCfg = PRODUCT_DESIGN_CONFIG, opsCfg = ECONOMY_OPS_CONFIG) {
     const cfg = designCfg || PRODUCT_DESIGN_CONFIG;
-    const expected = getExpectedProductDesign({ tech, salary, bits, presetId }, cfg, opsCfg);
+    const expected = getExpectedProductDesign({ tech, bits, presetId }, cfg, opsCfg);
     if (!expected) return null;
     if (typeof randFn !== "function") throw new Error("rollProductDesign には乱数関数が必要です");
 
@@ -5858,8 +5914,7 @@
     }
 
     const costLuck = luck.costMin + luck.costSpan * u5;
-    const sal = Math.max(1, Number(salary) || 1);
-    const rawCost = (sal * 256 * 16 * expected.bitCostFactor) * (Number(expected.preset.costFactor) || 1) * expected.costFactor * costLuck;
+    const rawCost = expected.rawBaseUnitCost * costLuck;
     const unitCost = Math.max(1, Math.round(rawCost));
     const unitCostDelta = unitCost - expected.expectedUnitCost;
 
@@ -5889,24 +5944,30 @@
   }
 
   function evaluateSegmentFit(product, segmentId, config = MARKET_SEGMENTS_CONFIG, reqMultiplier = 1.0, minReqOrDate = null) {
+    return purchaseBucketFit(segmentFitScores(product, segmentId, config, reqMultiplier, minReqOrDate), "new");
+  }
+
+  const NO_PURCHASE_FIT = Object.freeze({ normal: 0, adBase: 0, adFulfillment: 0, quality: 0 });
+
+  function segmentFitScores(product, segmentId, config, reqMultiplier, minReqOrDate) {
     const cfg = config || MARKET_SEGMENTS_CONFIG;
     const seg = cfg.segments && cfg.segments[segmentId];
-    if (!seg || !product) return 0;
+    if (!seg || !product) return NO_PURCHASE_FIT;
 
     // Stage M (M3): 明示的な年月または最低要件を必須化（未指定による1989初期値フォールバック禁止）
     const minReq = resolveMinRequirementsArg(minReqOrDate, MARKET_LIFECYCLE_CONFIG);
 
     const specs = product.specs;
-    if (!specs || typeof specs !== "object") return 0;
+    if (!specs || typeof specs !== "object") return NO_PURCHASE_FIT;
     const price = Number(product.price);
-    if (!Number.isFinite(price) || price < 0) return 0;
+    if (!Number.isFinite(price) || price < 0) return NO_PURCHASE_FIT;
 
-    // 最低性能ゲート（価格0付近・販促・独占であっても未達なら適合度0）
     const gate = checkProductMinimumRequirements(product, segmentId, minReq, cfg, MARKET_LIFECYCLE_CONFIG);
-    if (!gate.ok) return 0;
+    const awareness = normalizeAwareness(product.awareness) / 100;
+    if (!gate.ok && (segmentId !== "home" || awareness === 0)) return NO_PURCHASE_FIT;
 
     const budget = Number(seg.budgetYen);
-    if (!Number.isFinite(budget) || budget <= 0) return 0;
+    if (!Number.isFinite(budget) || budget <= 0) return NO_PURCHASE_FIT;
 
     // 価格適合度（x<=0.5→1, x>=2→0, その他(2-x)/1.5）
     const x = price / budget;
@@ -5918,7 +5979,7 @@
     } else {
       priceFit = ((Number(cfg.priceFitHighRatio) || 2.0) - x) / ((Number(cfg.priceFitHighRatio) || 2.0) - (Number(cfg.priceFitLowRatio) || 0.5));
     }
-    if (priceFit <= 0) return 0; // 価格Fit=0なら販促でも0
+    if (priceFit <= 0) return NO_PURCHASE_FIT; // 価格Fit=0なら販促でも0
 
     // 性能達成度（target_i = target1989_i * reqMultiplier, r_i = min(1, spec_i / target_i), performance = sum(w_i * r_i^2)）
     const mult = (Number.isFinite(Number(reqMultiplier)) && Number(reqMultiplier) > 0) ? Number(reqMultiplier) : 1.0;
@@ -5931,13 +5992,28 @@
       const r = Math.min(1, sv / tv);
       perf += w * r * r;
     }
-    if (perf <= 0) return 0;
-
     const promo = (Number.isFinite(product.promotionMultiplier) && product.promotionMultiplier > 0)
       ? product.promotionMultiplier
       : 1;
-    const fit = Math.max(0, Math.min(1, perf * priceFit * promo));
-    return Number.isFinite(fit) ? fit : 0;
+    const boost = 1 + (MANAGEMENT_CONFIG.advertisingBoost[segmentId] || 0) * awareness;
+    const normal = gate.ok ? Math.max(0, Math.min(1, perf * priceFit * promo * boost)) : 0;
+    const householdAd = segmentId === "home" && awareness > 0;
+    return {
+      normal,
+      adBase: householdAd ? 0.85 * awareness * priceFit : 0,
+      adFulfillment: householdAd ? Math.min(gate.actualCpu / gate.minCpu, gate.actualQualityQ / gate.minQualityQ) : 0,
+      quality: gate.actualQualityQ
+    };
+  }
+
+  function purchaseBucketFit(scores, kind, minBandQuality = 0) {
+    const { normal, adBase, adFulfillment, quality } = scores;
+    const bandFits = quality + 1e-9 >= minBandQuality;
+    if (kind === "upgrade") return bandFits ? normal : 0;
+    const fulfillment = kind === "replacement" && minBandQuality > 0
+      ? Math.min(adFulfillment, quality / minBandQuality) : adFulfillment;
+    const advertising = adBase * Math.max(0, Math.min(1, (fulfillment - 0.5) / 0.5));
+    return Math.max(bandFits ? normal : 0, advertising);
   }
 
   function evaluateProductFits(product, config = MARKET_SEGMENTS_CONFIG, reqMultipliers = null, minReqOrDate = null) {
@@ -6058,16 +6134,20 @@
       const bits = Number(p.bits) || 0;
       const promo = (Number.isFinite(p.promotionMultiplier) && p.promotionMultiplier > 0) ? p.promotionMultiplier : 1;
       const specs = normalizeProductSpecs(p.specs);
+      const awareness = normalizeAwareness(p.awareness);
       const fitBySegment = {};
+      const scoresBySegment = {};
       const qualityQBySegment = {};
       for (const s of displayOrder) {
         const rm = (reqMultMap && Number.isFinite(Number(reqMultMap[s]))) ? Number(reqMultMap[s]) : 1.0;
-        fitBySegment[s] = specs ? evaluateSegmentFit({ specs, price, promotionMultiplier: promo }, s, cfg, rm, minReq) : 0;
-        qualityQBySegment[s] = specs ? computeProductSegmentQualityQ(specs, s, cfg) : 0;
+        const scores = segmentFitScores({ specs, price, awareness, promotionMultiplier: promo }, s, cfg, rm, minReq);
+        scoresBySegment[s] = scores;
+        fitBySegment[s] = purchaseBucketFit(scores, "new");
+        qualityQBySegment[s] = scores === NO_PURCHASE_FIT && specs ? computeProductSegmentQualityQ(specs, s, cfg) : scores.quality;
       }
       const specSig = specs ? `${specs.cpu},${specs.graphics},${specs.sound},${specs.memory}` : "NONE";
       // 同一企業の同一4性能・価格・販促倍率を1つの競争候補へ集約（BIT・名称・スロット・原価差は統合）
-      const candSig = `${String(cid).padStart(2, "0")}|${specSig}|${price}|${promo.toFixed(6)}`;
+      const candSig = `${String(cid).padStart(2, "0")}|${specSig}|${price}|${promo.toFixed(6)}|${awareness}`;
       return {
         key: `${cid}-${slot}`,
         tieKey,
@@ -6084,6 +6164,7 @@
         startStock: stockCap,
         stockCap,
         fitBySegment,
+        scoresBySegment,
         qualityQBySegment,
         unconstrainedBySegment: createZeroSegmentMap(cfg),
         unconstrainedDemand: 0,
@@ -6124,13 +6205,7 @@
         };
         for (let bi = 0; bi < B; bi++) {
           const bk = buckets[bi];
-          const baseFit = item.fitBySegment[bk.segId] || 0;
-          let effFit = baseFit;
-          if (bk.kind === "upgrade" || bk.kind === "replacement") {
-            const qNew = item.qualityQBySegment[bk.segId] || 0;
-            // 帯別下限判定（upgrade: 1.20*upper / replacement: max(lower, min(1.10*upper, dateFactor))）
-            if (qNew + 1e-9 < bk.minQualityQ) effFit = 0;
-          }
+          const effFit = purchaseBucketFit(item.scoresBySegment[bk.segId], bk.kind, bk.minQualityQ || 0);
           grp.bucketFit[bi] = effFit;
           grp.bucketFitSq[bi] = effFit * effFit;
         }
@@ -6565,22 +6640,17 @@
       for (const p of (Array.isArray(products) ? products : [])) {
         const stock = Math.max(0, Math.floor(Number(p && p.stock) || 0));
         if (stock <= 0 || !p || !p.specs) continue;
-        const baseFit = {};
-        const qBySeg = {};
+        const scoresBySegment = {};
         for (const s of order) {
           const rm = (reqMultMap && Number.isFinite(Number(reqMultMap[s]))) ? Number(reqMultMap[s]) : 1.0;
-          baseFit[s] = evaluateSegmentFit(p, s, cfg, rm, minReq);
-          qBySeg[s] = computeProductSegmentQualityQ(p.specs, s, cfg);
+          scoresBySegment[s] = segmentFitScores(p, s, cfg, rm, minReq);
         }
         const bFits = new Float64Array(buckets.length);
         let sumW = 0;
         for (let i = 0; i < buckets.length; i++) {
           const bk = buckets[i];
           const d = Math.max(0, Number(bk.demand) || 0);
-          let a = baseFit[bk.segId] || 0;
-          if ((bk.kind === "upgrade" || bk.kind === "replacement") && (qBySeg[bk.segId] || 0) + 1e-9 < (Number(bk.minQualityQ) || 0)) {
-            a = 0;
-          }
+          const a = purchaseBucketFit(scoresBySegment[bk.segId], bk.kind, Number(bk.minQualityQ) || 0);
           bFits[i] = a;
           sumW += d * a;
         }
@@ -6908,7 +6978,7 @@
     };
   }
 
-  // GAMEPLAY-04A2：実固定処理(_applyMonthlyFixedStep)と同順序での将来給与予測（退職×0.99込み）
+  // GAMEPLAY-04A2：実固定処理(_applyMonthlyFixedStep)と同順序での将来給与予測（給与別の自然減込み）
   function projectFuturePayroll(startStaff, salary, months) {
     let staff = Math.max(0, Number(startStaff) || 0);
     const sal = Math.max(0, Number(salary) || 0);
@@ -6919,7 +6989,7 @@
       const payroll = staff * sal;
       total += payroll;
       schedule.push({ monthOffset: i + 1, staff, payroll });
-      staff = Math.max(1, staff * 0.99);
+      staff = staffAfterAttrition(staff, sal);
     }
     return { total, schedule, endStaff: staff };
   }
@@ -6949,6 +7019,7 @@
       specs: p.specs ? normalizeProductSpecs(p.specs) : null,
       price: p.price,
       unitCost: p.unitCost,
+      awareness: normalizeAwareness(p.awareness),
       stock: Math.max(0, Math.floor(Number(p.stock) || 0)),
       developed: !!p.developed,
       lastSold: Number(p.lastSold) || 0,
@@ -6963,7 +7034,7 @@
       const sl = Number(spec.slot);
       const presetId = getPresetSpec(spec.presetId, PRODUCT_DESIGN_CONFIG) ? spec.presetId : "balanced";
       const fallbackExp = getExpectedProductDesign(
-        { tech: techBefore, salary: postSalary, bits: Number(spec.bits) || 8, presetId },
+        { tech: techBefore, bits: Number(spec.bits) || 8, presetId },
         PRODUCT_DESIGN_CONFIG,
         ECONOMY_OPS_CONFIG
       );
@@ -7021,6 +7092,19 @@
       if (Number.isInteger(sl) && simProducts[sl] && simProducts[sl].developed) {
         simProducts[sl].price = Math.max(0, Math.round(Number(spec.price) || 0));
       }
+    } else if (spec.type === "improve_product" || spec.type === "advertise") {
+      const product = simProducts[spec.slot];
+      if (product?.developed) {
+        const design = spec.type === "improve_product" ? expectedImprovement(product, postTech) : null;
+        const ad = spec.type === "advertise" ? getAdvertisingOption(spec.medium) : null;
+        if (design) {
+          immediateSpend = design.costMan;
+          Object.assign(product, applyImprovementDesign(product, design.expectedSpecs, design.expectedUnitCost));
+        } else if (ad) {
+          immediateSpend = ad.costMan;
+          product.awareness = normalizeAwareness(product.awareness + ad.gain);
+        }
+      }
     } else if (spec.type === "sell_boost") {
       // 成功率60%・成功時1.25倍の期待倍率（確定扱いではなく期待値計算）
       promoMultThisMonth = Number(spec.promotionMultiplier) || (1 + 0.60 * ((Number(MARKET_DEMAND_CONFIG.temporaryPromotionMultiplier) || 1.25) - 1));
@@ -7073,6 +7157,7 @@
             specs: p.specs ? { ...p.specs } : null,
             price: p.price,
             stock: p.stock,
+            awareness: p.awareness,
             name: p.name,
             developed: true
           }
@@ -7130,7 +7215,7 @@
     const curFitBySlotSeg = {};
     for (const p of activeDevProds) {
       curFitBySlotSeg[p.id] = p.specs
-        ? evaluateProductFits({ specs: p.specs, price: p.price, promotionMultiplier: 1 }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq)
+        ? evaluateProductFits({ ...p, promotionMultiplier: 1 }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq)
         : createZeroSegmentMap();
     }
 
@@ -7153,6 +7238,7 @@
 
       const futMinReq = m === 0 ? curMinReq : computeDateMinimumRequirements(futYear, futMonth, MARKET_LIFECYCLE_CONFIG);
       const futDateFactor = m === 0 ? curMinReq.dateFactor : futMinReq.dateFactor;
+      const awarenessDecay = MANAGEMENT_CONFIG.awarenessDecay ** m;
 
       const perSlotSeg = {};
       const segSums = createZeroSegmentMap();
@@ -7168,7 +7254,7 @@
               v = 0;
             } else {
               const futRm = futDateFactor * (1 + (Number(curAdoptBonus[sid]) || 0));
-              const futFit = evaluateSegmentFit({ specs: p.specs, price: p.price, promotionMultiplier: 1 }, sid, MARKET_SEGMENTS_CONFIG, futRm, futMinReq);
+              const futFit = evaluateSegmentFit({ specs: p.specs, price: p.price, awareness: normalizeAwareness(p.awareness) * awarenessDecay }, sid, MARKET_SEGMENTS_CONFIG, futRm, futMinReq);
               const curFit = curFitBySlotSeg[p.id][sid] || 0;
               if (futFit <= 0) {
                 v = 0; // 将来月で最低性能未達となった製品は需要0（当月適合度の無条件コピー禁止）
@@ -7215,7 +7301,6 @@
     let simCash = cashAfterImmediate;
     let minCashDuringYear = simCash;
     let firstShortfallMonth = simCash < 0 ? 0 : null;
-    let simStaff = postStaff;
     let projectedNewSalesMan = 0;
     let projectedExistingStockSalesMan = 0;
     let projectedSoldUnits = 0;
@@ -7277,7 +7362,7 @@
       if (simCash < minCashDuringYear) minCashDuringYear = simCash;
       if (simCash < 0 && firstShortfallMonth === null) firstShortfallMonth = m;
 
-      const curMaxProd = Math.max(0, Math.floor(simStaff * postSalary));
+      const curMaxProd = Math.max(0, Math.floor(staffAfterAttrition(payItem ? payItem.staff : postStaff, postSalary) * postSalary));
       // 残り給与（m+1 .. futureMonths）を差し引いた今月利用可能生産資金
       let remPayrollAfter = 0;
       for (let j = m; j < futureMonths; j++) remPayrollAfter += payrollProj.schedule[j].payroll;
@@ -7344,7 +7429,6 @@
       if (monthSoldTotal > 0) activeSupplyMonths++;
       if (monthStockout) stockoutMonths++;
 
-      simStaff = Math.max(1, simStaff * 0.99);
     }
 
     const endCashBeforeSettlement = simCash;
@@ -7446,7 +7530,7 @@
       ? MARKET_SEGMENT_IDS.map((s) => `${ownState.neverOwnedBySegment[s]}/${ownState.activeInstalledBySegment[s]}/${ownState.replacementWaitingBySegment[s]}`).join(",")
       : "NOOWN";
     const prodSig = profitableProds
-      .map((p) => `${p.id}:${p.price}:${p.unitCost}:${p.specs.cpu},${p.specs.graphics},${p.specs.sound},${p.specs.memory}`)
+      .map((p) => `${p.id}:${p.price}:${p.unitCost}:${p.specs.cpu},${p.specs.graphics},${p.specs.sound},${p.specs.memory}:${p.awareness}`)
       .join("|");
     const cacheKey = `${engine ? engine.currentMonthInitializedAbs : -1}|${engine ? engine.lastMarketResolvedMonth : -1}|${own.companyId}|${curYear}-${curMonth}|${H}|${ownSig}|${prodSig}`;
     if (cfg.enableForecastCache && engine && engine._cpuHireForecastCache && engine._cpuHireForecastCache.has(cacheKey)) {
@@ -7480,7 +7564,7 @@
         }
       }
       uncBySegBySlot[p.id] = segMap;
-      curFitBySlotSeg[p.id] = evaluateProductFits({ specs: p.specs, price: p.price, promotionMultiplier: 1 }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq);
+      curFitBySlotSeg[p.id] = evaluateProductFits({ ...p, promotionMultiplier: 1 }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq);
     }
 
     const perMonthBySlot = [];
@@ -7506,6 +7590,7 @@
 
       const futMinReq = m === 0 ? curMinReq : computeDateMinimumRequirements(futYear, futMonth, MARKET_LIFECYCLE_CONFIG);
       const futDateFactor = futMinReq.dateFactor;
+      const awarenessDecay = MANAGEMENT_CONFIG.awarenessDecay ** m;
 
       const perSlotSeg = {};
       const segSums = createZeroSegmentMap();
@@ -7518,7 +7603,7 @@
           let v = baseSeg[sid] * (futD / curD);
           if (m > 0 && v > 0) {
             const futRm = futDateFactor * (1 + (Number(curAdoptBonus[sid]) || 0));
-            const futFit = evaluateSegmentFit({ specs: p.specs, price: p.price, promotionMultiplier: 1 }, sid, MARKET_SEGMENTS_CONFIG, futRm, futMinReq);
+            const futFit = evaluateSegmentFit({ specs: p.specs, price: p.price, awareness: normalizeAwareness(p.awareness) * awarenessDecay }, sid, MARKET_SEGMENTS_CONFIG, futRm, futMinReq);
             const curFit = curFitBySlotSeg[p.id][sid] || 0;
             if (futFit <= 0) {
               v = 0; // 将来月で最低性能未達→陳腐化製品を需要に含めない
@@ -7720,14 +7805,15 @@
         simCash -= pay;
         totalPayroll12m += pay;
         if (simCash < minCash12m) minCash12m = simCash;
+        simStaff = staffAfterAttrition(simStaff, postSalary);
 
         // 次の3月決算までに残る給与回数（当月mの支払後）
         const remPaysToMarch = ym.month >= 4 ? (15 - ym.month) : (3 - ym.month);
         let remPayNeeded = 0;
-        let stTmp = Math.max(1, simStaff * 0.99);
+        let stTmp = simStaff;
         for (let k = 0; k < remPaysToMarch; k++) {
           remPayNeeded += stTmp * postSalary;
-          stTmp = Math.max(1, stTmp * 0.99);
+          stTmp = staffAfterAttrition(stTmp, postSalary);
         }
         const safeProdBudget = Math.max(0, simCash - remPayNeeded - simStaff * postSalary * contMonths);
         const curMaxProd = Math.max(0, Math.floor(simStaff * postSalary));
@@ -7811,8 +7897,6 @@
         simFiscalSales = 0;
       }
 
-      // 月末社員1%自然減（プレイヤー共通ルール）
-      simStaff = Math.max(1, simStaff * 0.99);
     }
 
     // 12か月事業余剰（売上97%換算 − 製造支出 − 給与。期末未売在庫は0評価・利益計上禁止）
@@ -7849,7 +7933,9 @@
     hire:          { cmd: 7,  label: "社員雇用" },
     change_salary: { cmd: 8,  label: "給料変更" },
     tech_up:       { cmd: 9,  label: "研究開発" },
-    do_nothing:    { cmd: 12, label: "現状維持" }
+    do_nothing:    { cmd: 12, label: "現状維持" },
+    improve_product: { cmd: 13, label: "製品改良" },
+    advertise:       { cmd: 14, label: "宣伝" }
   };
 
   // シード固定可能な疑似乱数生成器（Mulberry32：自動進行検証の再現性確保用）
@@ -9175,13 +9261,32 @@
   // =========================================================================
   // 3. セーブ管理（GAMEPLAY-04B2A Format v7・旧v1〜v6保存領域を完全保護し分離保存）
   // =========================================================================
-  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
+  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
   const LEGACY_04B2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2_v6";
   const LEGACY_04B1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b1_v5";
   const LEGACY_04B0_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b0_v4";
   const LEGACY_04A2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_v4";
-  const SAVE_FORMAT = "hard_maker_full_remake_v7";
-  const SAVE_VERSION = 7;
+  const LEGACY_04B2A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
+  const SAVE_FORMAT = "hard_maker_full_remake_v8";
+  const SAVE_VERSION = 8;
+
+  function isV7Save(snapshot) {
+    return snapshot?.version === 7 && snapshot.format === "hard_maker_full_remake_v7";
+  }
+
+  // Preserve every old field, including dates, finances, ownership, and PRNG states.
+  function migrateV7Save(snapshot) {
+    if (!isV7Save(snapshot)) return snapshot;
+    return {
+      ...snapshot,
+      version: SAVE_VERSION,
+      format: SAVE_FORMAT,
+      rulesSignature: RULES_SIGNATURE,
+      products: Object.fromEntries(COMPANY_IDS.map((id) => [id, snapshot.products[id].map((product) => (
+        product ? { ...product, awareness: 0, lastImprovedYear: 0, lastImprovedMonth: 0 } : product
+      ))]))
+    };
+  }
 
   function calcDisplayMonth(be) {
     if (be <= 0) return 4;
@@ -9203,12 +9308,12 @@
     loadAllFromStorage() {
       try {
         if (typeof localStorage === "undefined") return;
-        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_04B2A_SAVE_STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           for (const k of ["auto", "autoPrev", "slot1", "slot2", "slot3"]) {
-            if (this.validateSave(parsed[k])) this.slots[k] = parsed[k];
+            if (this.validateSave(parsed[k])) this.slots[k] = migrateV7Save(parsed[k]);
           }
         }
       } catch (_) {}
@@ -9230,46 +9335,46 @@
         return {
           ok: false,
           legacy: true,
-          reason: "旧リメイク版（Format v1）のセーブデータはGAMEPLAY-04B2A（Format v7）では非対応です。旧データは変更されていません。"
+          reason: "旧リメイク版（Format v1）のセーブデータはGAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
         };
       }
       if (data.format === "hard_maker_full_remake_v2" || data.version === 2) {
         return {
           ok: false,
           legacy: true,
-          reason: "GAMEPLAY-01（Format v2）のセーブデータはGAMEPLAY-04B2A（Format v7）では非対応です。旧データは変更されていません。"
+          reason: "GAMEPLAY-01（Format v2）のセーブデータはGAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
         };
       }
       if (data.format === "hard_maker_full_remake_v3" || data.version === 3) {
         return {
           ok: false,
           legacy: true,
-          reason: "旧経済ルール（Format v3）のセーブはGAMEPLAY-04B2A（Format v7）では非対応です。GAMEPLAY-03Bで読み込んでください。"
+          reason: "旧経済ルール（Format v3）のセーブはGAMEPLAY-04C（Format v8）では非対応です。GAMEPLAY-03Bで読み込んでください。"
         };
       }
       if (data.format === "hard_maker_full_remake_v4" || data.version === 4) {
         return {
           ok: false,
           legacy: true,
-          reason: "旧版（Format v4 / GAMEPLAY-04A〜04B0）のセーブデータはGAMEPLAY-04B2A（Format v7）では非対応です。旧データは変更されていません。"
+          reason: "旧版（Format v4 / GAMEPLAY-04A〜04B0）のセーブデータはGAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
         };
       }
       if (data.format === "hard_maker_full_remake_v5" || data.version === 5) {
         return {
           ok: false,
           legacy: true,
-          reason: "旧版（Format v5 / GAMEPLAY-04B1）のセーブデータはGAMEPLAY-04B2A（Format v7）では非対応です。旧データは変更されていません。"
+          reason: "旧版（Format v5 / GAMEPLAY-04B1）のセーブデータはGAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
         };
       }
       if (data.format === "hard_maker_full_remake_v6" || data.version === 6) {
         return {
           ok: false,
           legacy: true,
-          reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04B2A（Format v7）では非対応です。旧データは変更されていません。"
+          reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
         };
       }
-      if (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT) {
-        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7が必要です）。" };
+      if (!isV7Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
+        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7またはv8が必要です）。" };
       }
       if (typeof data.PM !== "number" || !COMPANY_MAP[data.PM]) {
         return { ok: false, legacy: false, reason: "プレイヤー企業IDが不正です。" };
@@ -9366,7 +9471,7 @@
 
     saveToSlot(slotKey, snapshot) {
       if (!this.validateSave(snapshot)) return false;
-      this.slots[slotKey] = JSON.parse(JSON.stringify(snapshot));
+      this.slots[slotKey] = JSON.parse(JSON.stringify(migrateV7Save(snapshot)));
       this.persist();
       return true;
     }
@@ -9374,7 +9479,7 @@
     // 2世代オートセーブ（auto: 最新 / autoPrev: 前月）ローテーション保存
     saveAutosaveRotated(snapshot, { resetPrev = false } = {}) {
       if (!this.validateSave(snapshot)) return false;
-      const next = JSON.parse(JSON.stringify(snapshot));
+      const next = JSON.parse(JSON.stringify(migrateV7Save(snapshot)));
       if (resetPrev) {
         this.slots.autoPrev = null;
       } else {
@@ -9412,6 +9517,9 @@
       developedTech: 0,
       developedYear: 0,
       developedMonth: 0,
+      lastImprovedYear: 0,
+      lastImprovedMonth: 0,
+      awareness: 0,
       price: 0,
       unitCost: 0,
       stock: 0,
@@ -9432,11 +9540,28 @@
       ...createEmptyProductSlot(id),
       ...p,
       id,
+      awareness: p.developed ? normalizeAwareness(p.awareness) : 0,
       presetId: p.developed ? (p.presetId || null) : null,
       specs: (p.developed && p.specs) ? normalizeProductSpecs(p.specs) : null,
       expectedSpecs: (p.developed && p.expectedSpecs) ? normalizeProductSpecs(p.expectedSpecs) : null,
       lastSoldBySegment: { ...createZeroSegmentMap(), ...(p.lastSoldBySegment || {}) },
       totalSoldBySegment: { ...createZeroSegmentMap(), ...(p.totalSoldBySegment || {}) }
+    };
+  }
+
+  function expectedImprovement(product, tech) {
+    if (!product?.developed || !product.specs) return null;
+    const design = getExpectedProductDesign({ tech, bits: product.bits, presetId: product.presetId });
+    if (!design) return null;
+    return { ...design, costMan: design.devCost * MANAGEMENT_CONFIG.improvementCostRatio };
+  }
+
+  function applyImprovementDesign(product, specs, unitCost) {
+    return {
+      specs: Object.fromEntries(PRODUCT_DESIGN_CONFIG.specKeys.map((key) =>
+        [key, Math.max(product.specs[key], specs[key])])),
+      unitCost: Math.min(product.unitCost, unitCost),
+      stock: 0
     };
   }
 
@@ -10149,6 +10274,9 @@
             specs: p.specs ? normalizeProductSpecs(p.specs) : null,
             developedYear: p.developedYear || 0,
             developedMonth: p.developedMonth || 0,
+            lastImprovedYear: p.lastImprovedYear || 0,
+            lastImprovedMonth: p.lastImprovedMonth || 0,
+            awareness: normalizeAwareness(p.awareness),
             price: p.price,
             onSale: p.stock > 0
           }))
@@ -10379,7 +10507,7 @@
         // 開発費は獲得前の現在技術×プリセット開発費係数で確定（抽選なし）
         const oldTech = st[6];
         const expected = getExpectedProductDesign(
-          { tech: oldTech, salary: st[5], bits, presetId: preset.id },
+          { tech: oldTech, bits, presetId: preset.id },
           PRODUCT_DESIGN_CONFIG,
           ECONOMY_OPS_CONFIG
         );
@@ -10393,7 +10521,7 @@
 
         // すべての検証通過後にのみ、開発専用PRNGで6乱数を消費して性能・原価を確定（外部注入不可）
         const rolled = rollProductDesign(
-          { tech: oldTech, salary: st[5], bits, presetId: preset.id },
+          { tech: oldTech, bits, presetId: preset.id },
           () => this.nextDevRandom(),
           PRODUCT_DESIGN_CONFIG,
           ECONOMY_OPS_CONFIG
@@ -10704,6 +10832,50 @@
         };
       }
 
+      // 13: 製品改良 / 14: 宣伝。すべての検証を支出・在庫・乱数変更より先に行う。
+      if (cmd === 13 || cmd === 14) {
+        const slot = params?.slot;
+        const product = Number.isInteger(slot) ? prods[slot] : null;
+        if (!product?.developed) {
+          return { ok: false, turnConsumed: false, message: "開発済みの自社製品を選んでください。", events };
+        }
+        const improvement = cmd === 13;
+        if (improvement && params.confirm !== true) {
+          return { ok: false, turnConsumed: false, message: "製品改良をキャンセルしました。", events };
+        }
+        const option = improvement ? expectedImprovement(product, st[6]) : getAdvertisingOption(params.medium);
+        if (!option) {
+          return { ok: false, turnConsumed: false, message: "指定された改良・広告を実行できません。", events };
+        }
+        const cost = option.costMan;
+        if (st[0] < cost) {
+          return { ok: false, turnConsumed: false, message: TEXTS.noMoney + "（必要資金 " + formatManYen(cost) + "）", events };
+        }
+
+        st[0] -= cost;
+        st[2] += cost;
+        st[3] = st[1] - st[2];
+        const action = improvement ? "improve_product" : "advertise";
+        const details = { productSlot: slot, productName: product.name, costMan: cost };
+        let message;
+        if (improvement) {
+          const discardedStock = product.stock;
+          const design = rollProductDesign(option, () => this.nextDevRandom());
+          Object.assign(product, applyImprovementDesign(product, design.specs, design.unitCost), {
+            lastImprovedYear: year, lastImprovedMonth: month
+          });
+          details.discardedStock = discardedStock;
+          message = `『${product.name}』を改良しました（旧在庫 ${Math.floor(discardedStock).toLocaleString()}台を廃棄）。`;
+        } else {
+          product.awareness = normalizeAwareness(normalizeAwareness(product.awareness) + option.gain);
+          details.mediumLabel = option.label;
+          details.awareness = product.awareness;
+          message = `『${product.name}』の${option.label}を実施。今月の販売時の認知度は${Math.round(product.awareness)}です。`;
+        }
+        pushActionEvent(action, details);
+        return { ok: true, turnConsumed: true, message, events };
+      }
+
       // 10: 他社情報確認（ターン消費なし）
       if (cmd === 10) {
         const targetId = Number(params.targetId);
@@ -10792,7 +10964,8 @@
       st[0] -= salaryTotal;
       st[2] += salaryTotal;
       st[3] = st[1] - st[2];
-      st[4] = Math.max(1, st[4] * 0.99);
+      st[4] = staffAfterAttrition(st[4], st[5]);
+      st[6] += monthlySalaryTechGain(st[4], st[5]);
     }
 
     // =========================================================================
@@ -10840,6 +11013,7 @@
                 specs,
                 price,
                 stock,
+                awareness: normalizeAwareness(slotOv.awareness ?? p.awareness),
                 promotionMultiplier: compPromo
               });
             }
@@ -10856,6 +11030,7 @@
                 specs,
                 price: p.price,
                 stock: Math.max(0, Math.floor(p.stock)),
+                awareness: normalizeAwareness(p.awareness),
                 promotionMultiplier: compPromo
               });
             }
@@ -11186,6 +11361,7 @@
           return {
             ...p,
             stock: Math.max(0, Math.floor(p.stock) - sold),
+            awareness: p.awareness * MANAGEMENT_CONFIG.awarenessDecay,
             promotionMultiplier: 1 // 販促は当月末で終了するため翌月は1.0
           };
         });
@@ -11330,7 +11506,10 @@
         this.companyMeta[cid].lastMonthRevenue = revByCompany[cid];
         let cStock = 0;
         for (const p of this.products[cid]) {
-          if (p.developed) cStock += Math.max(0, Math.floor(p.stock));
+          if (p.developed) {
+            p.awareness = normalizeAwareness(p.awareness) * MANAGEMENT_CONFIG.awarenessDecay;
+            cStock += Math.max(0, Math.floor(p.stock));
+          }
         }
         endStockByCompany[cid] = cStock;
         totalEndStock += cStock;
@@ -11820,7 +11999,7 @@
     }
 
     importSnapshot(snap) {
-      if (!snap || snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT) return false;
+      if (!snap || (!isV7Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
       if (typeof snap.PM !== "number" || !COMPANY_MAP[snap.PM]) return false;
       if (!snap.monthlySalesHistory || typeof snap.monthlySalesHistory !== "object") return false;
       const prngVal = Number(snap.devPrngState);
@@ -11865,6 +12044,7 @@
         }
       }
 
+      snap = migrateV7Save(snap);
       this.allCpuMode = false;
       this.BC = snap.BC;
       this.BE = snap.BE;
@@ -12365,7 +12545,7 @@
               const preset = getPresetSpec(presetId, PRODUCT_DESIGN_CONFIG);
               if (!preset) continue;
               const expDesign = getExpectedProductDesign(
-                { tech: own.tech, salary: own.salary, bits, presetId },
+                { tech: own.tech, bits, presetId },
                 PRODUCT_DESIGN_CONFIG,
                 ECONOMY_OPS_CONFIG
               );
@@ -13290,7 +13470,7 @@
 
         const curNextDevCost = engine.getDevCost(companyId, targetDevBits, targetPresetId);
         const beforeDesign = getExpectedProductDesign(
-          { tech: own.tech, salary: own.salary, bits: targetDevBits, presetId: targetPresetId },
+          { tech: own.tech, bits: targetDevBits, presetId: targetPresetId },
           PRODUCT_DESIGN_CONFIG,
           ECONOMY_OPS_CONFIG
         );
@@ -13312,6 +13492,7 @@
               slotOverrides: {
                 [evalSlot]: {
                   developed: true,
+                  awareness: 0,
                   bits: targetDevBits,
                   presetId: targetPresetId,
                   specs: beforeDesign.expectedSpecs,
@@ -13398,7 +13579,7 @@
           const postNextDevCost = calcDevCostFromTech(tierPlan.postTech, targetDevBits, ECONOMY_OPS_CONFIG);
           const devCostSaving = Math.max(0, curNextDevCost - postNextDevCost);
           const afterDesign = getExpectedProductDesign(
-            { tech: tierPlan.postTech, salary: own.salary, bits: targetDevBits, presetId: targetPresetId },
+            { tech: tierPlan.postTech, bits: targetDevBits, presetId: targetPresetId },
             PRODUCT_DESIGN_CONFIG,
             ECONOMY_OPS_CONFIG
           );
@@ -13410,6 +13591,7 @@
                 slotOverrides: {
                   [evalSlot]: {
                     developed: true,
+                    awareness: 0,
                     bits: targetDevBits,
                     presetId: targetPresetId,
                     specs: afterDesign.expectedSpecs,
@@ -13512,6 +13694,48 @@
       }
 
       // -------------------------------------------------------------------
+      // 製品改良・宣伝は各1案まで。普段の年間資金管理と同じ残人件費・予備費を使う。
+      if (!baselinePlan.payrollDeficitRisk && baselinePlan.annualSafeProductionBudget >= MANAGEMENT_CONFIG.advertising.magazine.costMan) {
+        let improvement = null;
+        let promotion = null;
+        for (const product of own.developedProducts) {
+          const prediction = ownPredictBySlot[product.id];
+          const expected = expectedImprovement(product, own.tech);
+          if (expected && expected.costMan <= baselinePlan.annualSafeProductionBudget &&
+              product.monthsActive >= 3 && product.stock <= Math.max(500, (prediction?.unconstrainedDemand || 0) * 0.25)) {
+            const gain = PRODUCT_DESIGN_CONFIG.specKeys.reduce((total, key) =>
+              total + Math.max(0, expected.expectedSpecs[key] / Math.max(1, product.specs[key]) - 1), 0);
+            const saving = Math.max(0, 1 - expected.expectedUnitCost / Math.max(1, product.unitCost));
+            const value = gain / 4 + saving;
+            if (value >= 0.12 && (!improvement || value > improvement.value)) improvement = { product, value };
+          }
+          const unsoldStock = product.stock - (prediction?.predictedSold || 0);
+          const margin = (product.price - product.unitCost) / 10000;
+          const potential = unsoldStock * margin;
+          if (product.awareness <= 45 && margin > 0 && potential >= MANAGEMENT_CONFIG.advertising.magazine.costMan &&
+              (!promotion || potential > promotion.potential)) promotion = { product, potential };
+        }
+        if (improvement) {
+          const { product, value } = improvement;
+          const plan = buildAnnualCashPlan(engine, own, market, pers, { type: "improve_product", slot: product.id }, cfCfg);
+          if (!plan.payrollDeficitRisk && !plan.contingencyBreached) {
+            addCandidate(13, "improve_product", "製品改良", 43 + Math.min(27, value * 50),
+              { slot: product.id, confirm: true }, product.name + " の性能・原価を改善する余地", plan);
+          }
+        }
+        if (promotion) {
+          const { product, potential } = promotion;
+          const medium = potential >= 4 * MANAGEMENT_CONFIG.advertising.retail.costMan &&
+            baselinePlan.annualSafeProductionBudget >= MANAGEMENT_CONFIG.advertising.retail.costMan ? "retail" : "magazine";
+          const plan = buildAnnualCashPlan(engine, own, market, pers, { type: "advertise", slot: product.id, medium }, cfCfg);
+          const salesGain = (plan.projectedNewSalesMan - baselinePlan.projectedNewSalesMan) * 0.97;
+          if (!plan.payrollDeficitRisk && !plan.contingencyBreached && salesGain > plan.immediateSpend) {
+            addCandidate(14, "advertise", "宣伝", 44 + Math.min(26, (salesGain / plan.immediateSpend - 1) * 6),
+              { slot: product.id, medium }, product.name + " の残庫に対する広告の販売効果見込み", plan);
+          }
+        }
+      }
+
       // 候補12: 何もしない (cmd = 12・常に選択可能な合法フォールバック＋資金温存評価)
       // -------------------------------------------------------------------
       {
@@ -15177,6 +15401,10 @@
       case "price_changed":
       case "change_price":
         return `${name}が『${ev.productName}』の販売価格を変更しました。（${formatYen(ev.oldPrice)} → ${formatYen(ev.price)}）`;
+      case "improve_product":
+        return `${name}が『${ev.productName}』を改良しました。`;
+      case "advertise":
+        return `${name}が『${ev.productName}』の${ev.mediumLabel || "宣伝"}を実施しました。`;
       case "stop_product":
         return `${name}が『${ev.productName}』の製造を中止しました。`;
       case "sell_boost":
@@ -15216,6 +15444,10 @@
       case "price_changed":
       case "change_price":
         return `『${ev.productName}』の販売価格を変更しました。（${formatYen(ev.oldPrice)} → ${formatYen(ev.price)}）`;
+      case "improve_product":
+        return `『${ev.productName}』を改良しました。`;
+      case "advertise":
+        return `『${ev.productName}』の${ev.mediumLabel || "宣伝"}を実施しました。`;
       case "stop_product":
         return `『${ev.productName}』の製造を中止しました。`;
       case "sell_boost":
@@ -15964,7 +16196,7 @@
             定価 <strong>${formatYen(sd[0])}</strong> ／ 原価 ${formatYen(sd[1])} ／ 在庫 <strong>${Math.floor(sd[2]).toLocaleString()}台</strong>
           </div>
           ${prodObj && prodObj.specs ? formatSpecsChipsHtml(prodObj.specs) : ""}
-          <div class="rival-pc-sub num">${formatDevelopmentDate(prodObj)}</div>
+          <div class="rival-pc-sub num">${formatDevelopmentDate(prodObj)} ／ ${formatProductAwareness(prodObj)}</div>
           <div class="num" style="font-size:10.5px;color:${lastSalesInfo.hasRecord ? "#334155" : "#64748b"};margin-top:4px;">先月部門別販売: <strong>${escapeHtml(lastSalesInfo.text)}</strong></div>
         </div>
       </div>
@@ -15977,6 +16209,8 @@
           <span><strong>価格変える</strong><br><span class="submenu-meta">この機種の定価を調整する</span></span>
           <span style="color:#2563eb;">▶</span>
         </button>
+        <button type="button" id="qActImprove" class="ui-btn submenu-item"><strong>製品改良</strong></button>
+        <button type="button" id="qActAdvertise" class="ui-btn submenu-item"><strong>宣伝</strong></button>
         <button type="button" id="qActStop" class="ui-btn submenu-item" style="border-color:#fca5a5;">
           <span><strong style="color:#b91c1c;">製造中止</strong><br><span class="submenu-meta">この機種スロットを削除する</span></span>
           <span style="color:#dc2626;">▶</span>
@@ -15987,6 +16221,8 @@
       onReady: () => {
         $("qActProduce").addEventListener("click", () => { audio.playSE("confirm"); openCommandForm(5, { slot }); });
         $("qActPrice").addEventListener("click",   () => { audio.playSE("confirm"); openCommandForm(4, { slot }); });
+        $("qActImprove").addEventListener("click", () => openCommandForm(13, { slot }));
+        $("qActAdvertise").addEventListener("click", () => openCommandForm(14, { slot }));
         $("qActStop").addEventListener("click",    () => { audio.playSE("confirm"); openCommandForm(3, { slot }); });
         $("mCancel").addEventListener("click",     () => { audio.playSE("cancel"); closeModal(); });
       }
@@ -16162,6 +16398,7 @@
       role: "engineer",
       items: [
         { label: "パソコン開発", meta: "新機種を8/16/32/64bitで開発", nonTurn: false, action: () => openCommandForm(2) },
+        { label: "製品改良", meta: "性能・原価を再判定し、旧在庫を廃棄", nonTurn: false, action: () => openCommandForm(13) },
         { label: "パソコン生産", meta: "開発済み機種の在庫を生産", nonTurn: false, action: () => openCommandForm(5) },
         { label: "価格変える",   meta: "発売中機種の定価を変更",   nonTurn: false, action: () => openCommandForm(4) },
         { label: "製造中止",     meta: "機種スロットを1つ削除",    nonTurn: false, action: () => openCommandForm(3) }
@@ -16171,6 +16408,7 @@
       title: "💼 営業 — 販売促進・企業買収・待機",
       role: "sales",
       items: [
+        { label: "宣伝", meta: "製品の認知度を上げる", nonTurn: false, action: () => openCommandForm(14) },
         { label: "パソコン売る", meta: "今月の販売を促進する",      nonTurn: false, action: () => openCommandForm(6) },
         { label: "企業買う",     meta: "ライバル他社を買収する",    nonTurn: false, action: () => openCommandForm(1) },
         { label: "なにもしない", meta: "何もせず今月を終了する",    nonTurn: false, action: () => openCommandForm(12) }
@@ -16298,6 +16536,12 @@
     return product;
   }
 
+  function formatProductAwareness(product) {
+    const awareness = "認知度 " + Math.round(normalizeAwareness(product?.awareness)) + " / 100";
+    return hasProductDate(product?.lastImprovedYear, product?.lastImprovedMonth)
+      ? `${awareness} ／ 最終改良 ${product.lastImprovedYear}年${product.lastImprovedMonth}月` : awareness;
+  }
+
   function renderPublicProductRow(product, { link = false, highlighted = false } = {}) {
     const name = escapeHtml(product.name);
     return `
@@ -16309,7 +16553,7 @@
               <span>(${product.bits}BIT)</span> ${formatPresetBadgeHtml(product.presetId) || '<span class="rival-pc-sub">プリセット：未設定</span>'}
             </div>
             <div class="rival-pc-sub num">現在販売価格 ${formatYen(product.price)}</div>
-            <div class="rival-pc-sub num">${formatDevelopmentDate(product)}</div>
+            <div class="rival-pc-sub num">${formatDevelopmentDate(product)} ／ ${formatProductAwareness(product)}</div>
             ${formatSpecsChipsHtml(product.specs) || '<div class="rival-pc-sub">性能：記録なし</div>'}
           </div>
         </div>
@@ -16411,7 +16655,7 @@
                     ${renderPcIcon(p.bits, { small: true })}
                     <div style="min-width:0;">
                       <div class="rival-pc-name"><button type="button" class="report-detail-link" data-company-product="${p.id}">${escapeHtml(p.name)}</button> <span style="font-size:10.5px;color:#64748b;">(${p.bits}BIT)</span> ${formatPresetBadgeHtml(p.presetId)}</div>
-                      <div class="rival-pc-sub num">${formatDevelopmentDate(p)}</div>
+                      <div class="rival-pc-sub num">${formatDevelopmentDate(p)} ／ ${formatProductAwareness(p)}</div>
                       <div class="rival-pc-sub num">定価 ${formatYen(p.price)} ／ 原価 ${formatYen(p.unitCost)} ／ 在庫 ${Math.floor(p.stock).toLocaleString()}台</div>
                       ${p.specs ? formatSpecsChipsHtml(p.specs) : ""}
                     </div>
@@ -18520,7 +18764,7 @@
                   <dt>在庫</dt><dd>${Math.floor(sd[2]).toLocaleString()}台</dd>
                 </dl>
                 ${prodObj && prodObj.specs ? formatSpecsChipsHtml(prodObj.specs) : ""}
-                <div class="rival-pc-sub num">${formatDevelopmentDate(prodObj)}</div>
+                <div class="rival-pc-sub num">${formatDevelopmentDate(prodObj)} ／ ${formatProductAwareness(prodObj)}</div>
                 <div class="num" style="font-size:9.5px;color:${lastSalesInfo && lastSalesInfo.hasRecord ? "#334155" : "#64748b"};margin-top:2px;">先月部門別販売: ${escapeHtml(lastSalesInfo ? lastSalesInfo.text : "実績なし")}</div>
                 <div class="pc-quick-actions">
                   <button type="button" class="pc-qbtn" data-qcmd="5" data-slot="${u}">生産</button>
@@ -18562,9 +18806,75 @@
 
 
   // Phase 2/3/04A: タッチ・スライダー・プリセット・共通市場予測API付きコマンド入力モーダル
+  function openManagementProductForm(cmdId, { slot } = {}) {
+    const improvement = cmdId === 13;
+    const title = improvement ? "製品改良" : "宣伝";
+    const products = engine.getCompanyProducts().filter((product) => product.developed);
+    if (!products.length) {
+      openModal(title, '<div class="hint-box">対象にできる開発済み製品がありません。</div>');
+      return;
+    }
+    const selected = products.some((product) => product.id === slot) ? slot : products[0].id;
+    const finance = engine.ST[engine.PM];
+    openModal(title, `
+      <div class="hint-box">${improvement
+        ? "現在の技術で性能・原価を再判定します。販売価格と認知度を引き継ぎます。"
+        : "認知度は当月の販売から有効です。販売確定後に現在値の90%へ減衰します。"}（1ターン）</div>
+      <label for="mManagementProduct">対象製品</label>
+      <select id="mManagementProduct" class="ui-input">
+        ${products.map((product) => `<option value="${product.id}"${product.id === selected ? " selected" : ""}>NO.${product.id} ${escapeHtml(product.name)}（${product.bits}BIT）</option>`).join("")}
+      </select>
+      ${improvement ? "" : `
+        <label for="mAdvertisingMedium">広告の種類</label>
+        <select id="mAdvertisingMedium" class="ui-input">
+          ${Object.entries(MANAGEMENT_CONFIG.advertising).map(([id, ad]) => `
+            <option value="${id}">${ad.label} ／ ${formatManYen(ad.costMan)} ／ 認知度 +${ad.gain}</option>`).join("")}
+        </select>`}
+      <div id="mManagementPreview" class="hint-box num"></div>
+      <button id="mExec" class="ui-btn primary" type="button">${improvement ? "旧在庫を廃棄して改良する" : "宣伝を実行する"}</button>
+      <button id="mCancel" class="ui-btn" type="button">キャンセル</button>
+    `, {
+      onReady: () => {
+        const selector = $("mManagementProduct");
+        const medium = $("mAdvertisingMedium");
+        const info = $("mManagementPreview");
+        const exec = $("mExec");
+        const refresh = () => {
+          const product = products.find((entry) => entry.id === Number(selector.value));
+          const option = improvement ? expectedImprovement(product, finance[6]) : getAdvertisingOption(medium.value);
+          const canAfford = !!option && finance[0] >= option.costMan;
+          exec.disabled = !canAfford;
+          info.classList.toggle("warn", !canAfford);
+          if (!option) {
+            info.textContent = "この機種は対象にできません。";
+            return;
+          }
+          const cost = option.costMan;
+          const costText = Number.isInteger(cost) ? formatManYen(cost) : formatYen(cost * 10000);
+          const details = improvement
+            ? `廃棄予定 ${Math.floor(product.stock).toLocaleString()}台（返金なし）`
+            : `認知度 ${Math.round(product.awareness)} → ${Math.round(normalizeAwareness(product.awareness + option.gain))}（当月販売時）`;
+          info.textContent = `費用 ${costText} ／ ${details}${canAfford ? "" : " ／ 資金不足"}`;
+        };
+        selector.addEventListener("change", refresh);
+        medium?.addEventListener("change", refresh);
+        exec.addEventListener("click", () => runEngineCommand(cmdId, {
+          slot: Number(selector.value), confirm: true, medium: medium?.value
+        }));
+        $("mCancel").addEventListener("click", closeModal);
+        refresh();
+      }
+    });
+  }
+
   function openCommandForm(cmdId, opts = {}) {
     // フォームを開いた瞬間に担当キャラクター立ち絵へ切り替え
     renderCharacter(CMD_ROLE_MAP[cmdId] || "secretary", determineCharacterMood({ phase: engine.phase }));
+
+    if (cmdId === 13 || cmdId === 14) {
+      openManagementProductForm(cmdId, opts);
+      return;
+    }
 
     // 6: パソコン売る（販売促進：成功率60%・成功時当月のみ1.25倍・市場上限内）
     if (cmdId === 6) {
@@ -18810,9 +19120,8 @@
       const presetOrder = PRODUCT_DESIGN_CONFIG.presetOrder || ["home", "game", "business", "professional", "balanced"];
       let selectedPreset = presetOrder.includes(opts.presetId) ? opts.presetId : "home";
 
-      const curSalary = engine.ST[engine.PM][5];
       const getRecommendedAnchorPrice = (bits, presetId) => {
-        const exp = getExpectedProductDesign({ tech: curTech, salary: curSalary, bits, presetId }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
+        const exp = getExpectedProductDesign({ tech: curTech, bits, presetId }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
         if (exp && exp.recommendedPriceYen) return exp.recommendedPriceYen;
         const expUc = exp ? exp.expectedUnitCost : 100000;
         const segBudget = MARKET_SEGMENTS_CONFIG.segments[presetId]
@@ -18909,7 +19218,7 @@
           const preview = $("mDevPreview");
 
           const syncRangeBounds = (resetToAnchor) => {
-            const exp = getExpectedProductDesign({ tech: curTech, salary: curSalary, bits: selectedBits, presetId: selectedPreset }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
+            const exp = getExpectedProductDesign({ tech: curTech, bits: selectedBits, presetId: selectedPreset }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
             const expUc = exp ? exp.expectedUnitCost : 100000;
             const anchor = getRecommendedAnchorPrice(selectedBits, selectedPreset);
             const maxP = Math.max(500000, Math.round(anchor * 2.6 / 1000) * 1000, Math.round(expUc * 4 / 1000) * 1000);
@@ -18925,7 +19234,7 @@
           const updatePreview = () => {
             // 期待値のみ算出（開発乱数は一切消費しない）
             const dc = engine.getDevCost(selectedBits, selectedPreset);
-            const exp = getExpectedProductDesign({ tech: curTech, salary: curSalary, bits: selectedBits, presetId: selectedPreset }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
+            const exp = getExpectedProductDesign({ tech: curTech, bits: selectedBits, presetId: selectedPreset }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
             const expUc = exp ? exp.expectedUnitCost : 100000;
             const ucRange = exp ? { min: exp.minUnitCost, max: exp.maxUnitCost } : { min: expUc, max: expUc };
             const p = Math.max(0, Math.round(Number(inpPrice.value) || 0));
@@ -19024,7 +19333,7 @@
               audio.beepClick();
               const mode = btn.getAttribute("data-mode");
               const mult = Number(btn.getAttribute("data-mult"));
-              const exp = getExpectedProductDesign({ tech: curTech, salary: curSalary, bits: selectedBits, presetId: selectedPreset }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
+              const exp = getExpectedProductDesign({ tech: curTech, bits: selectedBits, presetId: selectedPreset }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
               const segBudget = MARKET_SEGMENTS_CONFIG.segments[selectedPreset]
                 ? MARKET_SEGMENTS_CONFIG.segments[selectedPreset].budgetYen
                 : Math.round((MARKET_SEGMENTS_CONFIG.segments.home.budgetYen + MARKET_SEGMENTS_CONFIG.segments.business.budgetYen) * 0.5);
@@ -19512,7 +19821,9 @@
             const diff = afterPayroll - curPayroll;
             hint.innerHTML =
               `現在の月給: ${formatManYen(curSal)} → 変更後: <strong>${formatManYen(applied)}</strong><br>` +
-              `毎月の人件費目安: <strong>${formatManYen(afterPayroll)}</strong>（${formatManYen(diff, { signed: true })}）`;
+              `現在の月間人件費: ${formatManYen(curPayroll)} → <strong>${formatManYen(afterPayroll)}</strong>（${formatManYen(diff, { signed: true })}）<br>` +
+              `社員自然減（月率）: ${salaryAttritionPercent(curSal).toFixed(2)}% → <strong>${salaryAttritionPercent(applied).toFixed(2)}%</strong><br>` +
+              `月次技術増加（目安）: +${monthlySalaryTechGain(staffAfterAttrition(curStaff, curSal), curSal).toLocaleString()} → <strong>+${monthlySalaryTechGain(staffAfterAttrition(curStaff, applied), applied).toLocaleString()}</strong>`;
           };
 
           rng.addEventListener("input", () => { inp.value = rng.value; upd(); });
@@ -19624,6 +19935,7 @@
     const button = $("btnAdvisorReports");
     const readable = canOpenReportDetails();
     host.hidden = engine.phase !== "player_turn";
+    host.classList.toggle("advisor-open", advisor.opened);
     button.disabled = !readable;
     button.setAttribute("aria-expanded", String(readable && advisor.opened));
     $("advisorList").hidden = !readable || !advisor.opened;
@@ -19748,7 +20060,8 @@
     const current = MARKET_SEGMENT_IDS.map((segment) =>
       [segment, checkProductMinimumRequirements(product, segment, min)]);
     const live = current.filter(([, gate]) => gate.ok).map(([segment]) => segment);
-    if (!live.length) return { level: 2, live };
+    const advertisedHome = !live.includes("home") && evaluateSegmentFit(product, "home", MARKET_SEGMENTS_CONFIG, 1, min) > 0;
+    if (!live.length) return { level: advertisedHome ? 1 : 2, live, advertisedHome };
     if (!primary) return { level: 0, live };
     const [, gate] = current.find(([segment]) => segment === primary);
     const margin = Math.min(gate.actualCpu / gate.minCpu, gate.actualQualityQ / gate.minQualityQ) - 1;
@@ -19852,7 +20165,7 @@
       const key = advisorProductIdentity(product);
       const memory = previous.get(key) || {};
       const { segment, source } = advisorMainSegment(product);
-      const { level, live } = assessAdvisorObsolescence(product, segment, min, futureMin);
+      const { level, live, advertisedHome } = assessAdvisorObsolescence(product, segment, min, futureMin);
       advisor.products.set(key, memory);
       if (level > (memory.level || 0)) {
         const rival = advisorTechnologyNote(product, segment, market, min, requirements);
@@ -19861,9 +20174,12 @@
             `『${product.name}』は、完全に役目を終えた感じです。長い間よく働いてくれましたが……残念ながら、もう今の市場が求める性能には応えられません。${rival}`);
         } else {
           const labels = live.map((sid) => MARKET_SEGMENTS_CONFIG.segments[sid].label).join("・");
-          const area = MARKET_SEGMENTS_CONFIG.segments[segment].label;
+          const area = MARKET_SEGMENTS_CONFIG.segments[segment]?.label;
+          const affected = area ? `${source}の${area}では最低性能が気になります。` : "";
+          const remaining = live.length ? `${labels}では、まだ最低性能を満たしています。`
+            : advertisedHome ? "家庭・入門向けには、広告の効果でまだ購入される可能性があります。" : "";
           add("engineer", "normal", `『${product.name}』に世代交代の兆し`,
-            `『${product.name}』は、そろそろ古いPCというイメージです。${source}の${area}では最低性能が気になります。${labels}では、まだ最低性能を満たしています。${rival}`);
+            `『${product.name}』は、そろそろ古いPCというイメージです。${affected}${remaining}${rival}`);
         }
       }
       memory.level = level;
@@ -19892,7 +20208,9 @@
     else syncAdvisorPanel();
   }
 
-  function showPlayerTurnPrompt({ prefix = "" } = {}) {
+  const RESEARCH_CHANT = "ｼｬﾁｮｳﾓ ｼｬｲﾝﾓ ﾐﾅ ｶｿﾞｸ ｺｹｺｹ ﾖｸｺｹ ｷﾝﾁｮｰﾙ";
+
+  function showPlayerTurnPrompt({ prefix = "", role = "secretary" } = {}) {
     const mo = calcDisplayMonth(engine.BE);
     // 1993/4（32BIT）・1998/4（64BIT）の新技術解放を簡潔通知（通常手番非消費）
     let unlockPrefix = "";
@@ -19909,14 +20227,14 @@
     const base = `${engine.BC}年${mo}月 — ${COMPANY_NAMES[engine.PM]}社長、アナタノバンデス。左のメニューからご指示ください。`;
     const msg = mergedPrefix ? `${mergedPrefix} ／ ${base}` : base;
     const mood = unlockPrefix ? "happy" : determineCharacterMood({ phase: "player_turn" });
-    setDialogue("秘書", msg, "secretary", mood);
+    setDialogue(CHARACTER_META[role].name, msg, role, mood);
   }
 
   function finalizePhasePresentation({ cmdId = 0, cmdResult = null, afterNote = "" } = {}) {
     renderAll();
     if (engine.phase === "player_turn") {
       collectAdvisorReports();
-      showPlayerTurnPrompt({ prefix: afterNote });
+      showPlayerTurnPrompt({ prefix: afterNote, role: cmdId === 9 ? "engineer" : "secretary" });
     } else if (engine.phase === "settlement") {
       audio.playSE("settlement");
       setDialogue("秘書", `${engine.lastSettlement.fiscalYear}年度の決算報告です。内容をご確認ください。`, "secretary", {
@@ -19931,6 +20249,9 @@
       audio.playGameOverJingle();
       const buyerName = COMPANY_NAMES[engine.gameOverBuyerId] || "他社";
       setDialogue("秘書", `${buyerName}に買収されてしまいました…… GAME OVER`, "secretary", { phase: "game_over" });
+    }
+    if (cmdId === 9 && cmdResult?.ok && engine.phase !== "player_turn") {
+      showToast(`開発部長「${RESEARCH_CHANT}」`);
     }
   }
 
@@ -20065,7 +20386,8 @@
     const extra = salesEv
       ? ` ／ ${salesEv.year}年${salesEv.month}月末の自社販売 ${Math.floor(salesEv.totalSold).toLocaleString()}台`
       : "";
-    const playerSummaryText = res.message + extra;
+    const researchChant = cmdId === 9 ? RESEARCH_CHANT + " ／ " : "";
+    const playerSummaryText = researchChant + res.message + extra;
     const moodCtx = { cmdId, cmdResult: res, phase: engine.phase, settlement: engine.lastSettlement };
 
     const proceedAfterResult = () => {
@@ -20722,7 +21044,9 @@
     COMPANY_DEFS, COMPANY_IDS, COMPANY_LOGOS, CPU_AI_CONFIG, CPU_CASHFLOW_CONFIG, CPU_HIRE_CONFIG, ACTION_META,
     MARKET_SHARE_CONFIG, MARKET_DEMAND_CONFIG, MARKET_SEGMENTS_CONFIG, MARKET_SEGMENT_IDS, MARKET_DEMAND_DYNAMICS_CONFIG, MARKET_LIFECYCLE_CONFIG, PRODUCT_DESIGN_CONFIG,
     ECONOMY_OPS_CONFIG, TECHNOLOGY_CONFIG, ACQUISITION_CONFIG, ALERT_CONFIG, POWER_MAP_CONFIG, RULES_SIGNATURE, UI_BUILD_SIGNATURE,
-    SAVE_STORAGE_KEY, LEGACY_04B2_SAVE_STORAGE_KEY, LEGACY_04B1_SAVE_STORAGE_KEY, LEGACY_04B0_SAVE_STORAGE_KEY, LEGACY_04A2_SAVE_STORAGE_KEY, SAVE_FORMAT, SAVE_VERSION,
+    MANAGEMENT_CONFIG, salaryAttritionPercent, staffAfterAttrition, monthlySalaryTechGain,
+    expectedImprovement, assessAdvisorObsolescence,
+    SAVE_STORAGE_KEY, LEGACY_04B2A_SAVE_STORAGE_KEY, LEGACY_04B2_SAVE_STORAGE_KEY, LEGACY_04B1_SAVE_STORAGE_KEY, LEGACY_04B0_SAVE_STORAGE_KEY, LEGACY_04A2_SAVE_STORAGE_KEY, SAVE_FORMAT, SAVE_VERSION,
     monthToFiscalIndex, allocateLargestRemainder, getYearSegmentMonthlyTable, getBaseSegmentDemands, getSegmentDemands, getMonthlyMarketDemand, getNextCalendarYearMonth,
     normalizeDemandPrngState, nextDemandPrngStep, computeCarryCandidates, rollMonthlySegmentDemand,
     computeProductSegmentQualityQ, qualityQToBandId, bandIdToLowerQ, bandIdToUpperQ, bandIdToMidQ,

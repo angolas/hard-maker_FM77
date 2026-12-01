@@ -4364,7 +4364,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04C-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04c_v8 (Format v8)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04C2-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04c_v8 (Format v8)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4476,8 +4476,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04C-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04C-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04C2-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04C2-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -5335,20 +5335,23 @@
     } else {
       throw new Error("checkProductMinimumRequirements requires explicit minRequirements or { year, month }");
     }
+    const ratio = segmentId === "home" ? MANAGEMENT_CONFIG.homeMarket.minimumRatio : 1;
+    const minCpu = minReq.minCpu * ratio;
+    const minQualityQ = minReq.minQualityQ * ratio;
     const specs = product && product.specs;
     if (!specs || typeof specs !== "object") {
-      return { ok: false, cpuOk: false, qualityOk: false, actualCpu: 0, minCpu: minReq.minCpu, actualQualityQ: 0, minQualityQ: minReq.minQualityQ, reason: "仕様なし" };
+      return { ok: false, cpuOk: false, qualityOk: false, actualCpu: 0, minCpu, actualQualityQ: 0, minQualityQ, reason: "仕様なし" };
     }
     const actualCpu = Math.max(0, Number(specs.cpu) || 0);
     const actualQualityQ = computeProductSegmentQualityQ(specs, segmentId, segCfg);
-    const cpuOk = actualCpu + 1e-9 >= minReq.minCpu;
-    const qualityOk = actualQualityQ + 1e-9 >= minReq.minQualityQ;
+    const cpuOk = actualCpu + 1e-9 >= minCpu;
+    const qualityOk = actualQualityQ + 1e-9 >= minQualityQ;
     const ok = cpuOk && qualityOk;
     let reason = "";
     if (!cpuOk && !qualityOk) reason = "最低CPU・最低部門性能未達";
     else if (!cpuOk) reason = "最低CPU性能未達";
     else if (!qualityOk) reason = "最低部門性能未達";
-    return { ok, cpuOk, qualityOk, actualCpu, minCpu: minReq.minCpu, actualQualityQ, minQualityQ: minReq.minQualityQ, reason };
+    return { ok, cpuOk, qualityOk, actualCpu, minCpu, actualQualityQ, minQualityQ, reason };
   }
 
   // 部門別の当月要求倍率 M = dateFactor * (1 + adoptionBonus) を純粋算出（月初確定・実流通のみ反映）
@@ -5773,7 +5776,13 @@
     baseUnitCostYen: 122880,
     improvementCostRatio: 0.5,
     awarenessDecay: 0.9,
-    advertisingBoost: Object.freeze({ home: 1, game: 0.6, business: 0.2, professional: 0.05 }),
+    homeMarket: Object.freeze({
+      minimumRatio: 0.75,
+      targetRatio: 0.85,
+      replacementBandRatio: 0.65,
+      cheapPriceBonus: 0.3
+    }),
+    advertisingBoost: Object.freeze({ home: 0.5, game: 0.3, business: 0.1, professional: 0.05 }),
     advertising: Object.freeze({
       magazine: Object.freeze({ label: "雑誌広告", costMan: 50000, gain: 15 }),
       retail: Object.freeze({ label: "店頭キャンペーン", costMan: 150000, gain: 35 }),
@@ -5782,7 +5791,7 @@
   });
 
   function salaryAttritionPercent(salary) {
-    if (salary < 25) return 1 + 7 * ((25 - salary) / 24) ** 2;
+    if (salary < 25) return Math.min(15, 1 + (25 - salary) * 0.6);
     return Math.max(0.5, 1 - Math.max(0, salary - 35) * 0.018);
   }
 
@@ -5791,7 +5800,7 @@
   }
 
   function monthlySalaryTechGain(staff, salary) {
-    return Math.min(1500, Math.round(staff * 0.004 * Math.min(60, Math.max(0, salary - 25))));
+    return Math.min(1500, Math.round(staff * 0.008 * Math.min(60, Math.max(0, salary - 25))));
   }
 
   function normalizeAwareness(value) {
@@ -5982,7 +5991,9 @@
     if (priceFit <= 0) return NO_PURCHASE_FIT; // 価格Fit=0なら販促でも0
 
     // 性能達成度（target_i = target1989_i * reqMultiplier, r_i = min(1, spec_i / target_i), performance = sum(w_i * r_i^2)）
-    const mult = (Number.isFinite(Number(reqMultiplier)) && Number(reqMultiplier) > 0) ? Number(reqMultiplier) : 1.0;
+    const baseMult = (Number.isFinite(Number(reqMultiplier)) && Number(reqMultiplier) > 0) ? Number(reqMultiplier) : 1.0;
+    const isHome = segmentId === "home";
+    const mult = baseMult * (isHome ? MANAGEMENT_CONFIG.homeMarket.targetRatio : 1);
     let perf = 0;
     const specKeys = cfg.specKeys || ["cpu", "graphics", "sound", "memory"];
     for (const k of specKeys) {
@@ -5996,8 +6007,9 @@
       ? product.promotionMultiplier
       : 1;
     const boost = 1 + (MANAGEMENT_CONFIG.advertisingBoost[segmentId] || 0) * awareness;
-    const normal = gate.ok ? Math.max(0, Math.min(1, perf * priceFit * promo * boost)) : 0;
-    const householdAd = segmentId === "home" && awareness > 0;
+    const affordable = isHome ? 1 + MANAGEMENT_CONFIG.homeMarket.cheapPriceBonus * Math.max(0, Math.min(1, 1 - x)) : 1;
+    const normal = gate.ok ? Math.max(0, Math.min(1, perf * priceFit * promo * boost * affordable)) : 0;
+    const householdAd = isHome && awareness > 0;
     return {
       normal,
       adBase: householdAd ? 0.85 * awareness * priceFit : 0,
@@ -6006,8 +6018,10 @@
     };
   }
 
-  function purchaseBucketFit(scores, kind, minBandQuality = 0) {
+  function purchaseBucketFit(scores, kind, minBandQuality = 0, segmentId = null) {
     const { normal, adBase, adFulfillment, quality } = scores;
+    // Apply at evaluation so an in-progress v8 save with a fixed demand plan uses the new floor too.
+    if (kind === "replacement" && segmentId === "home") minBandQuality *= MANAGEMENT_CONFIG.homeMarket.replacementBandRatio;
     const bandFits = quality + 1e-9 >= minBandQuality;
     if (kind === "upgrade") return bandFits ? normal : 0;
     const fulfillment = kind === "replacement" && minBandQuality > 0
@@ -6161,6 +6175,7 @@
         specs,
         price,
         promotionMultiplier: promo,
+        awareness,
         startStock: stockCap,
         stockCap,
         fitBySegment,
@@ -6205,7 +6220,7 @@
         };
         for (let bi = 0; bi < B; bi++) {
           const bk = buckets[bi];
-          const effFit = purchaseBucketFit(item.scoresBySegment[bk.segId], bk.kind, bk.minQualityQ || 0);
+          const effFit = purchaseBucketFit(item.scoresBySegment[bk.segId], bk.kind, bk.minQualityQ || 0, bk.segId);
           grp.bucketFit[bi] = effFit;
           grp.bucketFitSq[bi] = effFit * effFit;
         }
@@ -6650,7 +6665,7 @@
         for (let i = 0; i < buckets.length; i++) {
           const bk = buckets[i];
           const d = Math.max(0, Number(bk.demand) || 0);
-          const a = purchaseBucketFit(scoresBySegment[bk.segId], bk.kind, Number(bk.minQualityQ) || 0);
+          const a = purchaseBucketFit(scoresBySegment[bk.segId], bk.kind, Number(bk.minQualityQ) || 0, bk.segId);
           bFits[i] = a;
           sumW += d * a;
         }
@@ -10858,13 +10873,22 @@
         const action = improvement ? "improve_product" : "advertise";
         const details = { productSlot: slot, productName: product.name, costMan: cost };
         let message;
+        let improvedProduct;
         if (improvement) {
           const discardedStock = product.stock;
+          const beforeSpecs = { ...product.specs };
+          const beforeUnitCost = product.unitCost;
           const design = rollProductDesign(option, () => this.nextDevRandom());
-          Object.assign(product, applyImprovementDesign(product, design.specs, design.unitCost), {
+          const improved = applyImprovementDesign(product, design.specs, design.unitCost);
+          Object.assign(product, improved, {
             lastImprovedYear: year, lastImprovedMonth: month
           });
           details.discardedStock = discardedStock;
+          improvedProduct = {
+            slot, name: product.name, bits: product.bits, presetId: product.presetId,
+            costMan: cost, discardedStock, beforeSpecs, beforeUnitCost,
+            specs: { ...improved.specs }, unitCost: improved.unitCost
+          };
           message = `『${product.name}』を改良しました（旧在庫 ${Math.floor(discardedStock).toLocaleString()}台を廃棄）。`;
         } else {
           product.awareness = normalizeAwareness(normalizeAwareness(product.awareness) + option.gain);
@@ -10873,7 +10897,7 @@
           message = `『${product.name}』の${option.label}を実施。今月の販売時の認知度は${Math.round(product.awareness)}です。`;
         }
         pushActionEvent(action, details);
-        return { ok: true, turnConsumed: true, message, events };
+        return { ok: true, turnConsumed: true, message, events, improvedProduct };
       }
 
       // 10: 他社情報確認（ターン消費なし）
@@ -11530,6 +11554,7 @@
           presetId: it.presetId || null,
           specs: it.specs ? { ...it.specs } : null,
           price: it.price,
+          awarenessAtSale: it.awareness,
           sold: it.sold,
           soldBySegment: it.soldBySegment ? { ...it.soldBySegment } : createZeroSegmentMap(),
           startStock: it.startStock,
@@ -18551,7 +18576,9 @@
             const rankNo = idx + 1;
             const rankCls = rankNo === 1 ? "top1" : (rankNo === 2 ? "top2" : (rankNo === 3 ? "top3" : ""));
             const isSelf = r.companyId === engine.PM;
-            const specInline = r.specs ? formatSpecsInlineText(r.specs) : "";
+            const awareness = Number.isFinite(r.awarenessAtSale)
+              ? String(Math.round(normalizeAwareness(r.awarenessAtSale))).padStart(2, "0") : "--";
+            const specInline = [formatSpecsInlineText(r.specs), "宣:" + awareness].filter(Boolean).join(" / ");
             const current = getCurrentRankedProduct(r, last);
             const bits = [8, 16, 32, 64].includes(r.bits) ? r.bits + "BIT" : "BIT不明";
             return `
@@ -20281,18 +20308,9 @@
       { instant: true }
     );
 
-    openModal("新型PC完成！ — 開発結果レポート", `
-      <div class="dev-result-hero">
-        ${renderPcIcon(devInfo.bits)}
-        <div style="min-width:0;flex:1;">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
-            <span style="font-size:11px;font-weight:800;color:#475569;">NO.${devInfo.slot} / ${devInfo.bits}BIT</span>
-            ${formatPresetBadgeHtml(devInfo.presetId)}
-          </div>
-          <div style="font-size:17px;font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(devInfo.name)}</div>
-          <div class="num" style="font-size:11px;color:#475569;">開発費 ${formatManYen(devInfo.devCost)} ／ 技術 +${Math.round(devInfo.techGain || 0).toLocaleString()}</div>
-        </div>
-      </div>
+    const costDetail = `開発費 ${formatManYen(devInfo.devCost)} ／ 技術 +${Math.round(devInfo.techGain || 0).toLocaleString()}`;
+    openProductResultModal("新型PC完成！ — 開発結果レポート", `
+      ${renderProductResultHero(devInfo, costDetail)}
 
       ${isLoss ? `
         <div class="hint-box danger" style="font-size:11.5px;">
@@ -20332,7 +20350,50 @@
       <div style="font-size:10.5px;color:#475569;text-align:center;">
         ※開発直後は在庫0台です。次ターン以降に「パソコン生産」で在庫を生産すると月末販売の対象になります。
       </div>
-      <button id="mDevResultClose" class="ui-btn primary" type="button">確認して次へ</button>
+    `, onContinue);
+  }
+
+  function renderProductResultHero(info, detail) {
+    return `
+      <div class="dev-result-hero">
+        ${renderPcIcon(info.bits)}
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+            <span style="font-size:11px;font-weight:800;color:#475569;">NO.${info.slot} / ${info.bits}BIT</span>
+            ${formatPresetBadgeHtml(info.presetId)}
+          </div>
+          <div style="font-size:17px;font-weight:900;color:#0f172a;overflow-wrap:anywhere;">${escapeHtml(info.name)}</div>
+          <div class="num" style="font-size:11px;color:#475569;">${detail}</div>
+        </div>
+      </div>`;
+  }
+
+  function openImprovementResultModal(info, onContinue) {
+    const saved = info.beforeUnitCost - info.unitCost;
+    const delta = (value, unit = "") => value === 0 ? "変化なし"
+      : `<strong class="spec-delta-pos">${value > 0 ? "+" : "−"}${Math.abs(value).toLocaleString()}${unit}</strong>`;
+    const labels = { cpu: "CPU", graphics: "グラフィック", sound: "サウンド", memory: "メモリ" };
+    const cost = Number.isInteger(info.costMan) ? formatManYen(info.costMan) : formatYen(info.costMan * 10000);
+    setDialogue(CHARACTER_META.engineer.name, `『${info.name}』の改良が完了しました。性能と1台あたりの原価をご確認ください。`,
+      "engineer", "happy", { instant: true });
+    openProductResultModal("製品改良完了！", `
+      ${renderProductResultHero(info, `改良費 ${cost}`)}
+      <table class="info-table num">
+        <tbody>
+          ${PRODUCT_DESIGN_CONFIG.specKeys.map((key) => `
+            <tr><th>${labels[key]}</th><td>${info.beforeSpecs[key]} → <strong>${info.specs[key]}</strong>（${delta(info.specs[key] - info.beforeSpecs[key])}）</td></tr>
+          `).join("")}
+          <tr><th>1台あたりの製造原価</th><td>${formatYen(info.beforeUnitCost)} → <strong>${formatYen(info.unitCost)}</strong>（${delta(-saved, "円")}）</td></tr>
+          <tr><th>1台あたりの粗利増加額</th><td>${saved ? delta(saved, "円") : "0円（変化なし）"}</td></tr>
+          <tr><th>廃棄した旧在庫</th><td>${Math.floor(info.discardedStock).toLocaleString()}台</td></tr>
+        </tbody>
+      </table>
+    `, onContinue, "次へ");
+  }
+
+  function openProductResultModal(title, html, onContinue, nextLabel = "確認して次へ") {
+    openModal(title, `${html}
+      <button id="mDevResultClose" class="ui-btn primary" type="button">${nextLabel}</button>
     `, {
       wide: true,
       role: "engineer",
@@ -20425,7 +20486,12 @@
       });
     };
 
-    // パソコン開発成功時は「新型PC完成！」結果モーダルを表示してから他社報告・次手番へ進行（追加ターン消費なし）
+    // 開発・改良済みの結果を表示してから他社報告と次手番の演出へ進む。
+    if (cmdId === 13 && res.improvedProduct) {
+      renderAll({ deferPhaseOverlay: true });
+      openImprovementResultModal(res.improvedProduct, proceedAfterResult);
+      return;
+    }
     if (cmdId === 2 && res.developedProduct) {
       renderAll({ deferPhaseOverlay: true });
       openDevResultModal(res.developedProduct, { onContinue: proceedAfterResult });

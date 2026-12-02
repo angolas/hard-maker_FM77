@@ -3965,6 +3965,27 @@
       gap: 8px;
     }
   }
+  .month-event-button { position: absolute; z-index: 20; top: 9px; left: 50%; transform: translateX(-50%); }
+  .month-event-button[hidden] { display: none; }
+  .month-event-card { margin-block: 8px; padding: 10px 12px; line-height: 1.55; }
+  .month-event-card p { margin: 5px 0; }
+  #ovModal[data-event-tone="favorable"] { --event-accent: #14532d; --event-end: #166534; }
+  #ovModal[data-event-tone="neutral"] { --event-accent: #374151; --event-end: #4b5563; }
+  #ovModal[data-event-tone="adverse"] { --event-accent: #7f1d1d; --event-end: #991b1b; }
+  #ovModal[data-event-tone] #modalCard > .card-head,
+  #ovModal[data-event-tone] #btnMonthEventConfirm {
+    background: linear-gradient(120deg, var(--event-accent), var(--event-end));
+    color: #fff;
+  }
+  #ovModal[data-event-tone] #btnMonthEventConfirm { border-color: var(--event-accent); }
+  #ovModal[data-event-tone] #btnMonthEventConfirm:focus-visible { outline: 2px solid var(--event-accent); outline-offset: 3px; }
+  #ovModal[data-event-tone] .event-tone-label {
+    display: inline-block; padding: 0 7px; border-radius: 999px;
+    background: var(--event-accent); color: #fff; font-size: 0.82em;
+  }
+  @media (max-width: 680px) {
+    .month-event-button { position: relative; display: block; inset: auto; transform: none; margin: 4px auto; }
+  }
 </style>
 </head>
 <body>
@@ -4122,6 +4143,7 @@
   <div id="mobileReportToggleWrap" class="mobile-report-toggle-wrap hidden" aria-label="他社行動報告トグル">
     <button id="btnMobileReportToggle" class="mobile-report-toggle" type="button" aria-expanded="false" aria-controls="reportStackLayer">他社動向 0件 ▾</button>
   </div>
+  <button id="btnMonthEvents" class="ui-btn sm month-event-button" type="button" hidden>今月のイベント</button>
   <section id="advisorReports" class="advisor-reports" aria-label="経営報告" hidden>
     <button id="btnAdvisorReports" class="advisor-toggle" type="button" aria-expanded="false" aria-controls="advisorList">報告 0件 ▾</button>
     <div id="advisorList" class="advisor-list" hidden></div>
@@ -4364,7 +4386,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04C2-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04c_v8 (Format v8)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D1A-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d1_v9 (Format v9)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4476,8 +4498,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04C2-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04C2-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04D1A-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D1A-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -6008,11 +6030,12 @@
       : 1;
     const boost = 1 + (MANAGEMENT_CONFIG.advertisingBoost[segmentId] || 0) * awareness;
     const affordable = isHome ? 1 + MANAGEMENT_CONFIG.homeMarket.cheapPriceBonus * Math.max(0, Math.min(1, 1 - x)) : 1;
-    const normal = gate.ok ? Math.max(0, Math.min(1, perf * priceFit * promo * boost * affordable)) : 0;
+    const eventFit = (product.eventPurchaseFit ?? 1) * (1 + (product.eventCheapBonus || 0) * eventClamp(1-x));
+    const normal = gate.ok ? Math.min(1, Math.max(0, Math.min(1, perf * priceFit * promo * boost * affordable) * eventFit)) : 0;
     const householdAd = isHome && awareness > 0;
     return {
       normal,
-      adBase: householdAd ? 0.85 * awareness * priceFit : 0,
+      adBase: householdAd ? 0.85 * awareness * priceFit * eventFit : 0,
       adFulfillment: householdAd ? Math.min(gate.actualCpu / gate.minCpu, gate.actualQualityQ / gate.minQualityQ) : 0,
       quality: gate.actualQualityQ
     };
@@ -6027,7 +6050,7 @@
     const fulfillment = kind === "replacement" && minBandQuality > 0
       ? Math.min(adFulfillment, quality / minBandQuality) : adFulfillment;
     const advertising = adBase * Math.max(0, Math.min(1, (fulfillment - 0.5) / 0.5));
-    return Math.max(bandFits ? normal : 0, advertising);
+    return Math.min(1, Math.max(bandFits ? normal : 0, advertising));
   }
 
   function evaluateProductFits(product, config = MARKET_SEGMENTS_CONFIG, reqMultipliers = null, minReqOrDate = null) {
@@ -6154,14 +6177,14 @@
       const qualityQBySegment = {};
       for (const s of displayOrder) {
         const rm = (reqMultMap && Number.isFinite(Number(reqMultMap[s]))) ? Number(reqMultMap[s]) : 1.0;
-        const scores = segmentFitScores({ specs, price, awareness, promotionMultiplier: promo }, s, cfg, rm, minReq);
+        const scores = segmentFitScores({ specs, price, awareness, promotionMultiplier: promo, eventPurchaseFit: p.eventPurchaseFit, eventCheapBonus: p.eventCheapBonus }, s, cfg, rm, minReq);
         scoresBySegment[s] = scores;
         fitBySegment[s] = purchaseBucketFit(scores, "new");
         qualityQBySegment[s] = scores === NO_PURCHASE_FIT && specs ? computeProductSegmentQualityQ(specs, s, cfg) : scores.quality;
       }
       const specSig = specs ? `${specs.cpu},${specs.graphics},${specs.sound},${specs.memory}` : "NONE";
       // 同一企業の同一4性能・価格・販促倍率を1つの競争候補へ集約（BIT・名称・スロット・原価差は統合）
-      const candSig = `${String(cid).padStart(2, "0")}|${specSig}|${price}|${promo.toFixed(6)}|${awareness}`;
+      const candSig = `${String(cid).padStart(2, "0")}|${specSig}|${price}|${promo.toFixed(6)}|${awareness}|${p.eventPurchaseFit ?? 1}|${p.eventCheapBonus || 0}`;
       return {
         key: `${cid}-${slot}`,
         tieKey,
@@ -6974,7 +6997,6 @@
     downsideDemandMultiplier: 0.70,    // 需要下振れ参考計画の係数（70%）
     frontloadBudgetMultMin: 1.15,      // 慎重派の前倒し生産許容倍率
     frontloadBudgetMultMax: 1.85,      // 積極派の前倒し生産許容倍率
-    settlementCashRate: 0.97,          // 決算現金化率（共通ルール参照）
     postBuyProductionReserveMonths: 2, // 通常買収後に残したい自社生産継続の目安月数
     assumptions: "月間市場需要は現行水準一定・他社公開製品は現時点基準（将来行動未予知）・年度売上は4月決算まで現金化不可"
   };
@@ -7016,7 +7038,6 @@
     const contMonths = Number.isFinite(personality && personality.contingencyPayrollMonths) ? personality.contingencyPayrollMonths : 0.50;
     const prodTurnShare = Math.min(0.85, Math.max(0.65, Number(cfg.productionTurnShareBase) || 0.75));
     const downsideMult = Number(cfg.downsideDemandMultiplier) || 0.70;
-    const settleRate = Number(cfg.settlementCashRate) || 0.97;
 
     // 候補適用後のスナップショットを純粋コピー上に構築（実エンジンには一切触れない）
     let immediateSpend = 0;
@@ -7078,7 +7099,7 @@
       const sl = Number(spec.slot);
       const qty = Math.max(0, Math.floor(Number(spec.qty) || 0));
       if (Number.isInteger(sl) && simProducts[sl] && simProducts[sl].developed) {
-        immediateSpend = (simProducts[sl].unitCost / 10000) * qty;
+        immediateSpend = engine.getProductionUnitCostMan(sl, own.companyId) * qty;
         simProducts[sl].stock += qty;
         immediateTechGain = calculateTechnologyGain("produce", { qty }, TECHNOLOGY_CONFIG);
         postTech = techBefore + immediateTechGain;
@@ -7111,10 +7132,16 @@
       const product = simProducts[spec.slot];
       if (product?.developed) {
         const design = spec.type === "improve_product" ? expectedImprovement(product, postTech) : null;
-        const ad = spec.type === "advertise" ? getAdvertisingOption(spec.medium) : null;
+        const ad = spec.type === "advertise" ? engine.getAdvertisingQuote(spec.medium, own.companyId) : null;
         if (design) {
           immediateSpend = design.costMan;
           Object.assign(product, applyImprovementDesign(product, design.expectedSpecs, design.expectedUnitCost));
+          const luck = engine.getEventMultiplier("improvementLuck", own.companyId);
+          if (luck !== 1) {
+            let draw = 0;
+            const biased = rollProductDesign(design, () => 0.5 + (draw++ === 5 ? -luck : luck));
+            Object.assign(product, applyImprovementDesign(own.products.find(p => p.id === product.id), biased.specs, biased.unitCost));
+          }
         } else if (ad) {
           immediateSpend = ad.costMan;
           product.awareness = normalizeAwareness(product.awareness + ad.gain);
@@ -7133,7 +7160,7 @@
       const tier = getResearchTierSpec(spec.researchTier, TECHNOLOGY_CONFIG);
       if (tier) {
         immediateSpend = tier.costMan;
-        immediateTechGain = calculateTechnologyGain("tech_up", { researchTier: tier.id }, TECHNOLOGY_CONFIG);
+        immediateTechGain = engine.getResearchGain(tier.id, own.companyId);
         postTech = techBefore + immediateTechGain;
       }
     }
@@ -7230,7 +7257,7 @@
     const curFitBySlotSeg = {};
     for (const p of activeDevProds) {
       curFitBySlotSeg[p.id] = p.specs
-        ? evaluateProductFits({ ...p, promotionMultiplier: 1 }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq)
+        ? evaluateProductFits({ ...p, promotionMultiplier: 1, ...engine.getEventMarketFactors(own.companyId, engine.products[own.companyId][p.id]) }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq)
         : createZeroSegmentMap();
     }
 
@@ -7317,6 +7344,7 @@
     let minCashDuringYear = simCash;
     let firstShortfallMonth = simCash < 0 ? 0 : null;
     let projectedNewSalesMan = 0;
+    let projectedTaxMan = 0;
     let projectedExistingStockSalesMan = 0;
     let projectedSoldUnits = 0;
     let futureProducedUnits = 0;
@@ -7344,6 +7372,7 @@
         p.stock -= sold;
         const revMan = (p.price / 10000) * sold;
         projectedNewSalesMan += revMan;
+        projectedTaxMan += revMan * salesTaxRate(own.year, own.month);
         projectedExistingStockSalesMan += (p.price / 10000) * fromExisting;
         projectedSoldUnits += sold;
         if (sold > 0) monthSoldAny = true;
@@ -7437,6 +7466,9 @@
         monthSoldTotal += sold;
         const revMan = (p.price / 10000) * sold;
         projectedNewSalesMan += revMan;
+        const saleMonth = calcDisplayMonth(timing.BE + m);
+        const saleYear = own.year + (saleMonth < own.month ? 1 : 0);
+        projectedTaxMan += revMan * salesTaxRate(saleYear, saleMonth);
         projectedExistingStockSalesMan += (p.price / 10000) * fromExisting;
         projectedSoldUnits += sold;
         if (uncM >= 50 && p.stock === 0 && sold < uncM * 0.85) monthStockout = true;
@@ -7448,10 +7480,11 @@
 
     const endCashBeforeSettlement = simCash;
     const annualProjectedSales = (Number(own.sales) || 0) + projectedNewSalesMan;
-    const settlementCashIn = annualProjectedSales * settleRate;
+    const accruedSalesTax = Number(own.fiscalSalesTax) || 0;
+    const settlementCashIn = annualProjectedSales - accruedSalesTax - projectedTaxMan;
     const postSettlementCash = endCashBeforeSettlement + settlementCashIn;
     const downsideProjectedSales = (Number(own.sales) || 0) + projectedNewSalesMan * downsideMult;
-    const downsidePostSettlementCash = endCashBeforeSettlement + downsideProjectedSales * settleRate;
+    const downsidePostSettlementCash = endCashBeforeSettlement + downsideProjectedSales - accruedSalesTax - projectedTaxMan * downsideMult;
     const nextYearContinuityMonths = nextYearFirstPayroll > 0 ? (postSettlementCash / nextYearFirstPayroll) : 99;
     const downsideContinuityMonths = nextYearFirstPayroll > 0 ? (downsidePostSettlementCash / nextYearFirstPayroll) : 99;
 
@@ -7481,6 +7514,7 @@
       futureProdSpendMan: Math.round(futureProdSpendMan),
       projectedSoldUnits: Math.floor(projectedSoldUnits),
       projectedNewSalesMan: Math.round(projectedNewSalesMan),
+      projectedNetSalesMan: Math.round(projectedNewSalesMan - projectedTaxMan),
       projectedExistingStockSalesMan: Math.round(projectedExistingStockSalesMan),
       projectedIncrementalSalesFromActionMan: Math.round(projectedNewSalesMan - projectedExistingStockSalesMan),
       annualProjectedSales: Math.round(annualProjectedSales),
@@ -7579,7 +7613,7 @@
         }
       }
       uncBySegBySlot[p.id] = segMap;
-      curFitBySlotSeg[p.id] = evaluateProductFits({ ...p, promotionMultiplier: 1 }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq);
+      curFitBySlotSeg[p.id] = evaluateProductFits({ ...p, promotionMultiplier: 1, ...engine.getEventMarketFactors(own.companyId, engine.products[own.companyId][p.id]) }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq);
     }
 
     const perMonthBySlot = [];
@@ -7759,7 +7793,6 @@
   // Stage H (H2): 全案共通12か月ローリング評価（年度跨ぎ・1月1手・月1%減・97%決算現金化・余剰在庫の利益計上禁止・無副作用）
   function evaluateRolling12MonthWorkforcePlan(engine, own, personality, baseMarket, rollingForecast, actionSpec = { type: "baseline" }, cfg = CPU_HIRE_CONFIG) {
     const H = rollingForecast.horizonMonths || 12;
-    const settleRate = Number(CPU_CASHFLOW_CONFIG.settlementCashRate) || 0.97;
     const contMonths = Number.isFinite(personality && personality.contingencyPayrollMonths) ? personality.contingencyPayrollMonths : 0.50;
     const targetStockMonths = Number(cfg.targetStockMonthsForRolling) || 2.2;
 
@@ -7789,7 +7822,7 @@
       const target = simProds.find((p) => p.id === spec.slot);
       const qty = Math.max(0, Math.floor(Number(spec.qty) || 0));
       if (target && qty > 0) {
-        immediateSpend = target.unitCostMan * qty;
+        immediateSpend = engine.getProductionUnitCostMan(spec.slot, own.companyId) * qty;
         target.stock += qty;
         if (spec.thisMonthPred && spec.thisMonthPred.byKey) {
           m0PredMap = spec.thisMonthPred.byKey;
@@ -7799,6 +7832,8 @@
 
     let simCash = (Number(own.cash) || 0) - immediateSpend;
     let simFiscalSales = Number(own.sales) || 0;
+    let simFiscalTax = Number(own.fiscalSalesTax) || 0;
+    let totalTax12m = 0;
     let minCash12m = simCash;
     let totalSales12m = 0;
     let totalProdSpend12m = 0;
@@ -7900,6 +7935,9 @@
         monthSoldTot += sold;
         const rev = (p.price / 10000) * sold;
         simFiscalSales += rev;
+        const tax = rev * salesTaxRate(ym.year, ym.month);
+        simFiscalTax += tax;
+        totalTax12m += tax;
         totalSales12m += rev;
         totalSoldUnits12m += sold;
         totalMissedUnits12m += missed;
@@ -7908,14 +7946,15 @@
 
       // 3月末決算（年間売上の97%が4月初に現金化）
       if (ym.month === 3) {
-        simCash += simFiscalSales * settleRate;
+        simCash += simFiscalSales - simFiscalTax;
         simFiscalSales = 0;
+        simFiscalTax = 0;
       }
 
     }
 
     // 12か月事業余剰（売上97%換算 − 製造支出 − 給与。期末未売在庫は0評価・利益計上禁止）
-    const rollingSurplusMan = totalSales12m * settleRate - immediateSpend - totalProdSpend12m - totalPayroll12m;
+    const rollingSurplusMan = totalSales12m - totalTax12m - immediateSpend - totalProdSpend12m - totalPayroll12m;
     const endingStockUnits = simProds.reduce((acc, p) => acc + p.stock, 0);
 
     return {
@@ -9276,30 +9315,40 @@
   // =========================================================================
   // 3. セーブ管理（GAMEPLAY-04B2A Format v7・旧v1〜v6保存領域を完全保護し分離保存）
   // =========================================================================
-  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
+  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d1_v9";
+  const LEGACY_04C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
   const LEGACY_04B2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2_v6";
   const LEGACY_04B1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b1_v5";
   const LEGACY_04B0_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b0_v4";
   const LEGACY_04A2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_v4";
   const LEGACY_04B2A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
-  const SAVE_FORMAT = "hard_maker_full_remake_v8";
-  const SAVE_VERSION = 8;
+  const SAVE_FORMAT = "hard_maker_full_remake_v9";
+  const SAVE_VERSION = 9;
 
   function isV7Save(snapshot) {
     return snapshot?.version === 7 && snapshot.format === "hard_maker_full_remake_v7";
   }
 
-  // Preserve every old field, including dates, finances, ownership, and PRNG states.
-  function migrateV7Save(snapshot) {
-    if (!isV7Save(snapshot)) return snapshot;
+  function isV8Save(snapshot) {
+    return snapshot?.version === 8 && snapshot.format === "hard_maker_full_remake_v8";
+  }
+
+  function migrateLegacySave(snapshot) {
+    const v7 = isV7Save(snapshot);
+    if (!v7 && !isV8Save(snapshot)) return snapshot;
+    const month = snapshot.BE > 0 ? calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) : null;
     return {
       ...snapshot,
       version: SAVE_VERSION,
       format: SAVE_FORMAT,
       rulesSignature: RULES_SIGNATURE,
-      products: Object.fromEntries(COMPANY_IDS.map((id) => [id, snapshot.products[id].map((product) => (
+      eventState: createEventState(snapshot.devPrngState, month),
+      companyMeta: Object.fromEntries(COMPANY_IDS.map(id => [id, {
+        ...snapshot.companyMeta?.[id], fiscalSalesTax: (snapshot.ST[id]?.[1] || 0) * 0.03
+      }])),
+      products: v7 ? Object.fromEntries(COMPANY_IDS.map(id => [id, snapshot.products[id].map(product =>
         product ? { ...product, awareness: 0, lastImprovedYear: 0, lastImprovedMonth: 0 } : product
-      ))]))
+      )])) : snapshot.products
     };
   }
 
@@ -9323,12 +9372,13 @@
     loadAllFromStorage() {
       try {
         if (typeof localStorage === "undefined") return;
-        const raw = localStorage.getItem(SAVE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_04B2A_SAVE_STORAGE_KEY);
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_04C_SAVE_STORAGE_KEY) ??
+          localStorage.getItem(LEGACY_04B2A_SAVE_STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           for (const k of ["auto", "autoPrev", "slot1", "slot2", "slot3"]) {
-            if (this.validateSave(parsed[k])) this.slots[k] = migrateV7Save(parsed[k]);
+            if (this.validateSave(parsed[k])) this.slots[k] = migrateLegacySave(parsed[k]);
           }
         }
       } catch (_) {}
@@ -9350,46 +9400,49 @@
         return {
           ok: false,
           legacy: true,
-          reason: "旧リメイク版（Format v1）のセーブデータはGAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
+          reason: "旧リメイク版（Format v1）のセーブデータはGAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
       if (data.format === "hard_maker_full_remake_v2" || data.version === 2) {
         return {
           ok: false,
           legacy: true,
-          reason: "GAMEPLAY-01（Format v2）のセーブデータはGAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
+          reason: "GAMEPLAY-01（Format v2）のセーブデータはGAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
       if (data.format === "hard_maker_full_remake_v3" || data.version === 3) {
         return {
           ok: false,
           legacy: true,
-          reason: "旧経済ルール（Format v3）のセーブはGAMEPLAY-04C（Format v8）では非対応です。GAMEPLAY-03Bで読み込んでください。"
+          reason: "旧経済ルール（Format v3）のセーブはGAMEPLAY-04D1（Format v9）では非対応です。GAMEPLAY-03Bで読み込んでください。"
         };
       }
       if (data.format === "hard_maker_full_remake_v4" || data.version === 4) {
         return {
           ok: false,
           legacy: true,
-          reason: "旧版（Format v4 / GAMEPLAY-04A〜04B0）のセーブデータはGAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
+          reason: "旧版（Format v4 / GAMEPLAY-04A〜04B0）のセーブデータはGAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
       if (data.format === "hard_maker_full_remake_v5" || data.version === 5) {
         return {
           ok: false,
           legacy: true,
-          reason: "旧版（Format v5 / GAMEPLAY-04B1）のセーブデータはGAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
+          reason: "旧版（Format v5 / GAMEPLAY-04B1）のセーブデータはGAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
       if (data.format === "hard_maker_full_remake_v6" || data.version === 6) {
         return {
           ok: false,
           legacy: true,
-          reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04C（Format v8）では非対応です。旧データは変更されていません。"
+          reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
-      if (!isV7Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
-        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7またはv8が必要です）。" };
+      if (!isV7Save(data) && !isV8Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
+        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7・v8・v9に対応）。" };
+      }
+      if (data.version === SAVE_VERSION && !validEventSnapshot(data)) {
+        return { ok: false, legacy: false, reason: "当月イベントまたは年度内税額の保存データが不正です。" };
       }
       if (typeof data.PM !== "number" || !COMPANY_MAP[data.PM]) {
         return { ok: false, legacy: false, reason: "プレイヤー企業IDが不正です。" };
@@ -9486,7 +9539,7 @@
 
     saveToSlot(slotKey, snapshot) {
       if (!this.validateSave(snapshot)) return false;
-      this.slots[slotKey] = JSON.parse(JSON.stringify(migrateV7Save(snapshot)));
+      this.slots[slotKey] = JSON.parse(JSON.stringify(migrateLegacySave(snapshot)));
       this.persist();
       return true;
     }
@@ -9494,7 +9547,7 @@
     // 2世代オートセーブ（auto: 最新 / autoPrev: 前月）ローテーション保存
     saveAutosaveRotated(snapshot, { resetPrev = false } = {}) {
       if (!this.validateSave(snapshot)) return false;
-      const next = JSON.parse(JSON.stringify(migrateV7Save(snapshot)));
+      const next = JSON.parse(JSON.stringify(migrateLegacySave(snapshot)));
       if (resetPrev) {
         this.slots.autoPrev = null;
       } else {
@@ -9584,11 +9637,218 @@
     return {
       lastMonthSold: 0,
       lastMonthRevenue: 0,
+      fiscalSalesTax: 0,
       lastSalaryChangeTurn: -999,
       modelSeq: 0,
       lastAction: null
     };
   }
+
+  const EVENT_RULES = Object.freeze({ companyChance: 0.25, industryChance: 0.20, cooldown: 3, historyLimit: 1500 });
+  const EVENT_ROLES = { MFG: "engineer", HR: "general_affairs", RND: "engineer", SAL: "sales", IND: "secretary", HIS: "secretary" };
+  const eventClamp = (n, low = 0, high = 1) => Math.max(low, Math.min(high, n));
+  const eventScore = (p) => Object.values(p.specs || {}).reduce((sum, n) => sum + n, 0) / 4;
+  const eventProductKey = (p) => JSON.stringify([p.id, p.name, p.developedYear, p.developedMonth]);
+  const eventBest = (products, score) => products.reduce((best, p) => !best || score(p) > score(best) ? p : best, null);
+  const EVENT_DEFINITIONS = [
+    ["MFG-01", "生産ライン絶好調", 1, "capacity", 1.5, "今月の生産能力が50%増えます。"],
+    ["MFG-02", "製造工程の改善", 1, "unitCost", 0.95, "製造工程を見直し、製品の原価を5%下げられました。", c => 0.35 + 2.65*c.tech, c => eventBest(c.products, p => p.unitCost)],
+    ["MFG-03", "部品の安値調達", 1, "productionCost", 0.8, "今月の生産費が20%下がります。"],
+    ["MFG-04", "工場設備の故障", 0.5, "capacity", 0.5, "今月の生産能力が半分になります。", c => 0.5 + 2.5*c.scale],
+    ["MFG-05", "部品の品質不良", 1, "productionCost", 1.2, "代替部品のため、今月の生産費が20%増えます。"],
+    ["MFG-06", "製品リコール・初期不良", 0.35, "productStock", 0.2, "初期不良が見つかり、対象製品の在庫の20%を廃棄しました。", c => 0.5 + 2.5*c.volume, c => eventBest(c.products.filter(p => p.stock > 0), p => p.stock + p.lastSold)],
+    ["MFG-07", "台風による停電", 0.25, "typhoon", 0.2, "停電で各製品の在庫の20%を廃棄しました。今月の生産能力は半分です。", null, null, m => m >= 7 && m <= 10 ? 3 : 1],
+    ["HR-01", "優秀な技術者の入社", 1, "tech", 2000, "優秀な人材を迎え、技術力が上がりました。", c => 0.25 + 2.75*c.salaryStrength],
+    ["HR-03", "社員の士気向上", 1, "capacity", 1.3, "社員の士気が高まり、今月の生産能力が30%増えます。", c => 0.25 + 1.6*c.salaryStrength + 1.15*c.results],
+    ["HR-04", "春闘・労働争議", 0.5, "capacity", 0.6, "待遇をめぐる争議で、今月の生産能力が40%落ちます。", c => eventClamp((c.expectedSalary-c.salary)/8,0,3), null, m => m === 3 || m === 4 ? 2 : 1],
+    ["HR-05", "技術者の集団退職", 0.3, "resignation", 0.125, "技術者の退職が重なり、社員数と技術力が減りました。", c => eventClamp((30-c.salary)/12 + c.salaryGap/25,0,3)],
+    ["HR-06", "社員の引き抜き", 0.4, "transfer", 0.02, "高い給与を提示した他社へ社員が移籍しました。", c => eventClamp(c.salaryGap/12,0,3), c => c.destination],
+    ["RND-01", "研究チームの大発見", 0.5, "tech", 5000, "研究チームの発見で、技術力が大きく上がりました。", c => 0.15 + 1.7*c.tech + 1.15*c.salaryStrength],
+    ["RND-02", "画期的な設計方法を発見", 1, "developmentCost", 0.5, "新しい設計方法で、今月は半額で新製品を開発できます。", c => 0.35 + 2.65*c.tech],
+    ["RND-03", "既存製品の改善案", 1, "improvementLuck", 0.2, "今月は製品改良で性能と原価が改善しやすくなります。", c => c.products.length ? 1 : 0],
+    ["RND-04", "研究機材の故障", 1, "research", 0.5, "今月の研究開発で得られる技術力は半分です。"],
+    ["RND-05", "開発上の技術的問題", 1, "developmentCost", 1.3, "今月の新製品開発費が30%増えます。"],
+    ["SAL-01", "雑誌で高評価を獲得", 1, "awareness", 25, "雑誌で製品が高く評価され、認知度が上がりました。", c => c.bestScore/65, c => eventBest(c.products, c.score)],
+    ["SAL-02", "口コミで人気爆発", 1, "purchaseFit", 1.3, "口コミが広まり、今月は対象製品が選ばれやすくなります。", c => 0.3 + 2.7*c.bestValue, c => eventBest(c.products, c.value)],
+    ["SAL-03", "広告枠に空きが出る", 1, "advertisingCost", 0.5, "今月はどの媒体にも半額で広告を出せます。"],
+    ["SAL-04", "有名人が愛用", 1, "awareness", 40, "有名人が愛用していると伝わり、認知度が上がりました。", null, c => eventBest(c.products, p => p.lastSold + p.awareness)],
+    ["SAL-05", "雑誌で酷評される", 1, "awareness", -25, "雑誌の厳しい評価で、対象製品の認知度が下がりました。", c => 0.2 + 2*c.worstValue, c => eventBest(c.products.filter(p => p.awareness > 0), p => p.price / (1000 * Math.max(1,c.score(p))))],
+    ["SAL-06", "競合製品との比較記事", 1, "purchaseFit", 0.8, "比較記事の影響で、今月は対象製品が選ばれにくくなります。", c => eventClamp((c.rivalScore-c.lowScore)/20,0,3), c => eventBest(c.products.filter(p => c.score(p) < c.rivalScore), p => -c.score(p))],
+    ["IND-01", "パソコンブーム", 1, "demand", { home: 1.4 }, "今月は家庭・入門向けの需要が40%増えます。"],
+    ["IND-02", "人気PCゲームの発売", 1, "demand", { game: 1.4 }, "今月はゲーム・ホビー向けの需要が40%増えます。"],
+    ["IND-03", "企業のOA化推進", 1, "demand", { business: 1.4 }, "今月はビジネス向けの需要が40%増えます。"],
+    ["IND-04", "大型研究事業の開始", 1, "demand", { professional: 1.4 }, "今月は専門・研究向けの需要が40%増えます。"],
+    ["IND-05", "半導体不足", 1, "capacity", 0.7, "半導体不足で、今月は全社の生産能力が30%落ちます。"],
+    ["IND-06", "半導体価格の下落", 1, "productionCost", 0.8, "半導体の値下がりで、今月は全社の生産費が20%下がります。"],
+    ["IND-09", "コンピューターウイルス騒動", 0.5, "demand", { home: 0.8, business: 0.8 }, "今月は家庭・入門とビジネス向けの需要が20%減ります。"],
+    ["IND-10", "大型家電量販店のセール", 1, "cheapBonus", 0.3, "今月は安価な製品が選ばれやすくなります（購買評価で最大30%増）。"],
+    ["HIS-01", "消費税の導入", 0, "tax", 0.03, "1989年4月販売分から、売上に3%の税を計上します。", null, null, null, [1989,4]],
+    ["HIS-02", "消費税率5%へ", 0, "tax", 0.05, "1997年4月販売分から税率は5%です。", null, null, null, [1997,4]],
+    ["HIS-03", "消費税率8%へ", 0, "tax", 0.08, "2014年4月販売分から税率は8%です。", null, null, null, [2014,4]],
+    ["HIS-04", "消費税率10%へ", 0, "tax", 0.10, "2019年10月販売分から税率は10%です。", null, null, null, [2019,10]]
+  ].map(([id, name, weight, effect, value, report, condition, target, season, date]) => {
+    const category = id.split("-")[0];
+    const temporary = ["capacity","productionCost","typhoon","developmentCost","improvementLuck","research","advertisingCost","purchaseFit","demand","cheapBonus"].includes(effect);
+    return Object.freeze({ id, name, category, role: EVENT_ROLES[category], weight, effect, value, report, condition, target, season, date, temporary, cooldown: EVENT_RULES.cooldown });
+  });
+  const EVENT_TAX_SCHEDULE = EVENT_DEFINITIONS.filter(d => d.date);
+  const INDUSTRY_EVENTS = EVENT_DEFINITIONS.filter(def => def.category === "IND");
+  const COMPANY_EVENTS = EVENT_DEFINITIONS.filter(def => def.category !== "IND" && !def.date);
+  const ADVERSE_EVENT_IDS = new Set([
+    "MFG-04", "MFG-05", "MFG-06", "MFG-07", "HR-04", "HR-05", "HR-06",
+    "RND-04", "RND-05", "SAL-05", "SAL-06", "IND-05", "IND-09"
+  ]);
+  const EVENT_PRESENTATION = {
+    favorable: { label: "好事", mood: "happy" },
+    neutral: { label: "ニュース", mood: "normal" },
+    adverse: { label: "災難", mood: "worried" }
+  };
+
+  function salesTaxRate(year, month) {
+    const abs = calcAbsMonth(year, month);
+    return EVENT_TAX_SCHEDULE.reduce((rate, entry) => abs >= calcAbsMonth(...entry.date) ? entry.value : rate, 0);
+  }
+
+  function createEventState(seed, month = null) {
+    return { rng: normalizeDevPrngState((Number(seed) ^ 0x5e4b7039) >>> 0), month, applied: month !== null,
+      current: [], effects: { industry: {}, companies: {}, products: {} }, cooldown: {}, history: [] };
+  }
+
+  function validEventSnapshot(snapshot) {
+    const state = snapshot.eventState;
+    const object = value => value && typeof value === "object" && !Array.isArray(value);
+    if (!object(state) || !Number.isInteger(state.rng) || state.rng <= 0 || state.rng > 0xFFFFFFFF ||
+        !Array.isArray(state.current) || !Array.isArray(state.history) || !object(state.cooldown) ||
+        !object(state.effects?.industry) || !object(state.effects?.companies) || !object(state.effects?.products)) return false;
+    if (snapshot.BE > 0 && (state.applied !== true || state.month !== calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)))) return false;
+    return COMPANY_IDS.every(id => {
+      const tax = snapshot.companyMeta?.[id]?.fiscalSalesTax;
+      return Number.isFinite(tax) && tax >= 0;
+    });
+  }
+
+  function buildEventContexts(engine, companyIds = engine.getAliveCompanyIds()) {
+    const companies = companyIds.map(id => {
+      const [cash, sales, , profit, staff, salary, tech, share] = engine.ST[id];
+      const products = engine.products[id].filter(p => p.developed);
+      return { id, cash, sales, profit, staff, salary, tech, share, products };
+    });
+    // This cache lives only for the current draw, before any of its effects are applied.
+    const scores = new Map();
+    const score = product => {
+      if (!scores.has(product)) scores.set(product, eventScore(product));
+      return scores.get(product);
+    };
+    return id => {
+      const c = companies.find(company => company.id === id);
+      const rivals = companies.filter(r => r.id !== c.id);
+      const destination = eventBest(rivals.filter(r => r.salary > c.salary), r => r.salary);
+      const values = new Map(c.products.map(p =>
+        [p, eventClamp((1 - p.price/300000)*0.6 + p.awareness/100*0.65)]));
+      const ownScores = c.products.map(score);
+      return { ...c, destination, value: p => values.get(p), score,
+        tech: eventClamp(c.tech/28000), scale: eventClamp(Math.max(c.staff*c.salary/300000, c.staff/12000)),
+        results: eventClamp(c.profit/8000000), salaryStrength: eventClamp((c.salary-25)/35),
+        salaryGap: destination ? destination.salary-c.salary : 0,
+        volume: eventClamp((engine.companyMeta[c.id].lastMonthSold + c.products.reduce((n,p) => n+p.stock,0))/250000),
+        expectedSalary: 25 + 15*eventClamp(c.share/100) + 10*eventClamp((c.cash+c.sales)/50000000),
+        bestScore: Math.max(0, ...ownScores), lowScore: Math.min(Infinity, ...ownScores),
+        rivalScore: Math.max(0, ...rivals.flatMap(r => r.products.map(score))),
+        bestValue: Math.max(0, ...values.values()), worstValue: Math.max(0, ...Array.from(values.values(), value => 1-value))
+      };
+    };
+  }
+
+  function eventCandidate(def, context, month) {
+    const target = def.target?.(context) || null;
+    const eligible = !def.target || target;
+    const weight = eligible ? def.weight * eventClamp(def.condition?.(context) ?? 1,0,3) * (def.season?.(month) ?? 1) : 0;
+    return { def, context, target, weight };
+  }
+
+  function applyMonthlyEvent(engine, entry, year, month) {
+    const { def, context, target } = entry;
+    const state = engine.eventState;
+    const cid = context?.id ?? null;
+    const st = cid ? engine.ST[cid] : null;
+    const v = def.value;
+    const effects = cid ? (state.effects.companies[cid] ??= {}) : state.effects.industry;
+    let detail = "";
+    let actual = null;
+    const signed = n => (n >= 0 ? "+" : "−") + Math.abs(n).toLocaleString();
+    const discard = p => {
+      const units = Math.min(p.stock, Math.floor(p.stock*v));
+      p.stock -= units;
+      return units;
+    };
+    switch (def.effect) {
+      case "unitCost": {
+        const before = target.unitCost;
+        target.unitCost = Math.max(1, Math.round(before*v));
+        actual = { before, after: target.unitCost };
+        detail = `製造原価 ${formatYen(before)} → ${formatYen(target.unitCost)}`;
+        break;
+      }
+      case "productStock":
+      case "typhoon": {
+        const products = target ? [target] : context.products;
+        const units = products.reduce((sum,p) => sum + discard(p),0);
+        actual = { units };
+        detail = `在庫 ${units.toLocaleString()}台廃棄`;
+        if (!target) { effects.capacity = 0.5; detail += "／生産能力50%減"; }
+        break;
+      }
+      case "tech":
+        st[6] += v;
+        actual = { tech: v };
+        detail = `技術力 ${signed(v)}`;
+        break;
+      case "resignation": {
+        const staff = Math.min(Math.max(0, st[4]-1),Math.floor(st[4]*v));
+        const tech = Math.min(Math.max(0,st[6]-1),Math.floor(st[6]*v));
+        st[4] -= staff;
+        st[6] -= tech;
+        actual = { staff: -staff, tech: -tech };
+        detail = `社員 ${signed(-staff)}人／技術力 ${signed(-tech)}`;
+        break;
+      }
+      case "transfer": {
+        const staff = Math.min(Math.max(0, st[4]-1),Math.floor(context.staff*v));
+        st[4] -= staff;
+        engine.ST[target.id][4] += staff;
+        actual = { staff, destination: target.id };
+        detail = `社員 ${staff.toLocaleString()}人が${COMPANY_NAMES[target.id]}へ移籍`;
+        break;
+      }
+      case "awareness": {
+        const before = normalizeAwareness(target.awareness);
+        const after = normalizeAwareness(before+v);
+        target.awareness = after;
+        actual = { before, after };
+        detail = `認知度 ${signed(Math.round(after-before))}（${Math.round(before)} → ${Math.round(after)}）`;
+        break;
+      }
+      case "improvementLuck":
+        effects.improvementLuck = v;
+        detail = `改良時の性能抽選 +${v.toFixed(2)}／原価抽選 −${v.toFixed(2)}`;
+        break;
+      case "purchaseFit":
+        (state.effects.products[cid] ??= {})[eventProductKey(target)] = v;
+        detail = `購買評価 ${Math.round(v*100)}%`;
+        break;
+      default:
+        if (def.effect !== "tax") effects[def.effect] = v;
+        detail = def.report;
+    }
+    const product = target && def.effect !== "transfer" ? target : null;
+    const record = { id: def.id, name: def.name, year, month, companyId: cid, role: def.role, effect: def.effect,
+      report: def.report, detail, temporary: def.temporary, productSlot: product?.id ?? null,
+      productKey: product ? eventProductKey(product) : null, productName: product?.name ?? null, actual };
+    // Log only public effects for rivals; keep private before/after costs and exact discarded units in the engine record.
+    record.publicDetail = def.effect === "unitCost" || def.effect === "productStock" || def.effect === "typhoon" ? def.report : detail;
+    return record;
+  }
+
 
   class HardMakerEngine {
     constructor(rng = () => Math.random(), { cpuThinker = null, devPrngSeed = null, demandPrngSeed = null } = {}) {
@@ -9633,6 +9893,7 @@
         ? this._initialDevPrngSeed
         : (Math.floor((Number(this.rng()) || 0.5) * 0xffffffff) ^ 0x5f3759df);
       this.devPrngState = normalizeDevPrngState(seedRaw);
+      this.eventState = createEventState(this.devPrngState);
       const demandSeedRaw = this._initialDemandPrngSeed !== null && this._initialDemandPrngSeed !== undefined
         ? this._initialDemandPrngSeed
         : (Math.floor((Number(this.rng()) || 0.37) * 0xffffffff) ^ 0x85ebca6b);
@@ -10160,12 +10421,13 @@
       }
       if (!this.ST[cid]) return Infinity;
       const base = calcDevCostFromTech(this.ST[cid][6], bits, ECONOMY_OPS_CONFIG);
+      const multiplier = this.getEventMultiplier("developmentCost", cid);
       if (presetId) {
         const preset = getPresetSpec(presetId, PRODUCT_DESIGN_CONFIG);
         if (!preset) return Infinity;
-        return Math.max(1, Math.round(base * (Number(preset.devCostFactor) || 1)));
+        return Math.max(1, Math.round(Math.round(base * (Number(preset.devCostFactor) || 1)) * multiplier));
       }
-      return base;
+      return Math.max(1, Math.round(base * multiplier));
     }
 
     getUnitCost(companyIdOrBits, maybeBits) {
@@ -10183,7 +10445,79 @@
 
     getMaxProduction(companyId = this.PM) {
       if (!this.ST[companyId]) return 0;
-      return Math.max(0, Math.floor(this.ST[companyId][4] * this.ST[companyId][5]));
+      return Math.max(0, Math.floor(this.ST[companyId][4] * this.ST[companyId][5] * this.getEventMultiplier("capacity", companyId)));
+    }
+
+    beginMonthlyEvents(year, month) {
+      const state = this.eventState;
+      const abs = calcAbsMonth(year, month);
+      if (state.month === abs && state.applied) return state.current;
+      state.month = abs;
+      state.current = [];
+      state.effects = { industry: {}, companies: {}, products: {} };
+      const random = () => {
+        const step = nextDevPrngStep(state.rng);
+        state.rng = step.state;
+        return step.value;
+      };
+      const choose = (definitions, context) => {
+        const candidates = definitions.filter(def => {
+          const key = `${context?.id ?? "industry"}:${def.id}`;
+          return abs - (state.cooldown[key] ?? -Infinity) > def.cooldown;
+        }).map(def => eventCandidate(def, context, month)).filter(entry => entry.weight > 0);
+        if (!candidates.length) return null;
+        let threshold = random() * candidates.reduce((sum, entry) => sum + entry.weight, 0);
+        return candidates.find(entry => (threshold -= entry.weight) < 0) || candidates.at(-1);
+      };
+      const fixed = EVENT_TAX_SCHEDULE.filter(def => def.date[0] === year && def.date[1] === month)
+        .map(def => ({ def }));
+      const industry = random() < EVENT_RULES.industryChance ? choose(INDUSTRY_EVENTS, null) : null;
+      const companyIds = this.getAliveCompanyIds();
+      let contextFor;
+      const individual = companyIds.map(id => {
+        if (random() >= EVENT_RULES.companyChance) return null;
+        contextFor ??= buildEventContexts(this, companyIds);
+        return choose(COMPANY_EVENTS, contextFor(id));
+      });
+      for (const entry of [...fixed, industry, ...individual].filter(Boolean)) {
+        const record = applyMonthlyEvent(this, entry, year, month);
+        if (!entry.def.date) state.cooldown[`${record.companyId ?? "industry"}:${record.id}`] = abs;
+        state.current.push(record);
+      }
+      state.applied = true;
+      state.history.push(...state.current);
+      if (state.history.length > EVENT_RULES.historyLimit) state.history.splice(0, state.history.length - EVENT_RULES.historyLimit);
+      return state.current;
+    }
+
+    getEventMultiplier(key, cid) {
+      if (!this.BE || this.eventState.month !== calcAbsMonth(this.BC, calcDisplayMonth(this.BE)) ||
+          this.lastMarketResolvedMonth === this.eventState.month) return 1;
+      const { industry, companies } = this.eventState.effects;
+      const combined = (industry[key] ?? 1) * (companies[cid]?.[key] ?? 1);
+      return Math.round(combined * 1e9) / 1e9;
+    }
+
+    getEventMarketFactors(cid, product) {
+      if (!this.BE || this.eventState.month !== calcAbsMonth(this.BC, calcDisplayMonth(this.BE)) ||
+          this.lastMarketResolvedMonth === this.eventState.month) return {};
+      const { industry, products } = this.eventState.effects;
+      return { eventCheapBonus: industry.cheapBonus || 0,
+        eventPurchaseFit: product && products[cid] ? products[cid][eventProductKey(product)] ?? 1 : 1 };
+    }
+
+    getAdvertisingQuote(medium, cid = this.PM) {
+      const option = getAdvertisingOption(medium);
+      return option && { ...option, costMan: option.costMan * this.getEventMultiplier("advertisingCost", cid) };
+    }
+
+    getResearchGain(tier, cid = this.PM) {
+      const base = calculateTechnologyGain("tech_up", { researchTier: tier }, TECHNOLOGY_CONFIG);
+      return Math.round(base * this.getEventMultiplier("research", cid));
+    }
+
+    getProductionUnitCostMan(slot, cid = this.PM) {
+      return (this.products[cid][slot].unitCost / 10000) * this.getEventMultiplier("productionCost", cid);
     }
 
     getAliveCompanyIds() {
@@ -10337,6 +10671,7 @@
         totalStock,
         lastMonthSold: meta.lastMonthSold,
         lastMonthRevenue: meta.lastMonthRevenue,
+        fiscalSalesTax: meta.fiscalSalesTax,
         lastSalaryChangeTurn: meta.lastSalaryChangeTurn,
         initialTech: COMPANY_MAP[companyId] ? COMPANY_MAP[companyId].initialST[6] : 30000,
         initialStaff: COMPANY_MAP[companyId] ? COMPANY_MAP[companyId].initialST[4] : 25000,
@@ -10437,6 +10772,7 @@
         this.UDByCompany[U] = 2;
         this.companyMeta[U].lastMonthSold = 0;
         this.companyMeta[U].lastMonthRevenue = 0;
+        this.companyMeta[U].fiscalSalesTax = 0;
 
         st[3] = st[1] - st[2];
         this._recalculateAllShares();
@@ -10529,7 +10865,7 @@
         if (!expected) {
           return { ok: false, turnConsumed: false, message: "設計パラメータが不正です。", events };
         }
-        const devCost = expected.devCost;
+        const devCost = this.getDevCost(companyId, bits, preset.id);
         if (devCost > st[0]) {
           return { ok: false, turnConsumed: false, message: `${TEXTS.noMoney}（開発費: ${formatManYen(devCost)}）`, events };
         }
@@ -10714,7 +11050,7 @@
         if (qty <= 0) {
           return { ok: false, turnConsumed: false, message: "生産をキャンセルしました。", events };
         }
-        const prodCost = (prods[U].unitCost / 10000) * qty;
+        const prodCost = this.getProductionUnitCostMan(U, companyId) * qty;
         if (prodCost > st[0]) {
           return { ok: false, turnConsumed: false, message: TEXTS.noMoney, events };
         }
@@ -10815,7 +11151,7 @@
           };
         }
         const oldTech = st[6];
-        const techGain = calculateTechnologyGain("tech_up", { researchTier: tier.id }, TECHNOLOGY_CONFIG);
+        const techGain = this.getResearchGain(tier.id, companyId);
         st[0] -= researchCost;
         st[2] += researchCost;
         st[3] = st[1] - st[2];
@@ -10858,7 +11194,7 @@
         if (improvement && params.confirm !== true) {
           return { ok: false, turnConsumed: false, message: "製品改良をキャンセルしました。", events };
         }
-        const option = improvement ? expectedImprovement(product, st[6]) : getAdvertisingOption(params.medium);
+        const option = improvement ? expectedImprovement(product, st[6]) : this.getAdvertisingQuote(params.medium, companyId);
         if (!option) {
           return { ok: false, turnConsumed: false, message: "指定された改良・広告を実行できません。", events };
         }
@@ -10878,7 +11214,12 @@
           const discardedStock = product.stock;
           const beforeSpecs = { ...product.specs };
           const beforeUnitCost = product.unitCost;
-          const design = rollProductDesign(option, () => this.nextDevRandom());
+          let draw = 0;
+          const bonus = this.getEventMultiplier("improvementLuck", companyId);
+          const design = rollProductDesign(option, () => {
+            const random = this.nextDevRandom();
+            return bonus === 1 ? random : eventClamp(random + (draw++ === 5 ? -bonus : bonus), 0, 1 - Number.EPSILON);
+          });
           const improved = applyImprovementDesign(product, design.specs, design.unitCost);
           Object.assign(product, improved, {
             lastImprovedYear: year, lastImprovedMonth: month
@@ -10997,7 +11338,7 @@
     // =========================================================================
 
     // 全生存企業の開発済み製品を4性能込みで同時スナップショット化（副作用なし・乱数消費なし）
-    buildMarketSnapshotProducts({ companyId = this.PM, overrides = null } = {}) {
+    buildMarketSnapshotProducts({ companyId = this.PM, overrides = null, withEvents = true } = {}) {
       const promoMult = Number(MARKET_DEMAND_CONFIG.temporaryPromotionMultiplier) || 1.25;
       const list = [];
 
@@ -11038,7 +11379,8 @@
                 price,
                 stock,
                 awareness: normalizeAwareness(slotOv.awareness ?? p.awareness),
-                promotionMultiplier: compPromo
+                promotionMultiplier: compPromo,
+                ...(withEvents ? this.getEventMarketFactors(cid, name === p.name ? p : null) : {})
               });
             }
           } else if (p && p.developed && p.specs) {
@@ -11055,7 +11397,8 @@
                 price: p.price,
                 stock: Math.max(0, Math.floor(p.stock)),
                 awareness: normalizeAwareness(p.awareness),
-                promotionMultiplier: compPromo
+                promotionMultiplier: compPromo,
+                ...(withEvents ? this.getEventMarketFactors(cid, p) : {})
               });
             }
           }
@@ -11079,6 +11422,8 @@
       if (this.currentMonthInitializedAbs === curAbs && this.currentMonthDemand && this.currentMonthDemand.absMonth === curAbs) {
         return this.currentMonthDemand;
       }
+
+      this.beginMonthlyEvents(year, month);
 
       // 1. Stage C 耐用期間満了（60か月経過）コホートの月初退役（1か月に1回だけ実行）
       let retiredBySegment = createZeroSegmentMap();
@@ -11105,6 +11450,20 @@
         MARKET_SEGMENTS_CONFIG
       );
       this.demandPrngState = rolled.nextPrngState;
+      const demandEffects = this.eventState.effects.industry.demand;
+      if (demandEffects) {
+        for (const [segment, multiplier] of Object.entries(demandEffects)) {
+          const before = rolled.baseJittered[segment];
+          const after = Math.round(before * multiplier);
+          const delta = after - before;
+          rolled.baseJittered[segment] = after;
+          rolled.baseJittered.total += delta;
+          rolled.totalBaseJittered += delta;
+          rolled.effectiveDemand[segment] += delta;
+          rolled.effectiveDemand.total += delta;
+          rolled.totalEffectiveDemand += delta;
+        }
+      }
 
       // 4. Stage M 有限市場プール制約（新規N／退役後買い替えW／現役任意更新I・性能帯分配）
       let demandPlan = null;
@@ -11339,7 +11698,7 @@
         }
       }
 
-      const products = this.buildMarketSnapshotProducts({ companyId, overrides });
+      const products = this.buildMarketSnapshotProducts({ companyId, overrides, withEvents: curAbs === reqAbs });
       return calculateSegmentedMarketAllocation(segDemands, products, MARKET_SEGMENTS_CONFIG, {
         year,
         month,
@@ -11378,7 +11737,7 @@
 
         // 現在の製品・価格・在庫だけで今月の販売を純粋計算（今後の生産・将来他社行動は含まない）
         const curPred = this.predictMonthlyMarket({ companyId: this.PM });
-        const curProducts = this.buildMarketSnapshotProducts({ companyId: this.PM });
+        const curProducts = this.buildMarketSnapshotProducts({ companyId: this.PM, withEvents: false });
         projectedProducts = curProducts.map((p) => {
           const it = curPred.byKey[`${p.companyId}-${p.slot}`];
           const sold = it ? Math.max(0, Math.floor(it.sold)) : 0;
@@ -11409,7 +11768,7 @@
         targetYear = this.BC;
         targetMonth = 4;
         const nextAbs = calcAbsMonth(targetYear, targetMonth);
-        projectedProducts = this.buildMarketSnapshotProducts({ companyId: this.PM }).map((p) => ({
+        projectedProducts = this.buildMarketSnapshotProducts({ companyId: this.PM, withEvents: false }).map((p) => ({
           ...p,
           promotionMultiplier: 1
         }));
@@ -11528,6 +11887,7 @@
         st[3] = st[1] - st[2];
         this.companyMeta[cid].lastMonthSold = soldByCompany[cid];
         this.companyMeta[cid].lastMonthRevenue = revByCompany[cid];
+        this.companyMeta[cid].fiscalSalesTax += revByCompany[cid] * salesTaxRate(year, month);
         let cStock = 0;
         for (const p of this.products[cid]) {
           if (p.developed) {
@@ -11648,6 +12008,7 @@
 
       this.lastMarketResult = marketRecord;
       this.lastMarketResolvedMonth = curAbs;
+      if (this.eventState.month === curAbs) this.eventState.effects = { industry: {}, companies: {}, products: {} };
       if (!Array.isArray(this.marketHistory)) this.marketHistory = [];
       this.marketHistory.push({
         year,
@@ -11775,6 +12136,17 @@
           this._trimActionHistory();
           // Stage B: 月初1回だけ当月需要（揺らぎ＋繰越）を確定・固定（BE===0やロードでは再抽選しない）
           this._initializeMonthStart(this.BC, month);
+          for (const item of this.eventState.current) {
+            if (!item.companyId || item.companyId === this.PM && !this.allCpuMode) continue;
+            const publicEvent = {
+              type: "company_action", action: "random_event", cmd: 0, success: true,
+              companyId: item.companyId, companyName: COMPANY_NAMES[item.companyId], isPlayer: false,
+              year: this.BC, month, eventId: item.id, eventName: item.name,
+              eventDetail: item.publicDetail, productName: item.productName
+            };
+            events.push(publicEvent);
+            this._recordActionHistory(publicEvent);
+          }
           // 改修A：当月の行動順序リストを初期化
           this.monthlyTurnOrder = this._buildMonthlyTurnOrder();
           this.turnOrderIndex = 0;
@@ -11921,7 +12293,8 @@
       const pmSales = pm && this.ST[pm] ? this.ST[pm][1] : 0;
       const pmExpense = pm && this.ST[pm] ? this.ST[pm][2] : 0;
       const pmProfit = pm && this.ST[pm] ? this.ST[pm][3] : 0;
-      const pmAfterTax = pmSales * 0.97;
+      const pmTax = this.companyMeta[pm]?.fiscalSalesTax ?? 0;
+      const pmAfterTax = pmSales - pmTax;
       const pmPrevCash = pm && this.ST[pm] ? this.ST[pm][0] : 0;
 
       const byCompany = {};
@@ -11930,13 +12303,15 @@
           const sales = this.ST[cid][1];
           const expense = this.ST[cid][2];
           const profit = this.ST[cid][3];
-          const afterTaxSales = sales * 0.97;
+          const tax = this.companyMeta[cid].fiscalSalesTax;
+          const afterTaxSales = sales - tax;
           const prevCash = this.ST[cid][0];
           this.ST[cid][0] += afterTaxSales;
           this.ST[cid][1] = 0;
           this.ST[cid][2] = 0;
           this.ST[cid][3] = 0;
-          byCompany[cid] = { sales, expense, profit, afterTaxSales, prevCash, newCash: this.ST[cid][0] };
+          this.companyMeta[cid].fiscalSalesTax = 0;
+          byCompany[cid] = { sales, expense, profit, tax, afterTaxSales, prevCash, newCash: this.ST[cid][0] };
         }
       }
 
@@ -11946,6 +12321,7 @@
         sales: pmSales,
         expense: pmExpense,
         profit: pmProfit,
+        tax: pmTax,
         afterTaxSales: pmAfterTax,
         prevCash: pmPrevCash,
         newCash: pm && this.ST[pm] ? this.ST[pm][0] : 0,
@@ -11990,6 +12366,7 @@
         SS: this.SS,
         turnIndex: this.turnIndex,
         devPrngState: normalizeDevPrngState(this.devPrngState),
+        eventState: JSON.parse(JSON.stringify(this.eventState)),
         demandPrngState: normalizeDemandPrngState(this.demandPrngState),
         currentMonthInitializedAbs: this.currentMonthInitializedAbs,
         currentMonthDemand: this.currentMonthDemand ? JSON.parse(JSON.stringify(this.currentMonthDemand)) : null,
@@ -12024,7 +12401,7 @@
     }
 
     importSnapshot(snap) {
-      if (!snap || (!isV7Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
+      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
       if (typeof snap.PM !== "number" || !COMPANY_MAP[snap.PM]) return false;
       if (!snap.monthlySalesHistory || typeof snap.monthlySalesHistory !== "object") return false;
       const prngVal = Number(snap.devPrngState);
@@ -12069,7 +12446,10 @@
         }
       }
 
-      snap = migrateV7Save(snap);
+      snap = migrateLegacySave(snap);
+      const eventState = snap.eventState;
+      if (!validEventSnapshot(snap)) return false;
+      this.eventState = JSON.parse(JSON.stringify(eventState));
       this.allCpuMode = false;
       this.BC = snap.BC;
       this.BE = snap.BE;
@@ -12443,7 +12823,7 @@
             // 買収後に生産継続余力が著しく枯渇するケース（年度途中での供給停止→12か月シェア減衰リスク）を評価
             const ownActiveProds = own.developedProducts.filter((p) => p.price > p.unitCost * 1.05);
             const minUnitCostMan = ownActiveProds.length > 0
-              ? Math.min(...ownActiveProds.map((p) => p.unitCost / 10000))
+              ? Math.min(...ownActiveProds.map(p => engine.getProductionUnitCostMan(p.id, companyId)))
               : 10;
             const monthlyNeedCostMan = Math.max(
               assess.mergedMonthlyPayroll * 0.8,
@@ -12849,9 +13229,9 @@
           const safeAnnualBudget = baselinePlan.annualSafeProductionBudget;
 
           for (const p of own.developedProducts) {
-            const unitCostMan = p.unitCost / 10000;
+            const unitCostMan = engine.getProductionUnitCostMan(p.id, companyId);
             if (unitCostMan <= 0) continue;
-            if (p.price <= p.unitCost * 1.05) {
+            if (p.price <= unitCostMan * 10000 * 1.05) {
               rejectReason = `${p.name}は赤字価格のため生産対象外`;
               continue;
             }
@@ -13493,12 +13873,12 @@
           }
         }
 
-        const curNextDevCost = engine.getDevCost(companyId, targetDevBits, targetPresetId);
         const beforeDesign = getExpectedProductDesign(
           { tech: own.tech, bits: targetDevBits, presetId: targetPresetId },
           PRODUCT_DESIGN_CONFIG,
           ECONOMY_OPS_CONFIG
         );
+        const curNextDevCost = beforeDesign?.devCost ?? Infinity;
         const segBudget = MARKET_SEGMENTS_CONFIG.segments[targetPresetId]
           ? MARKET_SEGMENTS_CONFIG.segments[targetPresetId].budgetYen
           : 250000;
@@ -13541,7 +13921,7 @@
           const tier = getResearchTierSpec(tierId, TECHNOLOGY_CONFIG);
           if (!tier) continue;
           const costMan = tier.costMan;
-          const techGain = calculateTechnologyGain("tech_up", { researchTier: tier.id }, TECHNOLOGY_CONFIG);
+          const techGain = engine.getResearchGain(tier.id, companyId);
 
           if (costMan > own.cash) {
             lastResearchRejectReason = `${tier.label}の資金(${formatManYenShort(costMan)})不足`;
@@ -13720,7 +14100,9 @@
 
       // -------------------------------------------------------------------
       // 製品改良・宣伝は各1案まで。普段の年間資金管理と同じ残人件費・予備費を使う。
-      if (!baselinePlan.payrollDeficitRisk && baselinePlan.annualSafeProductionBudget >= MANAGEMENT_CONFIG.advertising.magazine.costMan) {
+      const magazineCost = engine.getAdvertisingQuote("magazine", companyId).costMan;
+      const retailCost = engine.getAdvertisingQuote("retail", companyId).costMan;
+      if (!baselinePlan.payrollDeficitRisk && baselinePlan.annualSafeProductionBudget >= magazineCost) {
         let improvement = null;
         let promotion = null;
         for (const product of own.developedProducts) {
@@ -13737,7 +14119,7 @@
           const unsoldStock = product.stock - (prediction?.predictedSold || 0);
           const margin = (product.price - product.unitCost) / 10000;
           const potential = unsoldStock * margin;
-          if (product.awareness <= 45 && margin > 0 && potential >= MANAGEMENT_CONFIG.advertising.magazine.costMan &&
+          if (product.awareness <= 45 && margin > 0 && potential >= magazineCost &&
               (!promotion || potential > promotion.potential)) promotion = { product, potential };
         }
         if (improvement) {
@@ -13750,10 +14132,10 @@
         }
         if (promotion) {
           const { product, potential } = promotion;
-          const medium = potential >= 4 * MANAGEMENT_CONFIG.advertising.retail.costMan &&
-            baselinePlan.annualSafeProductionBudget >= MANAGEMENT_CONFIG.advertising.retail.costMan ? "retail" : "magazine";
+          const medium = potential >= 4 * retailCost &&
+            baselinePlan.annualSafeProductionBudget >= retailCost ? "retail" : "magazine";
           const plan = buildAnnualCashPlan(engine, own, market, pers, { type: "advertise", slot: product.id, medium }, cfCfg);
-          const salesGain = (plan.projectedNewSalesMan - baselinePlan.projectedNewSalesMan) * 0.97;
+          const salesGain = plan.projectedNetSalesMan - baselinePlan.projectedNetSalesMan;
           if (!plan.payrollDeficitRisk && !plan.contingencyBreached && salesGain > plan.immediateSpend) {
             addCandidate(14, "advertise", "宣伝", 44 + Math.min(26, (salesGain / plan.immediateSpend - 1) * 6),
               { slot: product.id, medium }, product.name + " の残庫に対する広告の販売効果見込み", plan);
@@ -13992,7 +14374,7 @@
           totalMarketUnsatisfiedSum += ev.result.unsatisfiedDemand;
           marketResolvedCount++;
         }
-        if (ev.type === "company_action") {
+        if (ev.type === "company_action" && ev.action !== "random_event") {
           actionCounts[ev.action] = (actionCounts[ev.action] || 0) + 1;
           const cc = actionCountsByCompany[ev.companyId];
           if (cc) cc[ev.action] = (cc[ev.action] || 0) + 1;
@@ -14958,7 +15340,7 @@
   }
 
   // 全オーバーレイ一体型ユニットのSDキャラ＆名前バッジ同期描画
-  function renderModalCharacter(role, mood, speakerOverride) {
+  function renderModalCharacter(role, mood, speakerOverride, { syncFixed = true } = {}) {
     const r = normalizeRoleId(role);
     const m = (mood === "happy" || mood === "worried") ? mood : "normal";
     renderSdIntoStage($("modalSdStage"), $("modalSdImg"), $("modalSdSvgHost"), r, m);
@@ -14969,6 +15351,8 @@
       badge.classList.remove("role-secretary", "role-engineer", "role-sales", "role-general-affairs");
       badge.classList.add(CHARACTER_META[r].badgeClass);
     }
+
+    if (!syncFixed) return;
 
     // タイトル・会社選択・決算・エンディング・ゲームオーバーの固定SDステージも同期
     document.querySelectorAll(".sync-sd-stage").forEach((st) => {
@@ -15414,6 +15798,7 @@
   function formatCompanyActionMessage(ev) {
     if (!ev) return "";
     const name = ev.companyName || COMPANY_NAMES[ev.companyId] || "他社";
+    if (ev.action === "random_event") return name + "： " + formatStackedActionText(ev);
     const gainNote = (Number(ev.techGain) > 0) ? `（技術 +${Math.round(ev.techGain).toLocaleString()}）` : "";
     switch (ev.action) {
       case "develop": {
@@ -15457,6 +15842,9 @@
   // 積み上げログ吹き出し用の簡潔な本文（ヘッダに企業ロゴ/社名を表示するため重複を省く）
   function formatStackedActionText(ev) {
     if (!ev) return "";
+    if (ev.action === "random_event") {
+      return `${ev.eventName}${ev.productName ? `「${ev.productName}」` : ""}。 ${ev.eventDetail}`;
+    }
     const gainTag = (Number(ev.techGain) > 0) ? `・技術 +${Math.round(ev.techGain).toLocaleString()}` : "";
     switch (ev.action) {
       case "develop": {
@@ -15881,7 +16269,7 @@
     });
     const setAllMsgText = (t) => {
       el.textContent = t;
-      if (modalEl) modalEl.textContent = t;
+      if (modalEl && !$("ovModal").hasAttribute("data-event-tone")) modalEl.textContent = t;
       syncMains.forEach((mEl) => { mEl.textContent = t; });
     };
     if (stateUI.fastText || opts.instant || !text) {
@@ -16366,7 +16754,8 @@
     onClose = null,
     headerCloseLabel = "閉じる",
     onHeaderClose = null,
-    hideHeaderClose = false
+    hideHeaderClose = false,
+    eventPresentation = null
   } = {}) {
     closeCategoryMenu();
     stateUI.modalOnClose = typeof onClose === "function" ? onClose : null;
@@ -16383,13 +16772,16 @@
       unit.classList.toggle("wide", wide || powerWide);
       unit.classList.toggle("power-wide", !!powerWide);
     }
+    const overlay = $("ovModal");
+    if (eventPresentation) overlay.dataset.eventTone = eventPresentation.tone;
+    else delete overlay.dataset.eventTone;
     const activeRole = normalizeRoleId(role || stateUI.currentRole || "secretary");
-    const activeMood = stateUI.currentMood || determineCharacterMood({ phase: engine.phase });
-    renderModalCharacter(activeRole, activeMood);
+    const activeMood = eventPresentation?.mood || stateUI.currentMood || determineCharacterMood({ phase: engine.phase });
+    renderModalCharacter(activeRole, activeMood, null, { syncFixed: !eventPresentation });
     const modalEl = $("modalMsgMain");
     if (modalEl) {
       const curText = ($("msgMain") && $("msgMain").textContent) || stateUI.lastDialogueText || "";
-      if (curText) modalEl.textContent = curText;
+      if (eventPresentation || curText) modalEl.textContent = eventPresentation?.message ?? curText;
     }
     const body = $("modalBody");
     body.innerHTML = html;
@@ -16405,6 +16797,7 @@
 
   function closeModal({ invokeOnClose = true } = {}) {
     $("ovModal").classList.remove("active");
+    delete $("ovModal").dataset.eventTone;
     const unit = $("modalUnit");
     if (unit) unit.classList.remove("power-wide");
     stateUI.modalHeaderCloseAction = null;
@@ -16477,6 +16870,7 @@
 
     // 入力モーダルが開いていた場合は閉じてポップオーバーを表示（背面スクロールロックも確実に解除）
     $("ovModal").classList.remove("active");
+    delete $("ovModal").dataset.eventTone;
     const unit = $("modalUnit");
     if (unit) unit.classList.remove("power-wide");
     stateUI.modalHeaderCloseAction = null;
@@ -16827,7 +17221,7 @@
             const meta = ACTION_META[h.action] || { label: h.action };
             const col = COMPANY_COLORS[h.companyId] || "#3b82f6";
             const isPriceChange = isPriceChangeEvent(h);
-            const tagLabel = isPriceChange ? "価格改定" : meta.label;
+            const tagLabel = h.action === "random_event" ? "月初イベント" : isPriceChange ? "価格改定" : meta.label;
             return `
               <div class="history-item ${h.important ? "important" : ""} ${isPriceChange ? "price-changed" : ""}" style="border-left-color:${h.important ? "#dc2626" : col};">
                 <div class="history-item-top">
@@ -18855,7 +19249,7 @@
         <label for="mAdvertisingMedium">広告の種類</label>
         <select id="mAdvertisingMedium" class="ui-input">
           ${Object.entries(MANAGEMENT_CONFIG.advertising).map(([id, ad]) => `
-            <option value="${id}">${ad.label} ／ ${formatManYen(ad.costMan)} ／ 認知度 +${ad.gain}</option>`).join("")}
+            <option value="${id}">${ad.label} ／ ${formatManYen(engine.getAdvertisingQuote(id).costMan)} ／ 認知度 +${ad.gain}</option>`).join("")}
         </select>`}
       <div id="mManagementPreview" class="hint-box num"></div>
       <button id="mExec" class="ui-btn primary" type="button">${improvement ? "旧在庫を廃棄して改良する" : "宣伝を実行する"}</button>
@@ -18868,7 +19262,7 @@
         const exec = $("mExec");
         const refresh = () => {
           const product = products.find((entry) => entry.id === Number(selector.value));
-          const option = improvement ? expectedImprovement(product, finance[6]) : getAdvertisingOption(medium.value);
+          const option = improvement ? expectedImprovement(product, finance[6]) : engine.getAdvertisingQuote(medium.value);
           const canAfford = !!option && finance[0] >= option.costMan;
           exec.disabled = !canAfford;
           info.classList.toggle("warn", !canAfford);
@@ -18965,7 +19359,7 @@
                 <button type="button" class="research-tier-card ${t.id === selectedTier ? "selected" : ""} ${ins ? "insufficient" : ""}" data-tier="${t.id}">
                   <strong style="font-size:13px;">${escapeHtml(t.label)}</strong>
                   <span class="tier-cost num">${formatManYenShort(t.costMan)}</span>
-                  <span class="tier-gain num">技術 +${t.techGain.toLocaleString()}</span>
+                  <span class="tier-gain num">技術 +${engine.getResearchGain(t.id).toLocaleString()}</span>
                   <span class="tier-sub">${ins ? "資金不足" : escapeHtml(t.desc)}</span>
                 </button>
               `;
@@ -18987,7 +19381,7 @@
             const tier = getResearchTierSpec(selectedTier, TECHNOLOGY_CONFIG) || tiers[0];
             if (!tier) return;
             const cost = tier.costMan;
-            const gain = calculateTechnologyGain("tech_up", { researchTier: tier.id }, TECHNOLOGY_CONFIG);
+            const gain = engine.getResearchGain(tier.id);
             const afterTech = curTech + gain;
             const afterCash = curCash - cost;
             const canAfford = cost <= curCash;
@@ -19267,6 +19661,7 @@
             const p = Math.max(0, Math.round(Number(inpPrice.value) || 0));
             const expProfit = p - expUc;
             const canAfford = dc <= engine.ST[engine.PM][0];
+            const eventCost = exp && dc !== exp.devCost ? `（通常 ${formatManYen(exp.devCost)}）` : "";
             const occupied = engine.SD[selectedSlot][4] !== 0;
             const curDemand = engine.getCurrentMonthSegmentDemands().total;
 
@@ -19301,7 +19696,7 @@
 
             preview.className = "hint-box num" + ((!canAfford || occupied) ? " danger" : (expProfit < 0 ? " warn" : ""));
             preview.innerHTML =
-              `開発費（確定）: <strong>${formatManYen(dc)}</strong>${canAfford ? "" : " <strong>[資金不足]</strong>"} ／ 獲得技術: <strong>+${devTechGain.toLocaleString()}</strong> ／ 設計: <strong>${escapeHtml(presetSpec ? presetSpec.label : selectedPreset)}</strong><br>` +
+              `開発費（確定）: <strong>${formatManYen(dc)}</strong>${eventCost}${canAfford ? "" : " <strong>[資金不足]</strong>"} ／ 獲得技術: <strong>+${devTechGain.toLocaleString()}</strong> ／ 設計: <strong>${escapeHtml(presetSpec ? presetSpec.label : selectedPreset)}</strong><br>` +
               `期待1台原価: <strong>${formatYen(expUc)}</strong> <span style="color:#64748b;">(想定幅 ${formatYen(ucRange.min)}〜${formatYen(ucRange.max)})</span> ／ 期待粗利: <strong>${formatYen(expProfit, { signed: true })}</strong>` +
               (expProfit < 0 ? " <strong>⚠ 期待原価を下回る赤字価格です</strong>" : "") + "<br>" +
               `<div style="margin-top:4px;font-size:10.5px;color:#334155;font-weight:700;">期待性能とぶれ幅（現在技術 ${Math.round(curTech).toLocaleString()} 基準）:</div>` +
@@ -19621,6 +20016,8 @@
           </div>
         </div>
 
+        ${engine.getEventMultiplier("capacity", engine.PM) !== 1 || engine.getEventMultiplier("productionCost", engine.PM) !== 1
+          ? `<div class="hint-box">今月の生産能力 ${Math.round(engine.getEventMultiplier("capacity", engine.PM)*100)}% ／ 生産費 ${Math.round(engine.getEventMultiplier("productionCost", engine.PM)*100)}%</div>` : ""}
         <div id="mProdLastSales" class="prod-last-sales-box num"></div>
         <div id="mProdDevelopmentDate" class="rival-pc-sub num"></div>
 
@@ -19653,7 +20050,7 @@
           const developmentDateEl = $("mProdDevelopmentDate");
 
           const getAffordableMax = (slot) => {
-            const unitCostMan = engine.SD[slot][1] / 10000;
+            const unitCostMan = engine.getProductionUnitCostMan(slot);
             if (unitCostMan <= 0) return maxProd;
             return Math.min(maxProd, Math.max(0, Math.floor(engine.ST[engine.PM][0] / unitCostMan)));
           };
@@ -19670,7 +20067,7 @@
                 `<div class="prod-last-sales-val ${ls.hasRecord ? "" : "no-record"}">${escapeHtml(ls.text)}</div>`;
             }
             const q = Math.max(0, Math.min(maxProd, Math.floor(Number(inp.value) || 0)));
-            const cost = (engine.SD[selectedSlot][1] / 10000) * q;
+            const cost = engine.getProductionUnitCostMan(selectedSlot) * q;
             const curCash = engine.ST[engine.PM][0];
             const afterCash = curCash - cost;
             const overBudget = engine.bugFixMode && cost > curCash;
@@ -20257,11 +20654,83 @@
     setDialogue(CHARACTER_META[role].name, msg, role, mood);
   }
 
-  function finalizePhasePresentation({ cmdId = 0, cmdResult = null, afterNote = "" } = {}) {
-    renderAll();
+  function playerMonthEvents() {
+    return engine.eventState.current.filter(item =>
+      item.companyId === null || item.companyId === engine.PM || item.actual?.destination === engine.PM);
+  }
+
+  function renderMonthEventButton() {
+    const button = $("btnMonthEvents");
+    const count = playerMonthEvents().length;
+    button.hidden = engine.phase !== "player_turn" || count === 0;
+    button.disabled = stateUI.isReporting || stateUI.isExecutingTurn;
+    button.textContent = count ? `今月のイベント ${count}件` : "今月のイベント";
+  }
+
+  function openMonthEvents() {
+    const items = playerMonthEvents();
+    if (!items.length || engine.phase !== "player_turn" || stateUI.isReporting || stateUI.isExecutingTurn) return;
+    let index = 0;
+    const show = () => {
+      const item = items[index];
+      const subject = item.companyId === null ? "業界全体" : COMPANY_NAMES[item.companyId];
+      const personnel = item.actual?.destination === engine.PM;
+      let detail = personnel ? `${COMPANY_NAMES[item.companyId]}から社員${item.actual.staff.toLocaleString()}人が移籍しました。` : item.detail;
+      if (["capacity","typhoon"].includes(item.effect)) {
+        const [, , , , staff, salary] = engine.ST[engine.PM];
+        detail = `自社の生産能力 ${Math.floor(staff*salary).toLocaleString()}台 → ${engine.getMaxProduction().toLocaleString()}台` +
+          (item.effect === "typhoon" ? ` ／ 在庫 ${item.actual.units.toLocaleString()}台廃棄` : "");
+      }
+      const speaker = CHARACTER_META[item.role].name;
+      const tone = item.effect === "tax" ? "neutral" : ADVERSE_EVENT_IDS.has(item.id) && !personnel ? "adverse" : "favorable";
+      const { label, mood } = EVENT_PRESENTATION[tone];
+      const changed = item.detail !== item.report || personnel;
+      openModal(`${item.year}年${item.month}月のイベント（${index+1}/${items.length}）`, `
+        <article class="hint-box month-event-card">
+          <strong>${escapeHtml(item.name)}</strong> <span class="event-tone-label">${label}</span>
+          <p>${escapeHtml(subject + (item.productName ? " ／ " + item.productName : ""))}</p>
+          <p><strong>${escapeHtml(speaker)}</strong>　${escapeHtml(personnel ? detail : item.report)}</p>
+          ${changed && !personnel ? `<p>${escapeHtml(detail)}</p>` : ""}
+          <p>${item.effect === "tax" ? "この販売月から適用" : item.temporary ? (item.effect === "typhoon" ? "生産能力は今月限定・在庫廃棄は適用済み" : "今月限定") : "適用済み"}</p>
+        </article>
+        ${index > 0 ? '<button type="button" id="btnMonthEventPrev" class="ui-btn">前へ</button>' : ""}
+        <button type="button" id="btnMonthEventConfirm" class="ui-btn primary">${index < items.length-1 ? "次の報告へ" : "確認"}</button>
+      `, {
+        role: item.role,
+        eventPresentation: { tone, mood, message: personnel ? detail : item.report },
+        onReady: () => {
+          $("btnMonthEventPrev")?.addEventListener("click", () => { index--; show(); });
+          $("btnMonthEventConfirm").addEventListener("click", () => {
+            if (index < items.length-1) { index++; show(); }
+            else closeModal();
+          });
+        }
+      });
+    };
+    show();
+  }
+
+  function presentMonthEvents() {
+    renderMonthEventButton();
+    if (presentMonthEvents.lastMonth === engine.eventState.month) return;
+    presentMonthEvents.lastMonth = engine.eventState.month;
+    for (const ev of engine.lastReportEvents.filter(e => e.action === "random_event" &&
+      e.year === engine.BC && e.month === calcDisplayMonth(engine.BE))) {
+      if (!stateUI.displayedReportLogs.some(log => log.eventId === ev.eventId && log.companyId === ev.companyId && log.year === ev.year && log.month === ev.month)) {
+        appendStackedReportBubble(ev, { animMode: "none" });
+      }
+    }
+    syncMobileReportUI();
+    openMonthEvents();
+  }
+
+
+  function finalizePhasePresentation({ cmdId = 0, cmdResult = null, afterNote = "", mainRendered = false } = {}) {
+    if (!mainRendered || engine.phase !== "player_turn") renderAll();
     if (engine.phase === "player_turn") {
       collectAdvisorReports();
       showPlayerTurnPrompt({ prefix: afterNote, role: cmdId === 9 ? "engineer" : "secretary" });
+      presentMonthEvents();
     } else if (engine.phase === "settlement") {
       audio.playSE("settlement");
       setDialogue("秘書", `${engine.lastSettlement.fiscalYear}年度の決算報告です。内容をご確認ください。`, "secretary", {
@@ -20451,6 +20920,12 @@
     const playerSummaryText = researchChant + res.message + extra;
     const moodCtx = { cmdId, cmdResult: res, phase: engine.phase, settlement: engine.lastSettlement };
 
+    let mainRendered = false;
+    const renderTurnPreview = () => {
+      if (mainRendered) return;
+      renderAll({ deferPhaseOverlay: true });
+      mainRendered = true;
+    };
     const proceedAfterResult = () => {
       // エンディング到達時は前回ログを消去してエンディング演出へ
       if (engine.phase === "ending") {
@@ -20463,10 +20938,11 @@
       if (!hasCpuReports) {
         // 他社が全滅している場合もターン消費確定により前回ログを消去
         clearStackedReportLog();
-        renderAll();
         if (engine.phase === "player_turn") {
+          if (!mainRendered) renderAll();
           collectAdvisorReports();
           setDialogue(speakerName, `${playerSummaryText} ／ アナタノバンデス`, resultRole, moodCtx);
+          presentMonthEvents();
         } else {
           finalizePhasePresentation({ cmdId, cmdResult: res });
         }
@@ -20474,26 +20950,26 @@
       }
 
       // 報告積み上げ中は決算/GAME OVERオーバーレイを遅延し、セリフ枠には自社実行結果を表示
-      renderAll({ deferPhaseOverlay: true });
+      renderTurnPreview();
       setDialogue(speakerName, playerSummaryText, resultRole, moodCtx, { instant: true });
 
       startTurnReportPlayback(res.events, {
         isGameOverFlow: engine.phase === "game_over",
         onFinish: () => {
           // 積み上げログはそのまま残し、秘書が「アナタノバンデス」（または決算/GAME OVER）を案内
-          finalizePhasePresentation({ cmdId, cmdResult: res, afterNote: playerSummaryText });
+          finalizePhasePresentation({ cmdId, cmdResult: res, afterNote: playerSummaryText, mainRendered });
         }
       });
     };
 
     // 開発・改良済みの結果を表示してから他社報告と次手番の演出へ進む。
     if (cmdId === 13 && res.improvedProduct) {
-      renderAll({ deferPhaseOverlay: true });
+      renderTurnPreview();
       openImprovementResultModal(res.improvedProduct, proceedAfterResult);
       return;
     }
     if (cmdId === 2 && res.developedProduct) {
-      renderAll({ deferPhaseOverlay: true });
+      renderTurnPreview();
       openDevResultModal(res.developedProduct, { onContinue: proceedAfterResult });
       return;
     }
@@ -20535,6 +21011,8 @@
           renderAll();
           collectAdvisorReports();
           showPlayerTurnPrompt();
+          presentMonthEvents.lastMonth = null;
+          presentMonthEvents();
         }
       });
       grid.appendChild(card);
@@ -20553,7 +21031,7 @@
           <tr><th>利益（ﾘｴｷ）</th><td class="num ${r.profit < 0 ? "val-neg" : "val-pos"}">${formatManYen(r.profit)}</td></tr>
         </tbody>
       </table>
-      <div class="tax-banner">ｾﾞｲｷﾝｦ ｳﾘｱｹﾞﾉ 3%ｵｻﾒﾏｽ（税引後売上金: ${formatManYen(Math.floor(r.afterTaxSales))}）</div>
+      <div class="tax-banner">売上税額 ${formatManYen(r.tax)} ／ 税引後売上金 ${formatManYen(r.afterTaxSales)}</div>
       <table class="info-table">
         <tbody>
           <tr><th>${r.fiscalYear}年度 繰越運営金</th><td class="num ${r.prevCash < 0 ? "val-neg" : "val-pos"}">${formatManYen(Math.floor(r.prevCash))}</td></tr>
@@ -20713,6 +21191,7 @@
     syncReportDetailButtons();
     syncMobileReportUI();
     syncAdvisorPanel();
+    renderMonthEventButton();
     syncDialogueExpandUI();
     syncMobileLayoutMetrics();
     if (!$("ovModal").classList.contains("active")) {
@@ -20817,6 +21296,7 @@
     renderAll();
     collectAdvisorReports();
     setDialogue("秘書", "全社制覇おめでとうございます！引き続き経営を続けられます。アナタノバンデス。", "secretary", { overrideMood: "happy" });
+    presentMonthEvents();
   });
   $("btnEndingTitle").addEventListener("click", () => {
     cancelReportTimers({ runCallback: false });
@@ -20987,6 +21467,8 @@
     });
   }
   // RCI型4部門需要・需給インジケータークリック → ターン消費なしで市場情報（市場概要タブ）を開く
+  $("btnMonthEvents").addEventListener("click", openMonthEvents);
+
   const rciWidgetBtn = $("rciMarketWidget");
   if (rciWidgetBtn) {
     rciWidgetBtn.addEventListener("click", () => {

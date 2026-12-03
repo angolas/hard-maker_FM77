@@ -3965,7 +3965,28 @@
       gap: 8px;
     }
   }
-  .month-event-button { position: absolute; z-index: 20; top: 9px; left: 50%; transform: translateX(-50%); }
+  .month-event-button { position: absolute; }
+  @media (min-width: 681px) {
+    #gameScreen { --pc-report-left: 136px; --pc-event-top: 110px; --pc-event-height: 32px; }
+    #gameScreen .advisor-reports { left: var(--pc-report-left); }
+    .month-event-button {
+      top: var(--pc-event-top);
+      left: var(--pc-report-left);
+      height: var(--pc-event-height);
+      white-space: nowrap;
+      z-index: 8;
+    }
+    .month-event-button:not([hidden]) ~ .advisor-reports .advisor-list {
+      top: 76px;
+      max-height: calc(100% - 76px);
+    }
+    .month-event-button:not([hidden]) ~ #reportStackLayer {
+      top: calc(var(--pc-event-top) + var(--pc-event-height) + 6px);
+    }
+  }
+  @media (min-width: 681px) and (max-width: 960px) {
+    #gameScreen { --pc-report-left: 124px; }
+  }
   .month-event-button[hidden] { display: none; }
   .month-event-card { margin-block: 8px; padding: 10px 12px; line-height: 1.55; }
   .month-event-card p { margin: 5px 0; }
@@ -3983,8 +4004,53 @@
     display: inline-block; padding: 0 7px; border-radius: 999px;
     background: var(--event-accent); color: #fff; font-size: 0.82em;
   }
+  #modalMsgMain {
+    display: block; max-height: 3em; overflow-y: auto; overscroll-behavior: contain;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  #modalDialogueBox.expanded #modalMsgMain { max-height: min(24dvh, 11em); }
+  #modalDialogueBox .modal-dialogue-expand { position: absolute; right: 9px; top: -13px; }
+  #modalDialogueBox .modal-dialogue-expand[hidden] { display: none; }
+  .save-load-instructions { margin: 0 0 8px; font-size: 12px; color: #e2e8f0; }
+  .event-effect-table th { text-align: left; }
   @media (max-width: 680px) {
-    .month-event-button { position: relative; display: block; inset: auto; transform: none; margin: 4px auto; }
+    #ovModal .modal-unit, #ovModal .modal-unit.wide {
+      --modal-sd-size: 72px;
+      display: grid;
+      grid-template-columns: 48px 24px minmax(0, 1fr);
+      grid-template-rows: minmax(0, max-content) auto;
+      align-content: center;
+      gap: 6px 0;
+    }
+    #ovModal .modal-unit-top { display: contents; }
+    #modalCard {
+      grid-column: 1 / -1; grid-row: 1;
+      min-width: 0; max-height: 100%; overflow: hidden;
+    }
+    #modalCard > .card-head { flex: 0 0 auto; }
+    #modalSdStage {
+      grid-column: 1 / 3; grid-row: 2;
+      width: var(--modal-sd-size); height: 76px;
+      margin: 0; align-self: end; z-index: 4; pointer-events: none;
+    }
+    #modalDialogueBox {
+      grid-column: 2 / -1; grid-row: 2;
+      position: relative;
+      min-width: 0;
+      min-height: 68px;
+      padding: 12px 9px 8px 32px;
+      margin: 0 0 0 0;
+    }
+    #modalDialogueBox .speaker-badge { left: 32px; }
+    #modalMsgMain { line-height: 1.4; min-height: 0; max-height: 4.25em; }
+    #ovModal.kbd-active .modal-unit { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+    .month-event-button {
+      top: calc(var(--mob-top-safe, 166px) + var(--mob-toggle-h, 30px) + 6px);
+      left: 6px; right: auto; transform: none; margin: 0; z-index: 7;
+    }
+    .month-event-button:not([hidden]) ~ #reportStackLayer {
+      top: calc(var(--mob-top-safe, 166px) + var(--mob-toggle-h, 30px) + 40px);
+    }
   }
 </style>
 </head>
@@ -4214,7 +4280,7 @@
   <div id="ovTitle" class="center-overlay active">
     <div class="modal-unit">
       <div class="modal-unit-top">
-        <div class="modal-sd-stage sync-sd-stage" data-fixed-role="secretary" aria-hidden="true">
+        <div class="modal-sd-stage phase-sd-stage" data-fixed-role="secretary" aria-hidden="true">
           <img class="modal-sd-img" alt="秘書SD立ち絵">
           <div class="modal-sd-svg-host"></div>
         </div>
@@ -4238,8 +4304,8 @@
         </div>
       </div>
       <div class="modal-dialogue-box" aria-live="polite">
-        <div class="speaker-badge role-secretary sync-modal-msg-speaker" data-fixed-role="secretary">秘書</div>
-        <div class="modal-dialogue-text sync-modal-msg-main">HARD MAKER へようこそ！ゲームスタートを押してください。</div>
+        <div class="speaker-badge role-secretary" data-fixed-role="secretary">秘書</div>
+        <div class="modal-dialogue-text phase-dialogue-text">HARD MAKER へようこそ！ゲームスタートを押してください。</div>
       </div>
     </div>
   </div>
@@ -4248,7 +4314,7 @@
   <div id="ovSelect" class="center-overlay">
     <div class="modal-unit wide">
       <div class="modal-unit-top">
-        <div class="modal-sd-stage sync-sd-stage" data-fixed-role="secretary" aria-hidden="true">
+        <div class="modal-sd-stage phase-sd-stage" data-fixed-role="secretary" aria-hidden="true">
           <img class="modal-sd-img" alt="秘書SD立ち絵">
           <div class="modal-sd-svg-host"></div>
         </div>
@@ -4263,8 +4329,8 @@
         </div>
       </div>
       <div class="modal-dialogue-box" aria-live="polite">
-        <div class="speaker-badge role-secretary sync-modal-msg-speaker" data-fixed-role="secretary">秘書</div>
-        <div class="modal-dialogue-text sync-modal-msg-main">ｶｲｼｬｦ ｴﾗﾝﾃﾞｸﾀﾞｻｲ — 社長となる1社を選んでください。</div>
+        <div class="speaker-badge role-secretary" data-fixed-role="secretary">秘書</div>
+        <div class="modal-dialogue-text phase-dialogue-text">ｶｲｼｬｦ ｴﾗﾝﾃﾞｸﾀﾞｻｲ — 社長となる1社を選んでください。</div>
       </div>
     </div>
   </div>
@@ -4273,7 +4339,7 @@
   <div id="ovSettlement" class="center-overlay">
     <div class="modal-unit">
       <div class="modal-unit-top">
-        <div class="modal-sd-stage sync-sd-stage" data-fixed-role="secretary" aria-hidden="true">
+        <div class="modal-sd-stage phase-sd-stage" data-fixed-role="secretary" aria-hidden="true">
           <img class="modal-sd-img" alt="秘書SD立ち絵">
           <div class="modal-sd-svg-host"></div>
         </div>
@@ -4286,8 +4352,8 @@
         </div>
       </div>
       <div class="modal-dialogue-box" aria-live="polite">
-        <div class="speaker-badge role-secretary sync-modal-msg-speaker" data-fixed-role="secretary">秘書</div>
-        <div class="modal-dialogue-text sync-modal-msg-main"></div>
+        <div class="speaker-badge role-secretary" data-fixed-role="secretary">秘書</div>
+        <div class="modal-dialogue-text phase-dialogue-text"></div>
       </div>
     </div>
   </div>
@@ -4296,7 +4362,7 @@
   <div id="ovEnding" class="center-overlay">
     <div class="modal-unit">
       <div class="modal-unit-top">
-        <div class="modal-sd-stage sync-sd-stage" data-fixed-role="secretary" aria-hidden="true">
+        <div class="modal-sd-stage phase-sd-stage" data-fixed-role="secretary" aria-hidden="true">
           <img class="modal-sd-img" alt="秘書SD立ち絵">
           <div class="modal-sd-svg-host"></div>
         </div>
@@ -4315,8 +4381,8 @@
         </div>
       </div>
       <div class="modal-dialogue-box" aria-live="polite">
-        <div class="speaker-badge role-secretary sync-modal-msg-speaker" data-fixed-role="secretary">秘書</div>
-        <div class="modal-dialogue-text sync-modal-msg-main"></div>
+        <div class="speaker-badge role-secretary" data-fixed-role="secretary">秘書</div>
+        <div class="modal-dialogue-text phase-dialogue-text"></div>
       </div>
     </div>
   </div>
@@ -4325,7 +4391,7 @@
   <div id="ovGameOver" class="center-overlay">
     <div class="modal-unit">
       <div class="modal-unit-top">
-        <div class="modal-sd-stage sync-sd-stage" data-fixed-role="secretary" aria-hidden="true">
+        <div class="modal-sd-stage phase-sd-stage" data-fixed-role="secretary" aria-hidden="true">
           <img class="modal-sd-img" alt="秘書SD立ち絵">
           <div class="modal-sd-svg-host"></div>
         </div>
@@ -4349,8 +4415,8 @@
         </div>
       </div>
       <div class="modal-dialogue-box" aria-live="polite">
-        <div class="speaker-badge role-secretary sync-modal-msg-speaker" data-fixed-role="secretary">秘書</div>
-        <div class="modal-dialogue-text sync-modal-msg-main"></div>
+        <div class="speaker-badge role-secretary" data-fixed-role="secretary">秘書</div>
+        <div class="modal-dialogue-text phase-dialogue-text"></div>
       </div>
     </div>
   </div>
@@ -4373,6 +4439,7 @@
       </div>
       <div id="modalDialogueBox" class="modal-dialogue-box" aria-live="polite">
         <div id="modalMsgSpeaker" class="speaker-badge role-secretary">秘書</div>
+        <button id="btnModalDialogueExpand" class="ui-btn sm modal-dialogue-expand" type="button" aria-expanded="false" aria-controls="modalMsgMain" hidden>全文</button>
         <div id="modalMsgMain" class="modal-dialogue-text"></div>
       </div>
     </div>
@@ -4386,7 +4453,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D1A-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d1_v9 (Format v9)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D1B-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d1_v9 (Format v9)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4416,6 +4483,7 @@
           <input id="fileImportInput" type="file" accept=".json,application/json" style="display:none">
         </div>
       </div>
+      <p class="save-load-instructions">セーブするときは保存先を、ロードするときは再開するデータを選んでください。</p>
       <div id="slotGrid" class="slot-grid"></div>
     </div>
   </div>
@@ -4498,8 +4566,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04D1A-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D1A-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04D1B-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D1B-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -9638,6 +9706,8 @@
       lastMonthSold: 0,
       lastMonthRevenue: 0,
       fiscalSalesTax: 0,
+      extraordinaryIncome: 0,
+      extraordinaryExpense: 0,
       lastSalaryChangeTurn: -999,
       modelSeq: 0,
       lastAction: null
@@ -9645,7 +9715,7 @@
   }
 
   const EVENT_RULES = Object.freeze({ companyChance: 0.25, industryChance: 0.20, cooldown: 3, historyLimit: 1500 });
-  const EVENT_ROLES = { MFG: "engineer", HR: "general_affairs", RND: "engineer", SAL: "sales", IND: "secretary", HIS: "secretary" };
+  const EVENT_ROLES = { MFG: "engineer", HR: "general_affairs", RND: "engineer", SAL: "sales", IND: "secretary", HIS: "secretary", FIN: "general_affairs" };
   const eventClamp = (n, low = 0, high = 1) => Math.max(low, Math.min(high, n));
   const eventScore = (p) => Object.values(p.specs || {}).reduce((sum, n) => sum + n, 0) / 4;
   const eventProductKey = (p) => JSON.stringify([p.id, p.name, p.developedYear, p.developedMonth]);
@@ -9668,6 +9738,21 @@
     ["RND-03", "既存製品の改善案", 1, "improvementLuck", 0.2, "今月は製品改良で性能と原価が改善しやすくなります。", c => c.products.length ? 1 : 0],
     ["RND-04", "研究機材の故障", 1, "research", 0.5, "今月の研究開発で得られる技術力は半分です。"],
     ["RND-05", "開発上の技術的問題", 1, "developmentCost", 1.3, "今月の新製品開発費が30%増えます。"],
+    ["RND-06", "画期的なドライバーの完成", 0.50, "productSpecs", { multiplier: 1.10, awarenessLoss: 0 },
+      "社長、ドライバーを改良して、今まで以上の性能を引き出せるようになりました！",
+      c => 0.25 + 2.75*c.tech, c => eventBest(c.products, p => p.totalSold), null, null, 12],
+    ["RND-07", "重大な設計上の不具合が発覚", 0.35, "productSpecs", { multiplier: 0.90, awarenessLoss: 30 },
+      "社長、重大な不具合が見つかりました。対策として、一部の性能を制限します……。",
+      c => 0.4 + 2.6*eventClamp(c.recentProductSales/80000), c => eventBest(c.products, p => p.lastSold), null, null, 12],
+    ["RND-08", "保有特許の使用料収入", 0.30, "extraordinaryIncome", 2000000,
+      "社長、他業界で当社の特許が採用されました。今月から使える資金が入りましたよ。",
+      c => 0.25 + 1.75*c.tech + eventClamp(c.share/100), null, null, null, 12],
+    ["RND-09", "国の技術開発助成金", 0.35, "extraordinaryIncome", 1000000,
+      "うちの開発が認められました。次の研究に向けて、心強い知らせです！",
+      c => 0.25 + 2.75*c.tech, null, null, null, 12],
+    ["FIN-01", "税務調査で申告漏れが発覚", 0.30, "taxPenalty", { min: 500000, max: 3000000, rate: 0.05, awarenessLoss: 20 },
+      "社長、申告漏れが指摘されました。取引先への説明も急ぎましょう。",
+      c => c.sales > 0 ? 0.2 + 2.8*eventClamp(c.sales/60000000) : 0, null, null, null, 12],
     ["SAL-01", "雑誌で高評価を獲得", 1, "awareness", 25, "雑誌で製品が高く評価され、認知度が上がりました。", c => c.bestScore/65, c => eventBest(c.products, c.score)],
     ["SAL-02", "口コミで人気爆発", 1, "purchaseFit", 1.3, "口コミが広まり、今月は対象製品が選ばれやすくなります。", c => 0.3 + 2.7*c.bestValue, c => eventBest(c.products, c.value)],
     ["SAL-03", "広告枠に空きが出る", 1, "advertisingCost", 0.5, "今月はどの媒体にも半額で広告を出せます。"],
@@ -9686,17 +9771,17 @@
     ["HIS-02", "消費税率5%へ", 0, "tax", 0.05, "1997年4月販売分から税率は5%です。", null, null, null, [1997,4]],
     ["HIS-03", "消費税率8%へ", 0, "tax", 0.08, "2014年4月販売分から税率は8%です。", null, null, null, [2014,4]],
     ["HIS-04", "消費税率10%へ", 0, "tax", 0.10, "2019年10月販売分から税率は10%です。", null, null, null, [2019,10]]
-  ].map(([id, name, weight, effect, value, report, condition, target, season, date]) => {
+  ].map(([id, name, weight, effect, value, report, condition, target, season, date, cooldown = EVENT_RULES.cooldown]) => {
     const category = id.split("-")[0];
     const temporary = ["capacity","productionCost","typhoon","developmentCost","improvementLuck","research","advertisingCost","purchaseFit","demand","cheapBonus"].includes(effect);
-    return Object.freeze({ id, name, category, role: EVENT_ROLES[category], weight, effect, value, report, condition, target, season, date, temporary, cooldown: EVENT_RULES.cooldown });
+    return Object.freeze({ id, name, category, role: EVENT_ROLES[category], weight, effect, value, report, condition, target, season, date, temporary, cooldown });
   });
   const EVENT_TAX_SCHEDULE = EVENT_DEFINITIONS.filter(d => d.date);
   const INDUSTRY_EVENTS = EVENT_DEFINITIONS.filter(def => def.category === "IND");
   const COMPANY_EVENTS = EVENT_DEFINITIONS.filter(def => def.category !== "IND" && !def.date);
   const ADVERSE_EVENT_IDS = new Set([
     "MFG-04", "MFG-05", "MFG-06", "MFG-07", "HR-04", "HR-05", "HR-06",
-    "RND-04", "RND-05", "SAL-05", "SAL-06", "IND-05", "IND-09"
+    "RND-04", "RND-05", "RND-07", "FIN-01", "SAL-05", "SAL-06", "IND-05", "IND-09"
   ]);
   const EVENT_PRESENTATION = {
     favorable: { label: "好事", mood: "happy" },
@@ -9723,7 +9808,10 @@
     if (snapshot.BE > 0 && (state.applied !== true || state.month !== calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)))) return false;
     return COMPANY_IDS.every(id => {
       const tax = snapshot.companyMeta?.[id]?.fiscalSalesTax;
-      return Number.isFinite(tax) && tax >= 0;
+      return Number.isFinite(tax) && tax >= 0 && ["extraordinaryIncome", "extraordinaryExpense"].every(key => {
+        const amount = snapshot.companyMeta[id][key];
+        return amount === undefined || Number.isFinite(amount) && amount >= 0;
+      });
     });
   }
 
@@ -9752,6 +9840,7 @@
         salaryGap: destination ? destination.salary-c.salary : 0,
         volume: eventClamp((engine.companyMeta[c.id].lastMonthSold + c.products.reduce((n,p) => n+p.stock,0))/250000),
         expectedSalary: 25 + 15*eventClamp(c.share/100) + 10*eventClamp((c.cash+c.sales)/50000000),
+        recentProductSales: Math.max(0, ...c.products.map(p => p.lastSold)),
         bestScore: Math.max(0, ...ownScores), lowScore: Math.min(Infinity, ...ownScores),
         rivalScore: Math.max(0, ...rivals.flatMap(r => r.products.map(score))),
         bestValue: Math.max(0, ...values.values()), worstValue: Math.max(0, ...Array.from(values.values(), value => 1-value))
@@ -9764,6 +9853,18 @@
     const eligible = !def.target || target;
     const weight = eligible ? def.weight * eventClamp(def.condition?.(context) ?? 1,0,3) * (def.season?.(month) ?? 1) : 0;
     return { def, context, target, weight };
+  }
+
+  // Amounts use the same 万円 unit as operating cash. Already posted amounts are reported at settlement.
+  function postExtraordinaryCash(engine, cid, amount) {
+    const company = engine.ST[cid];
+    const meta = engine.companyMeta[cid];
+    const cashBefore = company[0];
+    const cashDelta = amount < 0 ? -Math.min(-amount, Math.max(0, cashBefore)) : amount;
+    company[0] += cashDelta;
+    meta.extraordinaryIncome += Math.max(0, cashDelta);
+    meta.extraordinaryExpense += Math.max(0, -cashDelta);
+    return { cashBefore, cashAfter: company[0], cashDelta };
   }
 
   function applyMonthlyEvent(engine, entry, year, month) {
@@ -9828,6 +9929,32 @@
         detail = `認知度 ${signed(Math.round(after-before))}（${Math.round(before)} → ${Math.round(after)}）`;
         break;
       }
+      case "productSpecs": {
+        const beforeSpecs = { ...target.specs };
+        const afterSpecs = Object.fromEntries(PRODUCT_DESIGN_CONFIG.specKeys.map(key =>
+          [key, Math.max(1, Math.round(beforeSpecs[key] * v.multiplier))]));
+        const awarenessBefore = normalizeAwareness(target.awareness);
+        target.specs = afterSpecs;
+        target.awareness = normalizeAwareness(awarenessBefore - v.awarenessLoss);
+        actual = { beforeSpecs, afterSpecs: { ...afterSpecs }, awarenessBefore, awarenessAfter: target.awareness };
+        detail = v.multiplier > 1 ? "既存機の実効性能が向上" : "既存機の実効性能・認知度が低下";
+        break;
+      }
+      case "extraordinaryIncome":
+        actual = postExtraordinaryCash(engine, cid, v);
+        detail = `臨時収入 ${formatManYen(actual.cashDelta)}`;
+        break;
+      case "taxPenalty": {
+        const assessed = eventClamp(st[1] * v.rate, v.min, v.max);
+        const awareness = context.products.map(p => {
+          const before = normalizeAwareness(p.awareness);
+          p.awareness = normalizeAwareness(before - v.awarenessLoss);
+          return { key: eventProductKey(p), name: p.name, before, after: p.awareness };
+        });
+        actual = { ...postExtraordinaryCash(engine, cid, -assessed), awareness };
+        detail = `追徴・罰金 ${formatManYen(-actual.cashDelta)}／全製品の認知度が低下`;
+        break;
+      }
       case "improvementLuck":
         effects.improvementLuck = v;
         detail = `改良時の性能抽選 +${v.toFixed(2)}／原価抽選 −${v.toFixed(2)}`;
@@ -9845,7 +9972,7 @@
       report: def.report, detail, temporary: def.temporary, productSlot: product?.id ?? null,
       productKey: product ? eventProductKey(product) : null, productName: product?.name ?? null, actual };
     // Log only public effects for rivals; keep private before/after costs and exact discarded units in the engine record.
-    record.publicDetail = def.effect === "unitCost" || def.effect === "productStock" || def.effect === "typhoon" ? def.report : detail;
+    record.publicDetail = def.effect === "taxPenalty" ? "追徴課税・罰金／全製品の認知度が低下" : def.effect === "unitCost" || def.effect === "productStock" || def.effect === "typhoon" ? def.report : detail;
     return record;
   }
 
@@ -10773,6 +10900,8 @@
         this.companyMeta[U].lastMonthSold = 0;
         this.companyMeta[U].lastMonthRevenue = 0;
         this.companyMeta[U].fiscalSalesTax = 0;
+        this.companyMeta[U].extraordinaryIncome = 0;
+        this.companyMeta[U].extraordinaryExpense = 0;
 
         st[3] = st[1] - st[2];
         this._recalculateAllShares();
@@ -12310,8 +12439,12 @@
           this.ST[cid][1] = 0;
           this.ST[cid][2] = 0;
           this.ST[cid][3] = 0;
-          this.companyMeta[cid].fiscalSalesTax = 0;
-          byCompany[cid] = { sales, expense, profit, tax, afterTaxSales, prevCash, newCash: this.ST[cid][0] };
+          const meta = this.companyMeta[cid];
+          const { extraordinaryIncome, extraordinaryExpense } = meta;
+          meta.fiscalSalesTax = 0;
+          meta.extraordinaryIncome = 0;
+          meta.extraordinaryExpense = 0;
+          byCompany[cid] = { sales, expense, profit, tax, afterTaxSales, prevCash, newCash: this.ST[cid][0], extraordinaryIncome, extraordinaryExpense };
         }
       }
 
@@ -12322,6 +12455,8 @@
         expense: pmExpense,
         profit: pmProfit,
         tax: pmTax,
+        extraordinaryIncome: byCompany[pm]?.extraordinaryIncome ?? 0,
+        extraordinaryExpense: byCompany[pm]?.extraordinaryExpense ?? 0,
         afterTaxSales: pmAfterTax,
         prevCash: pmPrevCash,
         newCash: pm && this.ST[pm] ? this.ST[pm][0] : 0,
@@ -15340,27 +15475,21 @@
   }
 
   // 全オーバーレイ一体型ユニットのSDキャラ＆名前バッジ同期描画
-  function renderModalCharacter(role, mood, speakerOverride, { syncFixed = true } = {}) {
+  function renderModalCharacter(role, mood, speakerOverride) {
     const r = normalizeRoleId(role);
-    const m = (mood === "happy" || mood === "worried") ? mood : "normal";
-    renderSdIntoStage($("modalSdStage"), $("modalSdImg"), $("modalSdSvgHost"), r, m);
-
+    renderSdIntoStage($("modalSdStage"), $("modalSdImg"), $("modalSdSvgHost"), r, mood);
     const badge = $("modalMsgSpeaker");
-    if (badge) {
-      badge.textContent = speakerOverride || CHARACTER_META[r].name;
-      badge.classList.remove("role-secretary", "role-engineer", "role-sales", "role-general-affairs");
-      badge.classList.add(CHARACTER_META[r].badgeClass);
-    }
+    badge.textContent = speakerOverride || CHARACTER_META[r].name;
+    badge.classList.remove("role-secretary", "role-engineer", "role-sales", "role-general-affairs");
+    badge.classList.add(CHARACTER_META[r].badgeClass);
+  }
 
-    if (!syncFixed) return;
-
-    // タイトル・会社選択・決算・エンディング・ゲームオーバーの固定SDステージも同期
-    document.querySelectorAll(".sync-sd-stage").forEach((st) => {
-      const fixedRole = (st.getAttribute && st.getAttribute("data-fixed-role")) || r;
-      const stImg = st.querySelector ? st.querySelector(".modal-sd-img") : null;
-      const stHost = st.querySelector ? st.querySelector(".modal-sd-svg-host") : null;
-      renderSdIntoStage(st, stImg, stHost, fixedRole, m);
-    });
+  function renderPhaseDialogue(overlayId, text, mood = "normal") {
+    const overlay = $(overlayId);
+    const stage = overlay.querySelector(".phase-sd-stage");
+    renderSdIntoStage(stage, stage.querySelector(".modal-sd-img"),
+      stage.querySelector(".modal-sd-svg-host"), "secretary", mood);
+    overlay.querySelector(".phase-dialogue-text").textContent = text;
   }
 
   // -------------------------------------------------------------------------
@@ -15425,9 +15554,6 @@
       badge.classList.add(CHARACTER_META[r].badgeClass);
     }
 
-    // 詳細モーダル側のSDキャラ＆名前バッジも連動同期
-    renderModalCharacter(r, m);
-
     // 控えめなADV風スライド＆フェード演出（キャラまたは表情が変化した時）
     if (changed && frame) {
       frame.classList.remove("char-enter");
@@ -15457,6 +15583,7 @@
     reportIsGameOver: false,
     displayedReportLogs: [],
     typeTimer: null,
+    dialogueIndex: 0,
     currentRole: null,
     currentMood: null,
     lastDialogueText: "",
@@ -15980,6 +16107,7 @@
 
   function setPlayerInputLocked(locked) {
     stateUI.isReporting = !!locked;
+    renderMonthEventButton();
     syncAdvisorPanel();
     syncReportDetailButtons();
     const rail = $("leftCmdRail");
@@ -16242,62 +16370,83 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
-  function setDialogue(speaker, text, charRoleOrId, moodOrCtx, opts = {}) {
-    $("dialogueBox").classList.toggle("advisor-detail", !!opts.advisorDetail);
-    const roleId = normalizeRoleId(charRoleOrId || speaker);
-    const mood = (typeof moodOrCtx === "string")
-      ? moodOrCtx
-      : determineCharacterMood(moodOrCtx || { phase: engine.phase });
-    const speakerLabel = speaker || CHARACTER_META[roleId].name;
-    $("msgSpeaker").textContent = speakerLabel;
-    renderCharacter(roleId, mood);
-    renderModalCharacter(roleId, mood, speakerLabel);
+  function stopMainTyping() {
+    if (stateUI.typeTimer !== null) clearInterval(stateUI.typeTimer);
+    stateUI.typeTimer = null;
+  }
 
-    stateUI.lastDialogueText = text || "";
-
-    if (stateUI.typeTimer) {
-      clearInterval(stateUI.typeTimer);
-      stateUI.typeTimer = null;
-    }
-    const el = $("msgMain");
-    const modalEl = $("modalMsgMain");
-    const syncMains = document.querySelectorAll(".sync-modal-msg-main");
-    const syncSpeakers = document.querySelectorAll(".sync-modal-msg-speaker");
-    syncSpeakers.forEach((sp) => {
-      const fixed = sp.getAttribute && sp.getAttribute("data-fixed-role");
-      sp.textContent = fixed ? CHARACTER_META[normalizeRoleId(fixed)].name : speakerLabel;
-    });
-    const setAllMsgText = (t) => {
-      el.textContent = t;
-      if (modalEl && !$("ovModal").hasAttribute("data-event-tone")) modalEl.textContent = t;
-      syncMains.forEach((mEl) => { mEl.textContent = t; });
-    };
-    if (stateUI.fastText || opts.instant || !text) {
-      setAllMsgText(text);
-      stateUI.mobileMsgExpanded = false;
-      const box = $("dialogueBox");
-      if (box) box.classList.remove("msg-expanded");
-      syncDialogueExpandUI();
-      syncMobileLayoutMetrics();
-      return;
-    }
-    setAllMsgText("");
-    stateUI.mobileMsgExpanded = false;
-    const box = $("dialogueBox");
-    if (box) box.classList.remove("msg-expanded");
-    let idx = 0;
+  function resumeMainTyping() {
+    if (engine.phase !== "player_turn" || $("ovModal").classList.contains("active") || stateUI.typeTimer !== null ||
+        stateUI.dialogueIndex >= stateUI.lastDialogueText.length) return;
     stateUI.typeTimer = setInterval(() => {
-      idx++;
-      setAllMsgText(text.slice(0, idx));
-      if (idx % 2 === 1) audio.beepClick();
-      if (idx >= text.length) {
-        clearInterval(stateUI.typeTimer);
-        stateUI.typeTimer = null;
+      const next = ++stateUI.dialogueIndex;
+      $("msgMain").textContent = stateUI.lastDialogueText.slice(0, next);
+      if (next % 2 === 1) audio.beepClick();
+      if (next >= stateUI.lastDialogueText.length) {
+        stopMainTyping();
         syncDialogueExpandUI();
         syncMobileLayoutMetrics();
       }
     }, 16);
+  }
+
+  function setDialogue(speaker, text, charRoleOrId, moodOrCtx, opts = {}) {
+    stopMainTyping();
+    $("dialogueBox").classList.toggle("advisor-detail", !!opts.advisorDetail);
+    const role = normalizeRoleId(charRoleOrId || speaker);
+    const mood = typeof moodOrCtx === "string" ? moodOrCtx
+      : determineCharacterMood(moodOrCtx || { phase: engine.phase });
+    $("msgSpeaker").textContent = speaker || CHARACTER_META[role].name;
+    renderCharacter(role, mood);
+    stateUI.lastDialogueText = text || "";
+    const instant = stateUI.fastText || opts.instant || !text;
+    stateUI.dialogueIndex = instant ? stateUI.lastDialogueText.length : 0;
+    $("msgMain").textContent = stateUI.lastDialogueText.slice(0, stateUI.dialogueIndex);
+    stateUI.mobileMsgExpanded = false;
+    $("dialogueBox").classList.remove("msg-expanded");
     syncDialogueExpandUI();
+    if (instant) syncMobileLayoutMetrics();
+    else resumeMainTyping();
+  }
+
+  let modalDialogue = null;
+  let modalTypeTimer = null;
+  const modalDialogueViews = new Map();
+
+  function stopModalTyping() {
+    if (modalTypeTimer !== null) clearInterval(modalTypeTimer);
+    modalTypeTimer = null;
+  }
+
+  function updateModalDialogue() {
+    const view = modalDialogue;
+    const text = $("modalMsgMain");
+    text.textContent = view.message.slice(0, view.index);
+    $("modalDialogueBox").classList.toggle("expanded", view.expanded);
+    const button = $("btnModalDialogueExpand");
+    button.hidden = !view.expanded && text.scrollHeight <= text.clientHeight + 1;
+    button.textContent = view.expanded ? "折りたたむ" : "全文";
+    button.setAttribute("aria-expanded", String(view.expanded));
+  }
+
+  function setModalDialogue({ message, role = "secretary", mood = "normal", speaker, animate = false }) {
+    stopModalTyping();
+    const key = JSON.stringify([$("modalTitle").textContent, message, role, mood, speaker]);
+    let view = modalDialogueViews.get(key);
+    if (!view) {
+      view = { message, index: animate && !stateUI.fastText ? 0 : message.length, expanded: false };
+      modalDialogueViews.set(key, view);
+    }
+    modalDialogue = view;
+    renderModalCharacter(role, mood, speaker);
+    updateModalDialogue();
+    if (view.index < message.length) {
+      modalTypeTimer = setInterval(() => {
+        view.index++;
+        updateModalDialogue();
+        if (view.index >= message.length) stopModalTyping();
+      }, 16);
+    }
   }
 
   function updateSeasonBackground() {
@@ -16594,7 +16743,6 @@
     const name = engine.PN[slot];
     const prodObj = engine.products[engine.PM] ? engine.products[engine.PM][slot] : null;
     const lastSalesInfo = formatProductLastMonthSales(prodObj, engine);
-    renderCharacter("engineer", determineCharacterMood({ phase: engine.phase }));
 
     openModal(`NO.${slot} ${name} (${bits}BIT) — クイック操作`, `
       <div style="display:flex;align-items:flex-start;gap:10px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:9px;padding:9px 10px;">
@@ -16718,7 +16866,6 @@
         audio.playSE("confirm");
         const res = engine.executeCommand(10, { targetId: i });
         if (res.ok) {
-          setDialogue("調査報告", res.message, "秘書");
           openCompanyStatusModal(i, { returnTo: "main" });
         }
       });
@@ -16746,6 +16893,38 @@
     document.querySelectorAll(".cat-btn").forEach((b) => b.classList.remove("active"));
   }
 
+  const MODAL_INSTRUCTIONS = [
+    [/^新型PC完成/, "engineer", "新型パソコンが完成しました。性能と原価をご確認ください。"],
+    [/^製品改良完了/, "engineer", "改良結果をご確認ください。"],
+    [/^パソコン開発/, "engineer", "開発するパソコンの仕様を決めてください。"],
+    [/^パソコン生産/, "engineer", "生産するパソコンと台数をご指定ください。"],
+    [/^製品改良/, "engineer", "現在の技術力を活かして、既存の製品を改良できます。"],
+    [/^価格変える/, "engineer", "販売価格を変更するパソコンと、新しい定価を決めてください。"],
+    [/^製造中止/, "engineer", "製造を中止するパソコンを選んでください。"],
+    [/^宣伝/, "sales", "宣伝する製品と広告の方法を選んでください。"],
+    [/^パソコン売る/, "sales", "今月の販売促進を行いますか？"],
+    [/^社員雇う/, "general_affairs", "何人の社員を採用しますか？"],
+    [/^給料変える/, "general_affairs", "社員の月給を決めてください。"],
+    [/^研究開発/, "engineer", "研究開発に投入する予算をお選びください。"],
+    [/^市場情報/, "sales", "国内市場の需要と販売状況をご確認いただけます。"],
+    [/^企業勢力図/, "secretary", "各メーカーの買収余力を比較できます。"],
+    [/^企業買う — 買収確認/, "sales", "買収費用と買収後の資金をご確認ください。"],
+    [/^企業買う/, "sales", "買収する企業をお選びください。"],
+    [/^メーカー別製品一覧/, "secretary", "このメーカーが現在保有している製品です。"],
+    [/^他社行動履歴/, "secretary", "これまでの各企業の行動をご確認いただけます。"],
+    [/^他社を見る/, "secretary", "経営状況を確認するメーカーを選んでください。"],
+    [/ステータス・保有製品/, "secretary", "メーカーの経営状況と保有製品をご確認ください。"],
+    [/^開発パソコン一覧/, "engineer", "自社で開発したパソコンの一覧です。"],
+    [/クイック操作$/, "engineer", "このパソコンに対して行う操作を選んでください。"],
+    [/^なにもしない/, "secretary", "経営コマンドを実行せず、今月の手番を終えますか？"]
+  ];
+
+  function modalInstructions(title) {
+    const [, role, message] = MODAL_INSTRUCTIONS.find(([pattern]) => pattern.test(title)) ||
+      [null, "secretary", `${title}の内容をご確認ください。`];
+    return { role, message };
+  }
+
   function openModal(title, html, {
     wide = false,
     powerWide = false,
@@ -16755,7 +16934,8 @@
     headerCloseLabel = "閉じる",
     onHeaderClose = null,
     hideHeaderClose = false,
-    eventPresentation = null
+    eventPresentation = null,
+    dialogue = null
   } = {}) {
     closeCategoryMenu();
     stateUI.modalOnClose = typeof onClose === "function" ? onClose : null;
@@ -16775,18 +16955,14 @@
     const overlay = $("ovModal");
     if (eventPresentation) overlay.dataset.eventTone = eventPresentation.tone;
     else delete overlay.dataset.eventTone;
-    const activeRole = normalizeRoleId(role || stateUI.currentRole || "secretary");
-    const activeMood = eventPresentation?.mood || stateUI.currentMood || determineCharacterMood({ phase: engine.phase });
-    renderModalCharacter(activeRole, activeMood, null, { syncFixed: !eventPresentation });
-    const modalEl = $("modalMsgMain");
-    if (modalEl) {
-      const curText = ($("msgMain") && $("msgMain").textContent) || stateUI.lastDialogueText || "";
-      if (eventPresentation || curText) modalEl.textContent = eventPresentation?.message ?? curText;
-    }
+    stopMainTyping();
+    if (!overlay.classList.contains("active")) modalDialogueViews.clear();
     const body = $("modalBody");
     body.innerHTML = html;
     body.scrollTop = 0;
     $("ovModal").classList.add("active");
+    const instructions = modalInstructions(title);
+    setModalDialogue({ ...instructions, ...(role ? { role } : {}), ...dialogue, ...eventPresentation });
     if (stateUI.modalFocusOutTimer) {
       clearTimeout(stateUI.modalFocusOutTimer);
       stateUI.modalFocusOutTimer = null;
@@ -16797,6 +16973,10 @@
 
   function closeModal({ invokeOnClose = true } = {}) {
     $("ovModal").classList.remove("active");
+    stopModalTyping();
+    modalDialogue = null;
+    modalDialogueViews.clear();
+    resumeMainTyping();
     delete $("ovModal").dataset.eventTone;
     const unit = $("modalUnit");
     if (unit) unit.classList.remove("power-wide");
@@ -16870,6 +17050,10 @@
 
     // 入力モーダルが開いていた場合は閉じてポップオーバーを表示（背面スクロールロックも確実に解除）
     $("ovModal").classList.remove("active");
+    stopModalTyping();
+    modalDialogue = null;
+    modalDialogueViews.clear();
+    resumeMainTyping();
     delete $("ovModal").dataset.eventTone;
     const unit = $("modalUnit");
     if (unit) unit.classList.remove("power-wide");
@@ -16882,7 +17066,6 @@
       b.classList.toggle("active", b.getAttribute("data-cat") === catKey);
     });
     // ボタンを押した瞬間に担当キャラクターへ切替（背景ぼかしなしで顔が見える）
-    renderCharacter(cat.role, determineCharacterMood({ phase: engine.phase }));
     if (fromButton) audio.playSE("confirm");
 
     if (!pop) return;
@@ -16950,9 +17133,15 @@
     if (!product || product.name !== rank.name || product.bits !== rank.bits ||
         (rank.presetId && product.presetId !== rank.presetId) || !hasRecordedSpecs(product) ||
         !hasProductDate(product.developedYear, product.developedMonth) ||
-        calcAbsMonth(product.developedYear, product.developedMonth) > calcAbsMonth(result.year, result.month) ||
-        !MARKET_SEGMENTS_CONFIG.specKeys.every((key) => product.specs[key] === rank.specs[key])) return null;
-    return product;
+        calcAbsMonth(product.developedYear, product.developedMonth) > calcAbsMonth(result.year, result.month)) return null;
+    const sameSpecs = (a, b) => MARKET_SEGMENTS_CONFIG.specKeys.every(key => a?.[key] === b?.[key]);
+    if (sameSpecs(product.specs, rank.specs)) return product;
+    const changedByEvent = engine.eventState.current.some(event =>
+      event.effect === "productSpecs" && event.companyId === rank.companyId &&
+      event.productKey === eventProductKey(product) &&
+      calcAbsMonth(event.year, event.month) > calcAbsMonth(result.year, result.month) &&
+      sameSpecs(event.actual?.beforeSpecs, rank.specs) && sameSpecs(event.actual?.afterSpecs, product.specs));
+    return changedByEvent ? product : null;
   }
 
   function formatProductAwareness(product) {
@@ -17042,7 +17231,6 @@
     const st = engine.ST[cid];
     if (!st) return;
     const returnTo = (opts && opts.returnTo) || "company_picker";
-    renderCharacter("secretary", determineCharacterMood({ phase: engine.phase }));
     const isSelf = cid === engine.PM;
     const pubInfo = engine.getPublicCompanyInfo(cid);
     const fullProds = engine.getCompanyProducts(cid).filter((p) => p.developed);
@@ -17162,16 +17350,12 @@
         if (btnPrev) {
           btnPrev.addEventListener("click", () => {
             audio.beepClick();
-            const res = engine.executeCommand(10, { targetId: prevCid });
-            if (res.ok) setDialogue("調査報告", res.message, "秘書");
             openCompanyStatusModal(prevCid, { returnTo, onBack: opts.onBack });
           });
         }
         if (btnNext) {
           btnNext.addEventListener("click", () => {
             audio.beepClick();
-            const res = engine.executeCommand(10, { targetId: nextCid });
-            if (res.ok) setDialogue("調査報告", res.message, "秘書");
             openCompanyStatusModal(nextCid, { returnTo, onBack: opts.onBack });
           });
         }
@@ -17201,8 +17385,6 @@
   // 他社行動履歴モーダル（直近12か月分・企業フィルタ対応・ターン消費なし）
   function openActionHistoryModal(filterCompanyId = 0, scroll = {}) {
     if (engine.phase !== "player_turn" || stateUI.isReporting) return;
-    renderCharacter("secretary", determineCharacterMood({ phase: engine.phase }));
-    setDialogue("秘書", `直近${CPU_AI_CONFIG.historyRetentionMonths}か月分の他社行動履歴を確認しています（ターン消費なし）。`, "secretary");
 
     const allHist = (engine.actionHistory || []).slice().reverse();
     const filtered = filterCompanyId
@@ -18378,15 +18560,11 @@
 
     const report = engine.evaluateAcquisitionAlerts({ playerId: engine.PM, updateHistory: false });
 
-    if (!options._internal) {
-      renderCharacter("secretary", determineCharacterMood({ phase: engine.phase }));
-      const tabMsg = {
-        map: "現在の業界勢力図です。企業や矢印を選ぶと詳細を確認できます（ターン消費なし）。",
-        share: "各企業の市場シェア推移を確認しています（ターン消費なし）。",
-        list: "全5社の資金力・技術力・社員数を統一スケールで比較しています（ターン消費なし）。"
-      };
-      setDialogue("秘書", tabMsg[powerMapUIState.tab] || tabMsg.map, "secretary");
-    }
+    const tabMsg = {
+      map: "現在の業界勢力図です。企業や矢印を選ぶと詳細を確認できます。",
+      share: "各企業の市場シェア推移をご確認ください。",
+      list: "各企業の資金力・技術力・社員数を比較できます。"
+    };
 
     const activeTab = powerMapUIState.tab;
     let contentHtml = "";
@@ -18406,6 +18584,7 @@
         <button id="mCloseOk" class="ui-btn sm primary" type="button" style="flex:1;">閉じる</button>
       </div>
     `, {
+      dialogue: { message: tabMsg[activeTab] || tabMsg.map },
       powerWide: true,
       onReady: (body) => {
         // タブ切替（ターン消費なし・履歴追加なし）
@@ -18844,17 +19023,9 @@
       }
     }
 
-    const commentText = buildMarketSalesComment(last);
-    if (!_internal) {
-      renderCharacter("sales", determineCharacterMood({ phase: engine.phase }));
-      setDialogue(
-        "営業担当",
-        activeTab === "history"
-          ? "これまでに確定した国内PC市場の月別需要推移です（ターン消費なし）。"
-          : commentText,
-        "sales"
-      );
-    }
+    const commentText = activeTab === "history"
+      ? "これまでに確定した国内PC市場の月別需要推移です。"
+      : `国内市場の需要と販売状況です。先月の売れ筋パソコンもご確認いただけます。 ${buildMarketSalesComment(last)}`;
 
     // タブ1：市場概要 HTML（今月実需要・現時点予測 ／ 翌月問屋需給見込み ／ 先月確定実績を混同せず明示）
     let overviewHtml = "";
@@ -19065,6 +19236,7 @@
       </div>
     `, {
       powerWide: true,
+      dialogue: { message: commentText },
       role: "sales",
       onReady: (body) => {
         const rankScroll = body.querySelector(".market-rank-scroll");
@@ -19156,8 +19328,6 @@
   }
 
   function openPcListModal() {
-    const res = engine.executeCommand(11);
-    setDialogue("秘書", res.message, "secretary");
     openModal("開発パソコン一覧 (NO.0〜7)", `
       <div class="pc-card-grid">
         ${Array.from({ length: 8 }, (_, u) => {
@@ -19290,7 +19460,6 @@
 
   function openCommandForm(cmdId, opts = {}) {
     // フォームを開いた瞬間に担当キャラクター立ち絵へ切り替え
-    renderCharacter(CMD_ROLE_MAP[cmdId] || "secretary", determineCharacterMood({ phase: engine.phase }));
 
     if (cmdId === 13 || cmdId === 14) {
       openManagementProductForm(cmdId, opts);
@@ -19474,7 +19643,7 @@
                 audio.beepClick();
                 const u = Number(btn.getAttribute("data-cid"));
                 if (u === engine.PM || engine.ST[u][9] === 0) {
-                  setDialogue("営業担当", TEXTS.selfBuy, "sales", { error: true });
+                  setModalDialogue({ role: "sales", message: TEXTS.selfBuy, mood: "worried" });
                   showToast(TEXTS.selfBuy);
                   return;
                 }
@@ -20310,7 +20479,6 @@
               const cid = Number(btn.getAttribute("data-cid"));
               const res = engine.executeCommand(10, { targetId: cid });
               if (res.ok) {
-                setDialogue("調査報告", res.message, "秘書");
                 openCompanyStatusModal(res.viewTarget, { returnTo: "company_picker" });
               }
             });
@@ -20648,7 +20816,7 @@
     }
 
     const mergedPrefix = [unlockPrefix, prefix].filter(Boolean).join(" ／ ");
-    const base = `${engine.BC}年${mo}月 — ${COMPANY_NAMES[engine.PM]}社長、アナタノバンデス。左のメニューからご指示ください。`;
+    const base = `${engine.BC}年${mo}月 — ${COMPANY_NAMES[engine.PM]}社長、あなたの番です、コマンドをどうぞ`;
     const msg = mergedPrefix ? `${mergedPrefix} ／ ${base}` : base;
     const mood = unlockPrefix ? "happy" : determineCharacterMood({ phase: "player_turn" });
     setDialogue(CHARACTER_META[role].name, msg, role, mood);
@@ -20667,6 +20835,49 @@
     button.textContent = count ? `今月のイベント ${count}件` : "今月のイベント";
   }
 
+  function eventEffectHtml(item, recipient) {
+    const actual = item.actual;
+    const value = EVENT_DEFINITIONS.find(def => def.id === item.id)?.value;
+    const pct = n => `${Math.round(n * 100)}%`;
+    const amount = n => formatManYen(n);
+    const transition = (before, after) => `${formatNum(before)} → ${formatNum(after)}`;
+    const formatNum = n => Number(n).toLocaleString("ja-JP", { maximumFractionDigits: 2 });
+    const escape = text => `<p>${escapeHtml(text)}</p>`;
+    if (recipient && actual?.staff != null) return escape(`${COMPANY_NAMES[item.companyId]}から ${formatNum(actual.staff)}人が移籍`);
+    if (item.effect === "productSpecs" && actual?.beforeSpecs) {
+      const keys = { cpu: "CPU", graphics: "グラフィック", sound: "サウンド", memory: "メモリ" };
+      const lines = Object.entries(keys).map(([key, label]) => {
+        const before = actual.beforeSpecs[key];
+        const after = actual.afterSpecs[key];
+        const change = after - before;
+        return `<tr><th>${label}</th><td>${transition(before, after)}（${change > 0 ? "+" : ""}${formatNum(change)}）</td></tr>`;
+      });
+      if (item.id === "RND-07") lines.push(`<tr><th>認知度</th><td>${transition(actual.awarenessBefore, actual.awarenessAfter)}</td></tr>`);
+      return `<table class="info-table num event-effect-table"><tbody>${lines.join("")}</tbody></table>`;
+    }
+    if (item.effect === "extraordinaryIncome" && actual) {
+      return escape(`臨時収入 ${amount(actual.cashDelta)}／運営金 ${amount(actual.cashBefore)} → ${amount(actual.cashAfter)}`);
+    }
+    if (item.effect === "taxPenalty" && actual) {
+      const affected = actual.awareness.map(p => `<li>${escapeHtml(p.name)}：${transition(p.before, p.after)}</li>`).join("");
+      return escape(`追徴・罰金 ${amount(-actual.cashDelta)}／運営金 ${amount(actual.cashBefore)} → ${amount(actual.cashAfter)}`)
+        + (affected ? `<p>認知度（全製品・最大20ポイント減）</p><ul>${affected}</ul>` : "<p>対象製品なし</p>");
+    }
+    if (item.detail !== item.report) return escape(item.detail);
+    const fields = {
+      capacity: () => `生産能力 ×${pct(value)}`,
+      productionCost: () => `生産費 ×${pct(value)}`,
+      developmentCost: () => `新製品の開発費 ×${pct(value)}`,
+      research: () => `研究開発で得られる技術力 ×${pct(value)}`,
+      advertisingCost: () => `広告費 ×${pct(value)}`,
+      demand: () => Object.entries(value).map(([segment, factor]) =>
+        `${MARKET_SEGMENTS_CONFIG.segments[segment].label}の需要 ×${pct(factor)}`).join("／"),
+      cheapBonus: () => `低価格製品の購買評価 最大+${pct(value)}`,
+      tax: () => `売上への税率 ${pct(value)}`
+    };
+    return escape(fields[item.effect]?.() ?? item.detail);
+  }
+
   function openMonthEvents() {
     const items = playerMonthEvents();
     if (!items.length || engine.phase !== "player_turn" || stateUI.isReporting || stateUI.isExecutingTurn) return;
@@ -20675,29 +20886,25 @@
       const item = items[index];
       const subject = item.companyId === null ? "業界全体" : COMPANY_NAMES[item.companyId];
       const personnel = item.actual?.destination === engine.PM;
-      let detail = personnel ? `${COMPANY_NAMES[item.companyId]}から社員${item.actual.staff.toLocaleString()}人が移籍しました。` : item.detail;
-      if (["capacity","typhoon"].includes(item.effect)) {
-        const [, , , , staff, salary] = engine.ST[engine.PM];
-        detail = `自社の生産能力 ${Math.floor(staff*salary).toLocaleString()}台 → ${engine.getMaxProduction().toLocaleString()}台` +
-          (item.effect === "typhoon" ? ` ／ 在庫 ${item.actual.units.toLocaleString()}台廃棄` : "");
-      }
-      const speaker = CHARACTER_META[item.role].name;
+      const speech = personnel ? "社長、新しい仲間が加わりました。力を発揮できるよう受け入れを進めます。" : item.report;
       const tone = item.effect === "tax" ? "neutral" : ADVERSE_EVENT_IDS.has(item.id) && !personnel ? "adverse" : "favorable";
       const { label, mood } = EVENT_PRESENTATION[tone];
-      const changed = item.detail !== item.report || personnel;
+      const duration = item.effect === "tax" ? "この販売月から適用"
+        : item.effect === "productSpecs" || item.effect === "unitCost" ? "恒久的な変更"
+        : item.effect === "typhoon" ? "生産能力は今月限定・在庫廃棄は適用済み"
+        : item.temporary ? "今月限定" : "発生時に適用済み";
       openModal(`${item.year}年${item.month}月のイベント（${index+1}/${items.length}）`, `
         <article class="hint-box month-event-card">
           <strong>${escapeHtml(item.name)}</strong> <span class="event-tone-label">${label}</span>
           <p>${escapeHtml(subject + (item.productName ? " ／ " + item.productName : ""))}</p>
-          <p><strong>${escapeHtml(speaker)}</strong>　${escapeHtml(personnel ? detail : item.report)}</p>
-          ${changed && !personnel ? `<p>${escapeHtml(detail)}</p>` : ""}
-          <p>${item.effect === "tax" ? "この販売月から適用" : item.temporary ? (item.effect === "typhoon" ? "生産能力は今月限定・在庫廃棄は適用済み" : "今月限定") : "適用済み"}</p>
+          ${eventEffectHtml(item, personnel)}
+          <p>${duration}</p>
         </article>
         ${index > 0 ? '<button type="button" id="btnMonthEventPrev" class="ui-btn">前へ</button>' : ""}
         <button type="button" id="btnMonthEventConfirm" class="ui-btn primary">${index < items.length-1 ? "次の報告へ" : "確認"}</button>
       `, {
         role: item.role,
-        eventPresentation: { tone, mood, message: personnel ? detail : item.report },
+        eventPresentation: { tone, mood, message: speech },
         onReady: () => {
           $("btnMonthEventPrev")?.addEventListener("click", () => { index--; show(); });
           $("btnMonthEventConfirm").addEventListener("click", () => {
@@ -20733,18 +20940,13 @@
       presentMonthEvents();
     } else if (engine.phase === "settlement") {
       audio.playSE("settlement");
-      setDialogue("秘書", `${engine.lastSettlement.fiscalYear}年度の決算報告です。内容をご確認ください。`, "secretary", {
-        phase: "settlement",
-        settlement: engine.lastSettlement
-      });
     } else if (engine.phase === "ending") {
       audio.playSE("fanfare");
-      setDialogue("秘書", (cmdResult && cmdResult.message) || "全社制覇おめでとうございます！", "secretary", { phase: "ending" });
+      if (cmdResult?.message) $("ovEnding").querySelector(".phase-dialogue-text").textContent = cmdResult.message;
     } else if (engine.phase === "game_over") {
       audio.stopBGM();
       audio.playGameOverJingle();
-      const buyerName = COMPANY_NAMES[engine.gameOverBuyerId] || "他社";
-      setDialogue("秘書", `${buyerName}に買収されてしまいました…… GAME OVER`, "secretary", { phase: "game_over" });
+
     }
     if (cmdId === 9 && cmdResult?.ok && engine.phase !== "player_turn") {
       showToast(`開発部長「${RESEARCH_CHANT}」`);
@@ -20766,16 +20968,13 @@
     const costDeltaCls = costDelta < 0 ? "spec-delta-pos" : (costDelta > 0 ? "spec-delta-neg" : "spec-delta-zero");
     const costDeltaTxt = costDelta === 0 ? "±0円" : `${costDelta > 0 ? "+" : ""}${costDelta.toLocaleString()}円`;
 
-    renderCharacter("engineer", isLoss ? "worried" : "happy");
-    setDialogue(
-      "技術担当",
-      isLoss
+    const dialogue = {
+      speaker: "技術担当",
+      mood: isLoss ? "worried" : "happy",
+      message: isLoss
         ? `新型${devInfo.bits}BITパソコン『${devInfo.name}』が完成しました！ただし1台原価が定価を上回っています。次ターンに価格調整をご検討ください。`
-        : `新型${devInfo.bits}BITパソコン『${devInfo.name}』が完成しました！性能と原価をご確認ください。`,
-      "engineer",
-      isLoss ? "worried" : "happy",
-      { instant: true }
-    );
+        : `新型${devInfo.bits}BITパソコン『${devInfo.name}』が完成しました！性能と原価をご確認ください。`
+    };
 
     const costDetail = `開発費 ${formatManYen(devInfo.devCost)} ／ 技術 +${Math.round(devInfo.techGain || 0).toLocaleString()}`;
     openProductResultModal("新型PC完成！ — 開発結果レポート", `
@@ -20819,7 +21018,7 @@
       <div style="font-size:10.5px;color:#475569;text-align:center;">
         ※開発直後は在庫0台です。次ターン以降に「パソコン生産」で在庫を生産すると月末販売の対象になります。
       </div>
-    `, onContinue);
+    `, onContinue, "確認して次へ", dialogue);
   }
 
   function renderProductResultHero(info, detail) {
@@ -20843,8 +21042,7 @@
       : `<strong class="spec-delta-pos">${value > 0 ? "+" : "−"}${Math.abs(value).toLocaleString()}${unit}</strong>`;
     const labels = { cpu: "CPU", graphics: "グラフィック", sound: "サウンド", memory: "メモリ" };
     const cost = Number.isInteger(info.costMan) ? formatManYen(info.costMan) : formatYen(info.costMan * 10000);
-    setDialogue(CHARACTER_META.engineer.name, `『${info.name}』の改良が完了しました。性能と1台あたりの原価をご確認ください。`,
-      "engineer", "happy", { instant: true });
+    const dialogue = { message: `『${info.name}』の改良が完了しました。性能と1台あたりの原価をご確認ください。`, mood: "happy" };
     openProductResultModal("製品改良完了！", `
       ${renderProductResultHero(info, `改良費 ${cost}`)}
       <table class="info-table num">
@@ -20857,15 +21055,16 @@
           <tr><th>廃棄した旧在庫</th><td>${Math.floor(info.discardedStock).toLocaleString()}台</td></tr>
         </tbody>
       </table>
-    `, onContinue, "次へ");
+    `, onContinue, "次へ", dialogue);
   }
 
-  function openProductResultModal(title, html, onContinue, nextLabel = "確認して次へ") {
+  function openProductResultModal(title, html, onContinue, nextLabel = "確認して次へ", dialogue = null) {
     openModal(title, `${html}
       <button id="mDevResultClose" class="ui-btn primary" type="button">${nextLabel}</button>
     `, {
       wide: true,
       role: "engineer",
+      dialogue,
       onClose: onContinue,
       onReady: () => {
         $("mDevResultClose").addEventListener("click", () => {
@@ -20892,7 +21091,11 @@
       // エラー・資金不足・キャンセル時は前回の積み上げログを消去しない（§5.4）
       audio.playSE("cancel");
       const errRole = CMD_ROLE_MAP[cmdId] || "secretary";
-      setDialogue(CHARACTER_META[errRole].name, res.message, errRole, { error: true, cmdId, cmdResult: res });
+      if ($("ovModal").classList.contains("active")) {
+        setModalDialogue({ role: errRole, message: res.message, mood: "worried" });
+      } else {
+        setDialogue(CHARACTER_META[errRole].name, res.message, errRole, { error: true, cmdId, cmdResult: res });
+      }
       showToast(res.message);
       return;
     }
@@ -20941,7 +21144,7 @@
         if (engine.phase === "player_turn") {
           if (!mainRendered) renderAll();
           collectAdvisorReports();
-          setDialogue(speakerName, `${playerSummaryText} ／ アナタノバンデス`, resultRole, moodCtx);
+          setDialogue(speakerName, `${playerSummaryText} ／ あなたの番です、コマンドをどうぞ`, resultRole, moodCtx);
           presentMonthEvents();
         } else {
           finalizePhasePresentation({ cmdId, cmdResult: res });
@@ -20956,7 +21159,7 @@
       startTurnReportPlayback(res.events, {
         isGameOverFlow: engine.phase === "game_over",
         onFinish: () => {
-          // 積み上げログはそのまま残し、秘書が「アナタノバンデス」（または決算/GAME OVER）を案内
+          // 積み上げログはそのまま残し、秘書が「あなたの番です、コマンドをどうぞ」（または決算/GAME OVER）を案内
           finalizePhasePresentation({ cmdId, cmdResult: res, afterNote: playerSummaryText, mainRendered });
         }
       });
@@ -21031,6 +21234,15 @@
           <tr><th>利益（ﾘｴｷ）</th><td class="num ${r.profit < 0 ? "val-neg" : "val-pos"}">${formatManYen(r.profit)}</td></tr>
         </tbody>
       </table>
+      ${r.extraordinaryIncome || r.extraordinaryExpense ? `
+      <table class="info-table num">
+        <caption>年度内の臨時収支（運営金に反映済み）</caption>
+        <tbody>
+          <tr><th>臨時収入</th><td>${formatManYen(r.extraordinaryIncome)}</td></tr>
+          <tr><th>臨時支出</th><td>${formatManYen(r.extraordinaryExpense)}</td></tr>
+          <tr><th>臨時収支差額</th><td>${formatManYen(r.extraordinaryIncome - r.extraordinaryExpense, { signed: true })}</td></tr>
+        </tbody>
+      </table>` : ""}
       <div class="tax-banner">売上税額 ${formatManYen(r.tax)} ／ 税引後売上金 ${formatManYen(r.afterTaxSales)}</div>
       <table class="info-table">
         <tbody>
@@ -21151,6 +21363,7 @@
       showToast("セーブデータの読み込みに失敗しました");
       return false;
     }
+    presentMonthEvents.lastMonth = engine.eventState.month;
     audio.unlock();
     audio.syncSeasonMonth(calcDisplayMonth(engine.BE));
     audio.playSE("confirm");
@@ -21168,6 +21381,7 @@
   }
 
   function renderAll({ deferPhaseOverlay = false } = {}) {
+    if (engine.phase !== "player_turn") stopMainTyping();
     const showPhaseOverlays = !deferPhaseOverlay;
     $("ovTitle").classList.toggle("active", engine.phase === "title");
     $("ovSelect").classList.toggle("active", engine.phase === "select");
@@ -21200,19 +21414,20 @@
 
     if (engine.phase === "title") {
       drawDotLogo($("titleLogoCanvas"), 5);
-      renderModalCharacter("secretary", "normal", "秘書");
+      renderPhaseDialogue("ovTitle", "HARD MAKER へようこそ！ゲームスタートを押してください。");
     } else if (engine.phase === "select") {
       renderSelectCards();
-      renderModalCharacter("secretary", "normal", "秘書");
+      renderPhaseDialogue("ovSelect", "ｶｲｼｬｦ ｴﾗﾝﾃﾞｸﾀﾞｻｲ — 社長となる1社を選んでください。");
     } else if (showPhaseOverlays && engine.phase === "settlement") {
       renderSettlement();
-      renderCharacter("secretary", determineCharacterMood({ phase: "settlement", settlement: engine.lastSettlement }));
+      renderPhaseDialogue("ovSettlement", `${engine.lastSettlement.fiscalYear}年度の決算報告です。内容をご確認ください。`,
+        determineCharacterMood({ phase: "settlement", settlement: engine.lastSettlement }));
     } else if (showPhaseOverlays && engine.phase === "ending") {
       renderEnding();
-      renderCharacter("secretary", determineCharacterMood({ phase: "ending" }));
+      renderPhaseDialogue("ovEnding", "全社制覇おめでとうございます！この先の経営を続けることもできます。", "happy");
     } else if (showPhaseOverlays && engine.phase === "game_over") {
       renderGameOver();
-      renderCharacter("secretary", determineCharacterMood({ phase: "game_over" }));
+      renderPhaseDialogue("ovGameOver", `${COMPANY_NAMES[engine.gameOverBuyerId] || "他社"}に買収されてしまいました…… GAME OVER`, "worried");
     } else if (engine.phase === "player_turn" && !stateUI.currentRole) {
       renderCharacter("secretary", determineCharacterMood({ phase: "player_turn" }));
     }
@@ -21273,7 +21488,6 @@
     audio.startBGM();
     engine.goToSelect();
     renderAll();
-    setDialogue("秘書", "ｶｲｼｬｦ ｴﾗﾝﾃﾞｸﾀﾞｻｲ — 社長となる1社を選んでください。", "secretary");
   });
 
   $("btnContinueAuto").addEventListener("click", () => {
@@ -21287,7 +21501,6 @@
     audio.stopBGM();
     engine.resetToTitle();
     renderAll();
-    setDialogue("秘書", "HARD MAKER へようこそ！ゲームスタートを押してください。", "secretary");
   });
 
   $("btnEndingContinue").addEventListener("click", () => {
@@ -21295,7 +21508,7 @@
     if (engine.phase === "player_turn") saveAutosave();
     renderAll();
     collectAdvisorReports();
-    setDialogue("秘書", "全社制覇おめでとうございます！引き続き経営を続けられます。アナタノバンデス。", "secretary", { overrideMood: "happy" });
+    setDialogue("秘書", "全社制覇おめでとうございます！引き続き経営を続けられます。あなたの番です、コマンドをどうぞ。", "secretary", { overrideMood: "happy" });
     presentMonthEvents();
   });
   $("btnEndingTitle").addEventListener("click", () => {
@@ -21312,7 +21525,6 @@
     audio.stopBGM();
     engine.resetToTitle();
     renderAll();
-    setDialogue("案内", "タイトルに戻りました。再挑戦してください！", "秘書");
   });
   $("btnGameOverLoadAuto").addEventListener("click", () => {
     const d = saveManager.getSlot("auto");
@@ -21467,6 +21679,11 @@
     });
   }
   // RCI型4部門需要・需給インジケータークリック → ターン消費なしで市場情報（市場概要タブ）を開く
+  $("btnModalDialogueExpand").addEventListener("click", () => {
+    if (!modalDialogue) return;
+    modalDialogue.expanded = !modalDialogue.expanded;
+    updateModalDialogue();
+  });
   $("btnMonthEvents").addEventListener("click", openMonthEvents);
 
   const rciWidgetBtn = $("rciMarketWidget");
@@ -21509,7 +21726,6 @@
     closeModal();
     engine.resetToTitle();
     renderAll();
-    setDialogue("案内", "ゲームをリセットしました。", "秘書");
   });
 
   // JSON セーブ / ロード

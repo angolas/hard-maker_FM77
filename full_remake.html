@@ -4060,6 +4060,11 @@
       top: calc(var(--mob-top-safe, 166px) + var(--mob-toggle-h, 30px) + 40px);
     }
   }
+  .dev-name-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dev-name-row input { flex: 1 1 145px; width: auto; min-width: 0; }
+  .dev-name-row button { white-space: nowrap; }
+  .product-name-full, .rival-pc-name, .month-event-card { white-space: normal; overflow-wrap: anywhere; }
+  #mDevNameNotice { color: #77520b; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -4461,7 +4466,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D1B-UI-POLISH-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d1_v9 (Format v9)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D2-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d1_v9 (Format v9)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4575,7 +4580,7 @@
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
   const RULES_SIGNATURE = "GAMEPLAY-04D1B-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D1B-UI-POLISH-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D2-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -9726,6 +9731,287 @@
   const EVENT_ROLES = { MFG: "engineer", HR: "general_affairs", RND: "engineer", SAL: "sales", IND: "secretary", HIS: "secretary", FIN: "general_affairs" };
   const eventClamp = (n, low = 0, high = 1) => Math.max(low, Math.min(high, n));
   const eventScore = (p) => Object.values(p.specs || {}).reduce((sum, n) => sum + n, 0) / 4;
+  const MAX_PRODUCT_NAME_LENGTH = 15;
+  // Generated from real_pc_names.csv. Names are presentation data only.
+  const REAL_PC_NAMES = [
+    {"id":"nec-001","companyId":1,"manufacturer":"NEC","officialName":"PC-6001","displayName":"PC-6001","series":"PC-6000","releaseYear":1981,"releaseMonth":11,"bits":8,"cpu":"μPD780C-1","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/PC-6000シリーズ","notes":""},
+    {"id":"nec-002","companyId":1,"manufacturer":"NEC","officialName":"PC-6001mkII","displayName":"PC-6001mkII","series":"PC-6000","releaseYear":1983,"releaseMonth":7,"bits":8,"cpu":"μPD780C-1","primaryPreset":"home","secondaryPresets":["game"],"aliases":["PC-6001 mkII"],"sourceUrl":"https://ja.wikipedia.org/wiki/PC-6000シリーズ","notes":""},
+    {"id":"nec-003","companyId":1,"manufacturer":"NEC","officialName":"PC-6601","displayName":"PC-6601","series":"PC-6000","releaseYear":1983,"releaseMonth":11,"bits":8,"cpu":"μPD780C-1","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/PC-6000シリーズ","notes":""},
+    {"id":"nec-004","companyId":1,"manufacturer":"NEC","officialName":"PC-6001mkIISR","displayName":"PC-6001mkIISR","series":"PC-6000","releaseYear":1984,"releaseMonth":11,"bits":8,"cpu":"μPD780C-1","primaryPreset":"home","secondaryPresets":["game"],"aliases":["PC-6001 mkII SR"],"sourceUrl":"https://ja.wikipedia.org/wiki/PC-6000シリーズ","notes":""},
+    {"id":"nec-005","companyId":1,"manufacturer":"NEC","officialName":"PC-6601SR","displayName":"PC-6601SR","series":"PC-6000","releaseYear":1984,"releaseMonth":11,"bits":8,"cpu":"μPD780C-1","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/PC-6000シリーズ","notes":""},
+    {"id":"nec-006","companyId":1,"manufacturer":"NEC","officialName":"PC-8001","displayName":"PC-8001","series":"PC-8000","releaseYear":1979,"releaseMonth":9,"bits":8,"cpu":"μPD780C-1","primaryPreset":"home","secondaryPresets":["business"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8000_series","notes":""},
+    {"id":"nec-007","companyId":1,"manufacturer":"NEC","officialName":"PC-8001mkII","displayName":"PC-8001mkII","series":"PC-8000","releaseYear":1983,"releaseMonth":1,"bits":8,"cpu":"μPD780C-1","primaryPreset":"home","secondaryPresets":["business"],"aliases":["PC-8001 mkII"],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8000_series","notes":""},
+    {"id":"nec-008","companyId":1,"manufacturer":"NEC","officialName":"PC-8001mkIISR","displayName":"PC-8001mkIISR","series":"PC-8000","releaseYear":1985,"releaseMonth":1,"bits":8,"cpu":"μPD780C-1","primaryPreset":"home","secondaryPresets":["business"],"aliases":["PC-8001 mkII SR"],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8000_series","notes":""},
+    {"id":"nec-009","companyId":1,"manufacturer":"NEC","officialName":"PC-8801","displayName":"PC-8801","series":"PC-8800","releaseYear":1981,"releaseMonth":null,"bits":8,"cpu":"μPD780C-1","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-010","companyId":1,"manufacturer":"NEC","officialName":"PC-8801mkII","displayName":"PC-8801mkII","series":"PC-8800","releaseYear":1983,"releaseMonth":null,"bits":8,"cpu":"μPD780C-1","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["PC-8801 mkII"],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-011","companyId":1,"manufacturer":"NEC","officialName":"PC-8801mkIISR","displayName":"PC-8801mkIISR","series":"PC-8800","releaseYear":1985,"releaseMonth":null,"bits":8,"cpu":"μPD780C-1","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["PC-8801 mkII SR"],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-012","companyId":1,"manufacturer":"NEC","officialName":"PC-8801mkIITR","displayName":"PC-8801mkIITR","series":"PC-8800","releaseYear":1985,"releaseMonth":null,"bits":8,"cpu":"μPD780C-1","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-013","companyId":1,"manufacturer":"NEC","officialName":"PC-8801mkIIFR","displayName":"PC-8801mkIIFR","series":"PC-8800","releaseYear":1985,"releaseMonth":null,"bits":8,"cpu":"μPD780C-1","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-014","companyId":1,"manufacturer":"NEC","officialName":"PC-8801mkIIMR","displayName":"PC-8801mkIIMR","series":"PC-8800","releaseYear":1985,"releaseMonth":null,"bits":8,"cpu":"μPD780C-1","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-015","companyId":1,"manufacturer":"NEC","officialName":"PC-8801FH","displayName":"PC-8801FH","series":"PC-8800","releaseYear":1986,"releaseMonth":null,"bits":8,"cpu":"μPD70008","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-016","companyId":1,"manufacturer":"NEC","officialName":"PC-8801MH","displayName":"PC-8801MH","series":"PC-8800","releaseYear":1986,"releaseMonth":null,"bits":8,"cpu":"μPD70008","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-017","companyId":1,"manufacturer":"NEC","officialName":"PC-8801FA","displayName":"PC-8801FA","series":"PC-8800","releaseYear":1987,"releaseMonth":null,"bits":8,"cpu":"μPD70008","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-018","companyId":1,"manufacturer":"NEC","officialName":"PC-8801MA","displayName":"PC-8801MA","series":"PC-8800","releaseYear":1987,"releaseMonth":null,"bits":8,"cpu":"μPD70008","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-019","companyId":1,"manufacturer":"NEC","officialName":"PC-8801FE","displayName":"PC-8801FE","series":"PC-8800","releaseYear":1988,"releaseMonth":null,"bits":8,"cpu":"μPD70008","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-020","companyId":1,"manufacturer":"NEC","officialName":"PC-8801MA2","displayName":"PC-8801MA2","series":"PC-8800","releaseYear":1988,"releaseMonth":null,"bits":8,"cpu":"μPD70008","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-021","companyId":1,"manufacturer":"NEC","officialName":"PC-8801FE2","displayName":"PC-8801FE2","series":"PC-8800","releaseYear":1989,"releaseMonth":null,"bits":8,"cpu":"μPD70008","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-022","companyId":1,"manufacturer":"NEC","officialName":"PC-8801MC","displayName":"PC-8801MC","series":"PC-8800","releaseYear":1989,"releaseMonth":null,"bits":8,"cpu":"μPD70008","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":""},
+    {"id":"nec-023","companyId":1,"manufacturer":"NEC","officialName":"PC-88VA","displayName":"PC-88VA","series":"PC-88VA","releaseYear":1987,"releaseMonth":null,"bits":16,"cpu":"μPD9002","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["PC-88 VA"],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":"16ビット実行系を基準"},
+    {"id":"nec-024","companyId":1,"manufacturer":"NEC","officialName":"PC-88VA2","displayName":"PC-88VA2","series":"PC-88VA","releaseYear":1988,"releaseMonth":null,"bits":16,"cpu":"μPD9002","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["PC-88 VA2"],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":"16ビット実行系を基準"},
+    {"id":"nec-025","companyId":1,"manufacturer":"NEC","officialName":"PC-88VA3","displayName":"PC-88VA3","series":"PC-88VA","releaseYear":1988,"releaseMonth":null,"bits":16,"cpu":"μPD9002","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["PC-88 VA3"],"sourceUrl":"https://en.wikipedia.org/wiki/PC-8800_series#Model_list","notes":"16ビット実行系を基準"},
+    {"id":"nec-026","companyId":1,"manufacturer":"NEC","officialName":"PC-100","displayName":"PC-100","series":"PC-100","releaseYear":1983,"releaseMonth":10,"bits":16,"cpu":"Intel 8086","primaryPreset":"professional","secondaryPresets":["business"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/PC-100","notes":""},
+    {"id":"nec-027","companyId":1,"manufacturer":"NEC","officialName":"PC-9801","displayName":"PC-9801","series":"PC-9801","releaseYear":1982,"releaseMonth":10,"bits":16,"cpu":"μPD8086","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0011.html","notes":""},
+    {"id":"nec-028","companyId":1,"manufacturer":"NEC","officialName":"PC-9801E","displayName":"PC-9801E","series":"PC-9801","releaseYear":1983,"releaseMonth":null,"bits":16,"cpu":"Intel 8086-2","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-029","companyId":1,"manufacturer":"NEC","officialName":"PC-9801F","displayName":"PC-9801F","series":"PC-9801","releaseYear":1983,"releaseMonth":null,"bits":16,"cpu":"Intel 8086-2","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-030","companyId":1,"manufacturer":"NEC","officialName":"PC-9801M","displayName":"PC-9801M","series":"PC-9801","releaseYear":1984,"releaseMonth":null,"bits":16,"cpu":"Intel 8086-2","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-031","companyId":1,"manufacturer":"NEC","officialName":"PC-9801U","displayName":"PC-9801U","series":"PC-9801","releaseYear":1985,"releaseMonth":null,"bits":16,"cpu":"NEC V30","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-032","companyId":1,"manufacturer":"NEC","officialName":"PC-9801VF","displayName":"PC-9801VF","series":"PC-9801","releaseYear":1985,"releaseMonth":7,"bits":16,"cpu":"NEC V30","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-033","companyId":1,"manufacturer":"NEC","officialName":"PC-9801VM","displayName":"PC-9801VM","series":"PC-9801","releaseYear":1985,"releaseMonth":7,"bits":16,"cpu":"NEC V30","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-034","companyId":1,"manufacturer":"NEC","officialName":"PC-9801UV2","displayName":"PC-9801UV2","series":"PC-9801","releaseYear":1986,"releaseMonth":null,"bits":16,"cpu":"NEC V30","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-035","companyId":1,"manufacturer":"NEC","officialName":"PC-9801VX","displayName":"PC-9801VX","series":"PC-9801","releaseYear":1986,"releaseMonth":null,"bits":16,"cpu":"Intel 80286 / NEC V30","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-036","companyId":1,"manufacturer":"NEC","officialName":"PC-9801UX","displayName":"PC-9801UX","series":"PC-9801","releaseYear":1987,"releaseMonth":null,"bits":16,"cpu":"Intel 80286","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-037","companyId":1,"manufacturer":"NEC","officialName":"PC-9801RX","displayName":"PC-9801RX","series":"PC-9801","releaseYear":1988,"releaseMonth":null,"bits":16,"cpu":"Intel 80286","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-038","companyId":1,"manufacturer":"NEC","officialName":"PC-9801EX","displayName":"PC-9801EX","series":"PC-9801","releaseYear":1989,"releaseMonth":null,"bits":16,"cpu":"Intel 80286","primaryPreset":"business","secondaryPresets":["professional","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-039","companyId":1,"manufacturer":"NEC","officialName":"PC-9801RA","displayName":"PC-9801RA","series":"PC-9801","releaseYear":1988,"releaseMonth":null,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"professional","secondaryPresets":["business"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-040","companyId":1,"manufacturer":"NEC","officialName":"PC-9801ES","displayName":"PC-9801ES","series":"PC-9801","releaseYear":1989,"releaseMonth":4,"bits":32,"cpu":"Intel 80386SX / NEC V30","primaryPreset":"professional","secondaryPresets":["business"],"aliases":[],"sourceUrl":"https://www.renesas.com/ja/document/apn/upd72070-application-note#page=17","notes":""},
+    {"id":"nec-041","companyId":1,"manufacturer":"NEC","officialName":"PC-9801RS","displayName":"PC-9801RS","series":"PC-9801","releaseYear":1989,"releaseMonth":null,"bits":32,"cpu":"Intel 80386SX","primaryPreset":"professional","secondaryPresets":["business"],"aliases":[],"sourceUrl":"https://www.renesas.com/ja/document/apn/upd72070-application-note#page=17","notes":""},
+    {"id":"nec-042","companyId":1,"manufacturer":"NEC","officialName":"PC-98XA","displayName":"PC-98XA","series":"PC-98XA/XL","releaseYear":1985,"releaseMonth":5,"bits":16,"cpu":"Intel 80286","primaryPreset":"professional","secondaryPresets":["business"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/PC-9800シリーズ","notes":""},
+    {"id":"nec-043","companyId":1,"manufacturer":"NEC","officialName":"PC-98XL","displayName":"PC-98XL","series":"PC-98XA/XL","releaseYear":1986,"releaseMonth":null,"bits":16,"cpu":"Intel 80286","primaryPreset":"professional","secondaryPresets":["business"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/PC-9800シリーズ","notes":""},
+    {"id":"nec-044","companyId":1,"manufacturer":"NEC","officialName":"PC-9801N","displayName":"PC-9801N","series":"98NOTE","releaseYear":1989,"releaseMonth":null,"bits":16,"cpu":"NEC V30","primaryPreset":"business","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/PC-98#Models","notes":""},
+    {"id":"nec-045","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Ae","displayName":"PC-9821Ae","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":1,"bits":32,"cpu":"Intel i486SX","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-046","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Ap","displayName":"PC-9821Ap","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":1,"bits":32,"cpu":"Intel i486DX2","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-047","companyId":1,"manufacturer":"NEC","officialName":"PC-9821As","displayName":"PC-9821As","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":1,"bits":32,"cpu":"Intel i486DX","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-048","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Af","displayName":"PC-9821Af","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":7,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-049","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Ap2","displayName":"PC-9821Ap2","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":11,"bits":32,"cpu":"Intel i486DX2","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-050","companyId":1,"manufacturer":"NEC","officialName":"PC-9821As2","displayName":"PC-9821As2","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":11,"bits":32,"cpu":"Intel i486SX","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-051","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Be","displayName":"PC-9821Be","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":11,"bits":32,"cpu":"Intel i486SX","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-052","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Bf","displayName":"PC-9821Bf","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":1,"bits":32,"cpu":"Intel i486SX","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-053","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Bp","displayName":"PC-9821Bp","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":11,"bits":32,"cpu":"Intel i486DX2","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-054","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Bs","displayName":"PC-9821Bs","series":"PC-9821 / 98MATE","releaseYear":1993,"releaseMonth":11,"bits":32,"cpu":"Intel i486SX","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-055","companyId":1,"manufacturer":"NEC","officialName":"PC-9821An","displayName":"PC-9821An","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":5,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-056","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xa","displayName":"PC-9821Xa","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":7,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-057","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xe","displayName":"PC-9821Xe","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":7,"bits":32,"cpu":"Intel i486SX","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-058","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xn","displayName":"PC-9821Xn","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":7,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-059","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xp","displayName":"PC-9821Xp","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":7,"bits":32,"cpu":"Intel DX4","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-060","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xs","displayName":"PC-9821Xs","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":7,"bits":32,"cpu":"Intel i486DX2","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-061","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xt","displayName":"PC-9821Xt","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":7,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-062","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Ap3","displayName":"PC-9821Ap3","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel DX4","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-063","companyId":1,"manufacturer":"NEC","officialName":"PC-9821As3","displayName":"PC-9821As3","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel i486DX2","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-064","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xf","displayName":"PC-9821Xf","series":"PC-9821 / 98MATE","releaseYear":1994,"releaseMonth":12,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-065","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xa7","displayName":"PC-9821Xa7","series":"PC-9821 / 98MATE","releaseYear":1995,"releaseMonth":5,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-066","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xa9","displayName":"PC-9821Xa9","series":"PC-9821 / 98MATE","releaseYear":1995,"releaseMonth":5,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-067","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xa10","displayName":"PC-9821Xa10","series":"PC-9821 / 98MATE","releaseYear":1995,"releaseMonth":5,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-068","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xe10","displayName":"PC-9821Xe10","series":"PC-9821 / 98MATE","releaseYear":1995,"releaseMonth":6,"bits":32,"cpu":"Intel DX4","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-069","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Xa7e","displayName":"PC-9821Xa7e","series":"PC-9821 / 98MATE","releaseYear":1995,"releaseMonth":8,"bits":32,"cpu":"Intel Pentium","primaryPreset":"business","secondaryPresets":["balanced","professional"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-070","companyId":1,"manufacturer":"NEC","officialName":"PC-9821","displayName":"PC-9821","series":"98MULTi / CanBe","releaseYear":1992,"releaseMonth":11,"bits":32,"cpu":"Intel i386SX","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-071","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Ce","displayName":"PC-9821Ce","series":"98MULTi / CanBe","releaseYear":1993,"releaseMonth":5,"bits":32,"cpu":"Intel i486SX","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-072","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Ce2","displayName":"PC-9821Ce2","series":"98MULTi / CanBe","releaseYear":1994,"releaseMonth":1,"bits":32,"cpu":"Intel i486SX","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-073","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cs2","displayName":"PC-9821Cs2","series":"98MULTi / CanBe","releaseYear":1994,"releaseMonth":2,"bits":32,"cpu":"Intel i486SX","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-074","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cb","displayName":"PC-9821Cb","series":"98MULTi / CanBe","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel i486SX","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-075","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cf","displayName":"PC-9821Cf","series":"98MULTi / CanBe","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel Pentium","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-076","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cx","displayName":"PC-9821Cx","series":"98MULTi / CanBe","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel Pentium","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-077","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cb2","displayName":"PC-9821Cb2","series":"98MULTi / CanBe","releaseYear":1995,"releaseMonth":6,"bits":32,"cpu":"Intel i486DX2","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-078","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cx2","displayName":"PC-9821Cx2","series":"98MULTi / CanBe","releaseYear":1995,"releaseMonth":6,"bits":32,"cpu":"Intel Pentium","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-079","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cb3","displayName":"PC-9821Cb3","series":"98MULTi / CanBe","releaseYear":1995,"releaseMonth":11,"bits":32,"cpu":"Intel Pentium","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-080","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cx3","displayName":"PC-9821Cx3","series":"98MULTi / CanBe","releaseYear":1995,"releaseMonth":11,"bits":32,"cpu":"Intel Pentium","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-081","companyId":1,"manufacturer":"NEC","officialName":"PC-9821Cx13","displayName":"PC-9821Cx13","series":"98MULTi / CanBe","releaseYear":1995,"releaseMonth":11,"bits":32,"cpu":"Intel Pentium","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":"386SXは内部命令幅で32ビット"},
+    {"id":"nec-082","companyId":1,"manufacturer":"NEC","officialName":"PC-9821V7","displayName":"PC-9821V7","series":"VALUESTAR","releaseYear":1995,"releaseMonth":11,"bits":32,"cpu":"Intel Pentium","primaryPreset":"home","secondaryPresets":["balanced"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-083","companyId":1,"manufacturer":"NEC","officialName":"PC-9821St15","displayName":"PC-9821St15","series":"98Pro","releaseYear":1995,"releaseMonth":11,"bits":32,"cpu":"Intel Pentium Pro","primaryPreset":"professional","secondaryPresets":["business"],"aliases":[],"sourceUrl":"https://openmedia.jp/blogpic2/b/103/PC98.pdf","notes":""},
+    {"id":"nec-084","companyId":1,"manufacturer":"NEC","officialName":"PC-LL750LG","displayName":"PC-LL750LG","series":"LaVie","releaseYear":2008,"releaseMonth":1,"bits":64,"cpu":"Intel Core 2 Duo T7250","primaryPreset":"home","secondaryPresets":["balanced","business"],"aliases":["LaVie LL750/LG"],"sourceUrl":"https://support.nec-lavie.jp/navigate/support/productsearch/old_number/PCLL750LG/spec.html","notes":"CPUのIntel 64対応で分類。公式発表月"},
+    {"id":"nec-085","companyId":1,"manufacturer":"NEC","officialName":"PC-LL750MG","displayName":"PC-LL750MG","series":"LaVie","releaseYear":2008,"releaseMonth":4,"bits":64,"cpu":"Intel Core 2 Duo T8100","primaryPreset":"home","secondaryPresets":["balanced","business"],"aliases":["LaVie LL750/MG"],"sourceUrl":"https://support.nec-lavie.jp/navigate/support/productsearch/old_number/PCLL750MG/spec.html","notes":"CPUのIntel 64対応で分類。公式発表月"},
+    {"id":"nec-086","companyId":1,"manufacturer":"NEC","officialName":"PC-LL750SG","displayName":"PC-LL750SG","series":"LaVie","releaseYear":2008,"releaseMonth":12,"bits":64,"cpu":"Intel Core 2 Duo P8600","primaryPreset":"home","secondaryPresets":["balanced","business"],"aliases":["LaVie LL750/SG"],"sourceUrl":"https://support.nec-lavie.jp/navigate/support/productsearch/old_number/PCLL750SG/spec.html","notes":"CPUのIntel 64対応で分類。公式発表月"},
+    {"id":"sharp-001","companyId":2,"manufacturer":"SHARP","officialName":"MZ-80K","displayName":"MZ-80K","series":"MZ-80","releaseYear":1978,"releaseMonth":null,"bits":8,"cpu":"Sharp LH0080 (Z80)","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-002","companyId":2,"manufacturer":"SHARP","officialName":"MZ-80C","displayName":"MZ-80C","series":"MZ-80","releaseYear":1979,"releaseMonth":null,"bits":8,"cpu":"Sharp LH0080 (Z80)","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-003","companyId":2,"manufacturer":"SHARP","officialName":"MZ-80K2","displayName":"MZ-80K2","series":"MZ-80","releaseYear":1980,"releaseMonth":null,"bits":8,"cpu":"Sharp LH0080 (Z80)","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-004","companyId":2,"manufacturer":"SHARP","officialName":"MZ-80K2E","displayName":"MZ-80K2E","series":"MZ-80","releaseYear":1981,"releaseMonth":null,"bits":8,"cpu":"Sharp LH0080 (Z80)","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-005","companyId":2,"manufacturer":"SHARP","officialName":"MZ-80B","displayName":"MZ-80B","series":"MZ-80","releaseYear":1981,"releaseMonth":null,"bits":8,"cpu":"Z80A","primaryPreset":"business","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-006","companyId":2,"manufacturer":"SHARP","officialName":"MZ-80B2","displayName":"MZ-80B2","series":"MZ-80","releaseYear":1982,"releaseMonth":null,"bits":8,"cpu":"Z80A","primaryPreset":"business","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-007","companyId":2,"manufacturer":"SHARP","officialName":"MZ-1200","displayName":"MZ-1200","series":"MZ-1200/700/1500","releaseYear":1982,"releaseMonth":7,"bits":8,"cpu":"Z80A","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-008","companyId":2,"manufacturer":"SHARP","officialName":"MZ-700","displayName":"MZ-700","series":"MZ-1200/700/1500","releaseYear":1982,"releaseMonth":11,"bits":8,"cpu":"Z80A","primaryPreset":"home","secondaryPresets":["game"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-009","companyId":2,"manufacturer":"SHARP","officialName":"MZ-1500","displayName":"MZ-1500","series":"MZ-1200/700/1500","releaseYear":1984,"releaseMonth":5,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":[],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-010","companyId":2,"manufacturer":"SHARP","officialName":"MZ-2000","displayName":"MZ-2000","series":"MZ-2000/2500","releaseYear":1982,"releaseMonth":7,"bits":8,"cpu":"Z80A","primaryPreset":"balanced","secondaryPresets":["game","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-011","companyId":2,"manufacturer":"SHARP","officialName":"MZ-2200","displayName":"MZ-2200","series":"MZ-2000/2500","releaseYear":1983,"releaseMonth":7,"bits":8,"cpu":"Z80A","primaryPreset":"balanced","secondaryPresets":["game","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-012","companyId":2,"manufacturer":"SHARP","officialName":"MZ-2500","displayName":"MZ-2500","series":"MZ-2000/2500","releaseYear":1985,"releaseMonth":null,"bits":8,"cpu":"Z80B","primaryPreset":"balanced","secondaryPresets":["game","professional"],"aliases":["SuperMZ"],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-013","companyId":2,"manufacturer":"SHARP","officialName":"MZ-3500","displayName":"MZ-3500","series":"MZ-3500","releaseYear":1982,"releaseMonth":null,"bits":8,"cpu":"Z80A ×2","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-014","companyId":2,"manufacturer":"SHARP","officialName":"MZ-5500","displayName":"MZ-5500","series":"MZ-5500/6500","releaseYear":1983,"releaseMonth":null,"bits":16,"cpu":"Intel 8086","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-015","companyId":2,"manufacturer":"SHARP","officialName":"MZ-6500","displayName":"MZ-6500","series":"MZ-5500/6500","releaseYear":1984,"releaseMonth":null,"bits":16,"cpu":"Intel 8086","primaryPreset":"professional","secondaryPresets":[],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-016","companyId":2,"manufacturer":"SHARP","officialName":"MZ-6500A","displayName":"MZ-6500A","series":"MZ-5500/6500","releaseYear":1984,"releaseMonth":null,"bits":16,"cpu":"Intel 8086","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-017","companyId":2,"manufacturer":"SHARP","officialName":"MZ-6500C","displayName":"MZ-6500C","series":"MZ-5500/6500","releaseYear":1985,"releaseMonth":null,"bits":16,"cpu":"Intel 8086","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-018","companyId":2,"manufacturer":"SHARP","officialName":"MZ-6550","displayName":"MZ-6550","series":"MZ-5500/6500","releaseYear":1988,"releaseMonth":null,"bits":16,"cpu":"Intel 80286","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":""},
+    {"id":"sharp-019","companyId":2,"manufacturer":"SHARP","officialName":"MZ-2861","displayName":"MZ-2861","series":"MZ書院","releaseYear":1987,"releaseMonth":null,"bits":16,"cpu":"Intel 80286 / Z80","primaryPreset":"business","secondaryPresets":["balanced"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/MZ_(コンピュータ)","notes":"Z80互換モード併載。80286側で分類"},
+    {"id":"sharp-020","companyId":2,"manufacturer":"SHARP","officialName":"X1","displayName":"X1","series":"X1","releaseYear":1982,"releaseMonth":11,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-800C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-021","companyId":2,"manufacturer":"SHARP","officialName":"X1C","displayName":"X1C","series":"X1","releaseYear":1983,"releaseMonth":10,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-801C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-022","companyId":2,"manufacturer":"SHARP","officialName":"X1D","displayName":"X1D","series":"X1","releaseYear":1983,"releaseMonth":10,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-802C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-023","companyId":2,"manufacturer":"SHARP","officialName":"X1Cs","displayName":"X1Cs","series":"X1","releaseYear":1984,"releaseMonth":7,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-803C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-024","companyId":2,"manufacturer":"SHARP","officialName":"X1DX","displayName":"X1DX","series":"X1","releaseYear":1985,"releaseMonth":12,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-025","companyId":2,"manufacturer":"SHARP","officialName":"X1DII","displayName":"X1DII","series":"X1","releaseYear":1986,"releaseMonth":4,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-026","companyId":2,"manufacturer":"SHARP","officialName":"X1turbo model20","displayName":"X1turbo model20","series":"X1turbo","releaseYear":1984,"releaseMonth":10,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-851C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-027","companyId":2,"manufacturer":"SHARP","officialName":"X1turbo model30","displayName":"X1turbo model30","series":"X1turbo","releaseYear":1984,"releaseMonth":10,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-852C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-028","companyId":2,"manufacturer":"SHARP","officialName":"X1turbo model40","displayName":"X1turbo model40","series":"X1turbo","releaseYear":1985,"releaseMonth":9,"bits":8,"cpu":"Z80A","primaryPreset":"business","secondaryPresets":["home","balanced"],"aliases":["CZ-862C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-029","companyId":2,"manufacturer":"SHARP","officialName":"X1turbo II","displayName":"X1turbo II","series":"X1turbo","releaseYear":1985,"releaseMonth":11,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-856C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-030","companyId":2,"manufacturer":"SHARP","officialName":"X1turbo III","displayName":"X1turbo III","series":"X1turbo","releaseYear":1986,"releaseMonth":11,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-870C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-031","companyId":2,"manufacturer":"SHARP","officialName":"X1turboZ","displayName":"X1turboZ","series":"X1turbo","releaseYear":1986,"releaseMonth":12,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-880C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-032","companyId":2,"manufacturer":"SHARP","officialName":"X1turboZ II","displayName":"X1turboZ II","series":"X1turbo","releaseYear":1987,"releaseMonth":12,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-881C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-033","companyId":2,"manufacturer":"SHARP","officialName":"X1turboZ III","displayName":"X1turboZ III","series":"X1turbo","releaseYear":1988,"releaseMonth":12,"bits":8,"cpu":"Z80A","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["CZ-888C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X1_(コンピュータ)","notes":""},
+    {"id":"sharp-034","companyId":2,"manufacturer":"SHARP","officialName":"X68000","displayName":"X68000","series":"X68000","releaseYear":1987,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["X68k"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット。初代の通称のみ併記"},
+    {"id":"sharp-035","companyId":2,"manufacturer":"SHARP","officialName":"X68000 ACE","displayName":"X68000 ACE","series":"X68000","releaseYear":1988,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-601C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-036","companyId":2,"manufacturer":"SHARP","officialName":"X68000 ACE-HD","displayName":"X68000 ACE-HD","series":"X68000","releaseYear":1988,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-611C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-037","companyId":2,"manufacturer":"SHARP","officialName":"X68000 EXPERT","displayName":"X68000 EXPERT","series":"X68000","releaseYear":1989,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-602C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-038","companyId":2,"manufacturer":"SHARP","officialName":"X68000 EXPERT-HD","displayName":"X68000 EXP-HD","series":"X68000","releaseYear":1989,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-612C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-039","companyId":2,"manufacturer":"SHARP","officialName":"X68000 PRO","displayName":"X68000 PRO","series":"X68000","releaseYear":1989,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"professional","secondaryPresets":["balanced"],"aliases":["CZ-652C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-040","companyId":2,"manufacturer":"SHARP","officialName":"X68000 PRO-HD","displayName":"X68000 PRO-HD","series":"X68000","releaseYear":1989,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"professional","secondaryPresets":["balanced"],"aliases":["CZ-662C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-041","companyId":2,"manufacturer":"SHARP","officialName":"X68000 EXPERT II","displayName":"X68000 EXP II","series":"X68000","releaseYear":1990,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-603C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-042","companyId":2,"manufacturer":"SHARP","officialName":"X68000 EXPERT II-HD","displayName":"X68 EXP II-HD","series":"X68000","releaseYear":1990,"releaseMonth":3,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-613C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-043","companyId":2,"manufacturer":"SHARP","officialName":"X68000 PRO II","displayName":"X68000 PRO II","series":"X68000","releaseYear":1990,"releaseMonth":4,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"professional","secondaryPresets":["balanced"],"aliases":["CZ-653C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-044","companyId":2,"manufacturer":"SHARP","officialName":"X68000 PRO II-HD","displayName":"X68 PRO II-HD","series":"X68000","releaseYear":1990,"releaseMonth":4,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"professional","secondaryPresets":["balanced"],"aliases":["CZ-663C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-045","companyId":2,"manufacturer":"SHARP","officialName":"X68000 SUPER-HD","displayName":"X68000 SUPER-HD","series":"X68000","releaseYear":1990,"releaseMonth":6,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-623C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-046","companyId":2,"manufacturer":"SHARP","officialName":"X68000 SUPER","displayName":"X68000 SUPER","series":"X68000","releaseYear":1991,"releaseMonth":1,"bits":16,"cpu":"Hitachi HD68HC000","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-604C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-047","companyId":2,"manufacturer":"SHARP","officialName":"X68000 XVI","displayName":"X68000 XVI","series":"X68000 XVI","releaseYear":1991,"releaseMonth":5,"bits":16,"cpu":"MC68000系","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-634C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-048","companyId":2,"manufacturer":"SHARP","officialName":"X68000 XVI-HD","displayName":"X68000 XVI-HD","series":"X68000 XVI","releaseYear":1991,"releaseMonth":5,"bits":16,"cpu":"MC68000系","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-644C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-049","companyId":2,"manufacturer":"SHARP","officialName":"X68000 Compact","displayName":"X68000 Compact","series":"X68000 XVI","releaseYear":1992,"releaseMonth":2,"bits":16,"cpu":"MC68000系","primaryPreset":"game","secondaryPresets":["professional","balanced"],"aliases":["CZ-674C","X68000 Compact XVI","Compact XVI"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"68000系は外部データバスと当時の分類に従い16ビット"},
+    {"id":"sharp-050","companyId":2,"manufacturer":"SHARP","officialName":"X68030","displayName":"X68030","series":"X68030","releaseYear":1993,"releaseMonth":3,"bits":32,"cpu":"Motorola MC68EC030","primaryPreset":"professional","secondaryPresets":["game","balanced"],"aliases":["CZ-500C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"MC68EC030で32ビット"},
+    {"id":"sharp-051","companyId":2,"manufacturer":"SHARP","officialName":"X68030 Compact","displayName":"X68030 Compact","series":"X68030","releaseYear":1993,"releaseMonth":5,"bits":32,"cpu":"Motorola MC68EC030","primaryPreset":"professional","secondaryPresets":["game","balanced"],"aliases":["CZ-300C"],"sourceUrl":"https://ja.wikipedia.org/wiki/X68000","notes":"MC68EC030で32ビット"},
+    {"id":"sharp-052","companyId":2,"manufacturer":"SHARP","officialName":"PC-NJ70A","displayName":"PC-NJ70A","series":"Mebius","releaseYear":2009,"releaseMonth":5,"bits":32,"cpu":"Intel Atom N270","primaryPreset":"home","secondaryPresets":["balanced"],"aliases":["Mebius PC-NJ70A"],"sourceUrl":"https://corporate.jp.sharp/news/090421-a-2.html","notes":"Atom N270は32ビット"},
+    {"id":"sharp-053","companyId":2,"manufacturer":"SHARP","officialName":"PC-WT70W","displayName":"PC-WT70W","series":"Mebius","releaseYear":2008,"releaseMonth":1,"bits":64,"cpu":"AMD Turion 64 X2 TL-52","primaryPreset":"home","secondaryPresets":["balanced"],"aliases":["Mebius PC-WT70W"],"sourceUrl":"https://jp.sharp/support/mebius/spec/pc_wt70w.html","notes":"CPUのAMD64対応で分類"},
+    {"id":"fujitsu-001","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-8","displayName":"FM-8","series":"FM-8/7","releaseYear":1981,"releaseMonth":null,"bits":8,"cpu":"MBL68B09","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://247ps-i.isnet.jp.fujitsu.com/platform/pc/content/concept/history/","notes":""},
+    {"id":"fujitsu-002","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-7","displayName":"FM-7","series":"FM-8/7","releaseYear":1982,"releaseMonth":11,"bits":8,"cpu":"MBL68B09","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-003","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-NEW7","displayName":"FM-NEW7","series":"FM-8/7","releaseYear":1984,"releaseMonth":5,"bits":8,"cpu":"MBL68B09","primaryPreset":"home","secondaryPresets":["game","balanced"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-004","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-11 ST","displayName":"FM-11 ST","series":"FM-11","releaseYear":1982,"releaseMonth":null,"bits":8,"cpu":"MBL68B09","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/FM-11#Models","notes":"6809搭載モデルを個別に分類"},
+    {"id":"fujitsu-005","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-11 AD","displayName":"FM-11 AD","series":"FM-11","releaseYear":1982,"releaseMonth":null,"bits":8,"cpu":"MBL68B09","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/FM-11#Models","notes":"6809搭載モデルを個別に分類"},
+    {"id":"fujitsu-006","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-11 AD2","displayName":"FM-11 AD2","series":"FM-11","releaseYear":1984,"releaseMonth":null,"bits":8,"cpu":"MBL68B09","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/FM-11#Models","notes":"6809搭載モデルを個別に分類"},
+    {"id":"fujitsu-007","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-11 AD2+","displayName":"FM-11 AD2+","series":"FM-11","releaseYear":1985,"releaseMonth":null,"bits":8,"cpu":"MBL68B09","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/FM-11#Models","notes":"6809搭載モデルを個別に分類"},
+    {"id":"fujitsu-008","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-11 EX","displayName":"FM-11 EX","series":"FM-11","releaseYear":1982,"releaseMonth":null,"bits":16,"cpu":"Intel 8088 / MBL68B09","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/FM-11#Models","notes":"外部8ビットバスの8088は16ビット命令系で分類"},
+    {"id":"fujitsu-009","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-11 BS","displayName":"FM-11 BS","series":"FM-11","releaseYear":1984,"releaseMonth":null,"bits":16,"cpu":"Intel 8088","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://en.wikipedia.org/wiki/FM-11#Models","notes":"外部8ビットバスの8088は16ビット命令系で分類"},
+    {"id":"fujitsu-010","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-77D1","displayName":"FM-77D1","series":"FM-77","releaseYear":1984,"releaseMonth":5,"bits":8,"cpu":"MC6809","primaryPreset":"balanced","secondaryPresets":["home","business"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-011","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-77D2","displayName":"FM-77D2","series":"FM-77","releaseYear":1984,"releaseMonth":5,"bits":8,"cpu":"MC6809","primaryPreset":"balanced","secondaryPresets":["home","business"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-012","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-77L4","displayName":"FM-77L4","series":"FM-77","releaseYear":1985,"releaseMonth":2,"bits":8,"cpu":"MC6809","primaryPreset":"balanced","secondaryPresets":["home","business"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-013","companyId":3,"manufacturer":"FUJITSU","officialName":"FM-77L2","displayName":"FM-77L2","series":"FM-77","releaseYear":1985,"releaseMonth":5,"bits":8,"cpu":"MC6809","primaryPreset":"balanced","secondaryPresets":["home","business"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-014","companyId":3,"manufacturer":"FUJITSU","officialName":"FM77AV","displayName":"FM77AV","series":"FM77AV","releaseYear":1985,"releaseMonth":10,"bits":8,"cpu":"MC68B09E","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FM-77AV"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-015","companyId":3,"manufacturer":"FUJITSU","officialName":"FM77AV20","displayName":"FM77AV20","series":"FM77AV","releaseYear":1986,"releaseMonth":null,"bits":8,"cpu":"MC68B09E","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FM-77AV20"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-016","companyId":3,"manufacturer":"FUJITSU","officialName":"FM77AV40","displayName":"FM77AV40","series":"FM77AV","releaseYear":1986,"releaseMonth":null,"bits":8,"cpu":"MC68B09E","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FM-77AV40"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-017","companyId":3,"manufacturer":"FUJITSU","officialName":"FM77AV20EX","displayName":"FM77AV20EX","series":"FM77AV","releaseYear":1987,"releaseMonth":null,"bits":8,"cpu":"MC68B09E","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FM-77AV20EX"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-018","companyId":3,"manufacturer":"FUJITSU","officialName":"FM77AV40EX","displayName":"FM77AV40EX","series":"FM77AV","releaseYear":1987,"releaseMonth":null,"bits":8,"cpu":"MC68B09E","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FM-77AV40EX"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-019","companyId":3,"manufacturer":"FUJITSU","officialName":"FM77AV40SX","displayName":"FM77AV40SX","series":"FM77AV","releaseYear":1988,"releaseMonth":11,"bits":8,"cpu":"MC68B09E","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FM-77AV40SX"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM-7","notes":""},
+    {"id":"fujitsu-020","companyId":3,"manufacturer":"FUJITSU","officialName":"FM16β","displayName":"FM16β","series":"FM16β","releaseYear":1984,"releaseMonth":12,"bits":16,"cpu":"Intel 80186","primaryPreset":"business","secondaryPresets":["professional"],"aliases":["FM-16β"],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0014.html","notes":""},
+    {"id":"sharp-054","companyId":2,"manufacturer":"SHARP","officialName":"PC-MJ120M","displayName":"PC-MJ120M","series":"Mebius","releaseYear":2000,"releaseMonth":2,"bits":32,"cpu":"Mobile Pentium III 450MHz","primaryPreset":"home","secondaryPresets":["business"],"aliases":["Mebius PC-MJ120M"],"sourceUrl":"https://jp.sharp/support/mebius/spec/pc_mj120m.html","notes":""},
+    {"id":"fujitsu-021","companyId":3,"manufacturer":"FUJITSU","officialName":"FM16β FDII","displayName":"FM16β FDII","series":"FM16β","releaseYear":1986,"releaseMonth":2,"bits":16,"cpu":"Intel 80286","primaryPreset":"business","secondaryPresets":["professional"],"aliases":["FM16βFDII"],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0014.html","notes":""},
+    {"id":"fujitsu-022","companyId":3,"manufacturer":"FUJITSU","officialName":"FM16β HDII","displayName":"FM16β HDII","series":"FM16β","releaseYear":1986,"releaseMonth":2,"bits":16,"cpu":"Intel 80286","primaryPreset":"business","secondaryPresets":["professional"],"aliases":["FM16βHDII"],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0014.html","notes":""},
+    {"id":"fujitsu-023","companyId":3,"manufacturer":"FUJITSU","officialName":"FM16π","displayName":"FM16π","series":"FM16π","releaseYear":1985,"releaseMonth":null,"bits":16,"cpu":"Intel 8086","primaryPreset":"business","secondaryPresets":["balanced"],"aliases":["FM-16π"],"sourceUrl":"https://sts.kahaku.go.jp/hitnet/result.php?m=&mode=&p=316&pp=50&word=%E4%BE%8B%EF%BC%9A%E2%80%9C%E9%9B%BB%E6%B0%97+%E9%9B%BB%E5%8A%9B%E3%81%A8%E3%81%84%E3%81%86%E6%84%8F%E5%91%B3%E3%81%A7","notes":""},
+    {"id":"fujitsu-024","companyId":3,"manufacturer":"FUJITSU","officialName":"FMR-50","displayName":"FMR-50","series":"FMR","releaseYear":1987,"releaseMonth":null,"bits":16,"cpu":"Intel 80286","primaryPreset":"business","secondaryPresets":["professional"],"aliases":[],"sourceUrl":"https://www2.kek.jp/imss/pf/science/publ/acr/archive/PF_Act_Rep_1987_5RA.pdf#page=55","notes":""},
+    {"id":"fujitsu-025","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 1","displayName":"FM TOWNS 1","series":"FM TOWNS","releaseYear":1989,"releaseMonth":2,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-026","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 2","displayName":"FM TOWNS 2","series":"FM TOWNS","releaseYear":1989,"releaseMonth":2,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-027","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 1S","displayName":"FM TOWNS 1S","series":"FM TOWNS","releaseYear":1989,"releaseMonth":2,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-028","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 2S","displayName":"FM TOWNS 2S","series":"FM TOWNS","releaseYear":1989,"releaseMonth":2,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-029","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 1F","displayName":"FM TOWNS 1F","series":"FM TOWNS","releaseYear":1989,"releaseMonth":11,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-030","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 2F","displayName":"FM TOWNS 2F","series":"FM TOWNS","releaseYear":1989,"releaseMonth":11,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-031","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 1H","displayName":"FM TOWNS 1H","series":"FM TOWNS","releaseYear":1989,"releaseMonth":11,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-032","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 2H","displayName":"FM TOWNS 2H","series":"FM TOWNS","releaseYear":1989,"releaseMonth":11,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-033","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 10F","displayName":"FM TOWNS 10F","series":"FM TOWNS","releaseYear":1990,"releaseMonth":10,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-034","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 20F","displayName":"FM TOWNS 20F","series":"FM TOWNS","releaseYear":1990,"releaseMonth":10,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-035","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 40H","displayName":"FM TOWNS 40H","series":"FM TOWNS","releaseYear":1990,"releaseMonth":10,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-036","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS 80H","displayName":"FM TOWNS 80H","series":"FM TOWNS","releaseYear":1990,"releaseMonth":10,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":[],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":""},
+    {"id":"fujitsu-037","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II CX","displayName":"FM TOWNS II CX","series":"FM TOWNS II","releaseYear":1991,"releaseMonth":11,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII CX"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-038","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II UX","displayName":"FM TOWNS II UX","series":"FM TOWNS II","releaseYear":1991,"releaseMonth":11,"bits":32,"cpu":"Intel 80386SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII UX"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-039","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II UX40","displayName":"TOWNS II UX40","series":"FM TOWNS II","releaseYear":1992,"releaseMonth":2,"bits":32,"cpu":"Intel 80386SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII UX40"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-040","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II HR","displayName":"FM TOWNS II HR","series":"FM TOWNS II","releaseYear":1992,"releaseMonth":11,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII HR"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-041","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II HG","displayName":"FM TOWNS II HG","series":"FM TOWNS II","releaseYear":1992,"releaseMonth":11,"bits":32,"cpu":"Intel 80386DX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII HG"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-042","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II UG","displayName":"FM TOWNS II UG","series":"FM TOWNS II","releaseYear":1992,"releaseMonth":11,"bits":32,"cpu":"Intel 80386SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII UG"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-043","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II UR","displayName":"FM TOWNS II UR","series":"FM TOWNS II","releaseYear":1993,"releaseMonth":2,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII UR"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-044","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II MX","displayName":"FM TOWNS II MX","series":"FM TOWNS II","releaseYear":1993,"releaseMonth":11,"bits":32,"cpu":"Intel 80486DX2","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII MX"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-045","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II MA","displayName":"FM TOWNS II MA","series":"FM TOWNS II","releaseYear":1993,"releaseMonth":11,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII MA"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-046","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II ME","displayName":"FM TOWNS II ME","series":"FM TOWNS II","releaseYear":1993,"releaseMonth":11,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII ME"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-047","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II MF","displayName":"FM TOWNS II MF","series":"FM TOWNS II","releaseYear":1994,"releaseMonth":2,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII MF"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-048","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II Fresh","displayName":"TOWNS II Fresh","series":"FM TOWNS II","releaseYear":1994,"releaseMonth":2,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII Fresh"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-049","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II Fresh・TV","displayName":"TOWNS Fresh TV","series":"FM TOWNS II","releaseYear":1994,"releaseMonth":6,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII Fresh・TV"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-050","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II EA","displayName":"FM TOWNS II EA","series":"FM TOWNS II","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII EA"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-051","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II Fresh・E","displayName":"TOWNS Fresh E","series":"FM TOWNS II","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel 80486DX2","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII Fresh・E"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-052","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II Fresh・T","displayName":"TOWNS Fresh T","series":"FM TOWNS II","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII Fresh・T"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-053","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II HA","displayName":"FM TOWNS II HA","series":"FM TOWNS II","releaseYear":1994,"releaseMonth":12,"bits":32,"cpu":"Intel 80486DX2","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII HA"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-054","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II HB","displayName":"FM TOWNS II HB","series":"FM TOWNS II","releaseYear":1994,"releaseMonth":12,"bits":32,"cpu":"Intel Pentium 60","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII HB"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-055","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II HC","displayName":"FM TOWNS II HC","series":"FM TOWNS II","releaseYear":1995,"releaseMonth":2,"bits":32,"cpu":"Intel Pentium 90","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII HC"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-056","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II SN","displayName":"FM TOWNS II SN","series":"FM TOWNS II","releaseYear":1995,"releaseMonth":2,"bits":32,"cpu":"Intel 80486DX2","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII SN"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-057","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II Fresh・ES","displayName":"TOWNS Fresh ES","series":"FM TOWNS II","releaseYear":1995,"releaseMonth":2,"bits":32,"cpu":"Intel 80486DX2","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII Fresh・ES"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-058","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II Fresh・ET","displayName":"TOWNS Fresh ET","series":"FM TOWNS II","releaseYear":1995,"releaseMonth":2,"bits":32,"cpu":"Intel 80486DX2","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII Fresh・ET"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-059","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II Fresh・FS","displayName":"TOWNS Fresh FS","series":"FM TOWNS II","releaseYear":1995,"releaseMonth":null,"bits":32,"cpu":"AMD Am486DX4","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII Fresh・FS"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-060","companyId":3,"manufacturer":"FUJITSU","officialName":"FM TOWNS II Fresh・FT","displayName":"TOWNS Fresh FT","series":"FM TOWNS II","releaseYear":1995,"releaseMonth":null,"bits":32,"cpu":"AMD Am486DX4","primaryPreset":"game","secondaryPresets":["home","professional"],"aliases":["FM TOWNSII Fresh・FT"],"sourceUrl":"https://ja.wikipedia.org/wiki/FM_TOWNS","notes":"386SXは外部16ビットバスだが32ビット命令系で分類"},
+    {"id":"fujitsu-061","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-TOWNS H","displayName":"FMV-TOWNS H","series":"FMV-TOWNS","releaseYear":1995,"releaseMonth":null,"bits":32,"cpu":"Intel Pentium 120","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FMV-TOWNS モデルH"],"sourceUrl":"https://en.wikipedia.org/wiki/FM_Towns#Models","notes":""},
+    {"id":"fujitsu-062","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-TOWNS Fresh・GS","displayName":"FMV-TOWNS GS","series":"FMV-TOWNS","releaseYear":1995,"releaseMonth":null,"bits":32,"cpu":"Intel Pentium 90","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FMV-TOWNS Fresh GS"],"sourceUrl":"https://en.wikipedia.org/wiki/FM_Towns#Models","notes":""},
+    {"id":"fujitsu-063","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-TOWNS Fresh・GT","displayName":"FMV-TOWNS GT","series":"FMV-TOWNS","releaseYear":1995,"releaseMonth":null,"bits":32,"cpu":"Intel Pentium 90","primaryPreset":"game","secondaryPresets":["home","balanced"],"aliases":["FMV-TOWNS Fresh GT"],"sourceUrl":"https://en.wikipedia.org/wiki/FM_Towns#Models","notes":""},
+    {"id":"fujitsu-064","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-425D","displayName":"FMV-425D","series":"FMV","releaseYear":1993,"releaseMonth":10,"bits":32,"cpu":"Intel 80486SX","primaryPreset":"business","secondaryPresets":["balanced"],"aliases":[],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0055.html","notes":""},
+    {"id":"fujitsu-065","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-433D","displayName":"FMV-433D","series":"FMV","releaseYear":1993,"releaseMonth":10,"bits":32,"cpu":"Intel 80486DX","primaryPreset":"business","secondaryPresets":["balanced"],"aliases":[],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0055.html","notes":""},
+    {"id":"fujitsu-066","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-466D","displayName":"FMV-466D","series":"FMV","releaseYear":1993,"releaseMonth":10,"bits":32,"cpu":"Intel 80486DX2","primaryPreset":"business","secondaryPresets":["balanced"],"aliases":["FMV 466D"],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0055.html","notes":""},
+    {"id":"fujitsu-067","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-DESKPOWER（FMV-450sD2 モデル20S）","displayName":"FMV-450sD2 20S","series":"FMV-DESKPOWER","releaseYear":1994,"releaseMonth":10,"bits":32,"cpu":"Intel 80486SX2","primaryPreset":"home","secondaryPresets":["balanced"],"aliases":["FMV-450sD2 モデル20S"],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0057.html","notes":""},
+    {"id":"fujitsu-068","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-BIBLO LOOX T5/53W","displayName":"LOOX T5/53W","series":"FMV-BIBLO LOOX","releaseYear":2000,"releaseMonth":null,"bits":32,"cpu":"Transmeta Crusoe TM5600","primaryPreset":"business","secondaryPresets":["home"],"aliases":[],"sourceUrl":"https://info.archives.global.fujitsu/jp/news/2000/09/25.html","notes":""},
+    {"id":"fujitsu-069","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-BIBLO LOOX S5/53W","displayName":"LOOX S5/53W","series":"FMV-BIBLO LOOX","releaseYear":2000,"releaseMonth":null,"bits":32,"cpu":"Transmeta Crusoe TM5600","primaryPreset":"business","secondaryPresets":["home"],"aliases":[],"sourceUrl":"https://info.archives.global.fujitsu/jp/news/2000/09/25.html","notes":""},
+    {"id":"fujitsu-070","companyId":3,"manufacturer":"FUJITSU","officialName":"FMV-DESKPOWER LX70W/D","displayName":"FMV-DP LX70W/D","series":"FMV-DESKPOWER LX","releaseYear":2007,"releaseMonth":4,"bits":64,"cpu":"Intel Core 2 Duo E4300","primaryPreset":"home","secondaryPresets":["balanced"],"aliases":["FMVLX70WD"],"sourceUrl":"https://www.fmworld.net/product/hard/pcpm0704/deskpower/lx/method/index.html","notes":"Intel 64対応CPUで分類"},
+    {"id":"nec-087","companyId":1,"manufacturer":"NEC","officialName":"VALUESTAR W VW990/HG","displayName":"VW990/HG","series":"VALUESTAR W","releaseYear":2007,"releaseMonth":1,"bits":64,"cpu":"Intel Core 2 Duo E6300","primaryPreset":"home","secondaryPresets":["balanced"],"aliases":["PC-VW990HG"],"sourceUrl":"https://support.nec-lavie.jp/product/pc/0701/valuestar/vsw/spec/index.html","notes":"Intel 64対応CPUで分類"},
+    {"id":"nec-088","companyId":1,"manufacturer":"NEC","officialName":"VALUESTAR W VW790/HG","displayName":"VW790/HG","series":"VALUESTAR W","releaseYear":2007,"releaseMonth":1,"bits":64,"cpu":"Intel Core 2 Duo E6300","primaryPreset":"home","secondaryPresets":["balanced"],"aliases":["PC-VW790HG"],"sourceUrl":"https://support.nec-lavie.jp/product/pc/0701/valuestar/vsw/spec/index.html","notes":"Intel 64対応CPUで分類"},
+    {"id":"nec-089","companyId":1,"manufacturer":"NEC","officialName":"VS20C/S7","displayName":"VS20C/S7","series":"ValueStar NX","releaseYear":1997,"releaseMonth":10,"bits":32,"cpu":"Intel Pentium MMX 200MHz","primaryPreset":"home","secondaryPresets":["balanced"],"aliases":["ValueStar NX VS20C/S7"],"sourceUrl":"https://support.nec-lavie.jp/support/product/data/spec/cpu/97100508-1.html","notes":""},
+    {"id":"fujitsu-071","companyId":3,"manufacturer":"FUJITSU","officialName":"FM R-70","displayName":"FM R-70","series":"FMR","releaseYear":1987,"releaseMonth":9,"bits":32,"cpu":"Intel 80386","primaryPreset":"professional","secondaryPresets":["business"],"aliases":["FMR-70"],"sourceUrl":"https://museum.ipsj.or.jp/computer/personal/0023.html","notes":""}
+  ];
+  const productNameKey = name => typeof name === "string"
+    ? name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase() : "";
+  const realPcNameAliases = new Map();
+  const realPcNamesByCompanyBit = new Map();
+  for (const pc of REAL_PC_NAMES) {
+    const poolKey = `${pc.companyId}:${pc.bits}`;
+    if (!realPcNamesByCompanyBit.has(poolKey)) realPcNamesByCompanyBit.set(poolKey, []);
+    realPcNamesByCompanyBit.get(poolKey).push(pc);
+    const key = productNameKey(pc.displayName);
+    for (const spelling of [pc.officialName, pc.displayName, ...pc.aliases]) {
+      realPcNameAliases.set(productNameKey(spelling), key);
+    }
+  }
+  for (const pool of realPcNamesByCompanyBit.values()) {
+    pool.sort((a, b) => a.releaseYear - b.releaseYear || (a.releaseMonth ?? 13) - (b.releaseMonth ?? 13));
+  }
+  const canonicalProductName = name => {
+    const key = productNameKey(name);
+    return realPcNameAliases.get(key) ?? key;
+  };
+  function restoreUsedProductNames(snapshot) {
+    const names = new Set();
+    function remember(name) {
+      const key = canonicalProductName(name);
+      if (key) names.add(key);
+    }
+    if (Array.isArray(snapshot.usedProductNames)) snapshot.usedProductNames.forEach(remember);
+    for (const products of Object.values(snapshot.products)) {
+      for (const product of products) if (product?.developed) remember(product.name);
+    }
+    for (const source of [snapshot.actionHistory, snapshot.lastReportEvents, snapshot.eventState?.history, snapshot.eventState?.current]) {
+      if (Array.isArray(source)) for (const item of source) remember(item?.productName);
+    }
+    if (Array.isArray(snapshot.lastMarketResult?.ranking))
+      for (const item of snapshot.lastMarketResult.ranking) remember(item?.name);
+    return names;
+  }
+
+  function* proposeProductNames(engine, companyId, year, bits, presetId) {
+    const used = engine.usedProductNames;
+    const pool = realPcNamesByCompanyBit.get(`${companyId}:${bits}`) ?? [];
+    const rank = pc => pc.primaryPreset === presetId ? 0 : pc.secondaryPresets.includes(presetId) ? 1 : 2;
+    for (const pc of [...pool].sort((a, b) => rank(a) - rank(b))) {
+      if (pc.displayName.length <= MAX_PRODUCT_NAME_LENGTH && !used.has(canonicalProductName(pc.displayName)))
+        yield pc.displayName;
+    }
+
+    const defaultPrefix = COMPANY_MAP[companyId]?.modelPrefix || `C${companyId}-`;
+    const configured = engine.cpuThinker.config.productNamePatterns?.[companyId]?.prefix;
+    const prefix = configured && configured.length <= 8 ? configured : defaultPrefix;
+    const yy = String(year % 100).padStart(2, "0");
+    const first = (engine.companyMeta[companyId].modelSeq || 0);
+    for (let offset = 0; offset < 99; offset++) {
+      const name = prefix + yy + String((first + offset) % 99 + 1).padStart(2, "0");
+      if (!used.has(canonicalProductName(name)) && !realPcNameAliases.has(productNameKey(name))) yield name;
+    }
+    // A separate suffix space avoids recycling the old two-digit sequence after exhaustion.
+    for (let suffix = 0; suffix < 36 ** 4; suffix++) {
+      const name = prefix + yy + "-" + suffix.toString(36).toUpperCase().padStart(4, "0");
+      if (!used.has(canonicalProductName(name)) && !realPcNameAliases.has(productNameKey(name))) yield name;
+    }
+  }
+
   const eventProductKey = (p) => JSON.stringify([p.id, p.name, p.developedYear, p.developedMonth]);
   const eventBest = (products, score) => products.reduce((best, p) => !best || score(p) > score(best) ? p : best, null);
   const EVENT_DEFINITIONS = [
@@ -10068,6 +10354,7 @@
       this.PN = Array(MAX_PRODUCT_SLOTS).fill("");
       this.SD = Array.from({ length: MAX_PRODUCT_SLOTS }, () => [0, 0, 0, 0, 0]);
 
+      this.usedProductNames = new Set();
       this.actionHistory = [];
       this.shareHistory = [];
       this.pendingAcquisitions = [];
@@ -10985,8 +11272,8 @@
         if (!preset) {
           return { ok: false, turnConsumed: false, message: "設計プリセットを正しく選択してください。", events };
         }
-        if (name.length === 0 || name.length > 10) {
-          return { ok: false, turnConsumed: false, message: "パソコン名は1〜10文字で入力してください。", events };
+        if (name.length === 0 || name.length > MAX_PRODUCT_NAME_LENGTH) {
+          return { ok: false, turnConsumed: false, message: `パソコン名は1〜${MAX_PRODUCT_NAME_LENGTH}文字で入力してください。`, events };
         }
         if (!Number.isFinite(price) || price < 0) {
           return { ok: false, turnConsumed: false, message: "定価は0以上の数値で入力してください。", events };
@@ -11048,6 +11335,7 @@
           lastPriceChangeTurn: this.turnIndex
         };
         meta.modelSeq = (meta.modelSeq || 0) + 1;
+        this.usedProductNames.add(canonicalProductName(name));
 
         const fitBySegment = evaluateProductFits(
           { specs, price, promotionMultiplier: 1 },
@@ -12528,6 +12816,7 @@
         pendingAcquisitions: JSON.parse(JSON.stringify(this.pendingAcquisitions || [])),
         ST: this.ST.map((r) => (r ? r.slice() : null)),
         products: productsCopy,
+        usedProductNames: [...this.usedProductNames],
         UDByCompany: udCopy,
         companyMeta: metaCopy,
         monthlySalesHistory: salesHistCopy,
@@ -12653,6 +12942,8 @@
           : (Number(this.ST[cid][7]) || 0);
       }
 
+      this.usedProductNames = restoreUsedProductNames(snap);
+
       // ロード時は保存済み履歴からシェア整合のみ行い、市場再計算・再決済は絶対に実行しない
       this._recalculateAllShares();
       this.actionHistory = Array.isArray(snap.actionHistory)
@@ -12704,27 +12995,9 @@
       return { ...base, ...spec };
     }
 
-    // 企業別命名規則による重複しない製品名候補の生成（最大10文字・副作用なし）
-    generateProductName(engine, companyId, year) {
-      const pattern = this.config.productNamePatterns[companyId]
-        || { prefix: (COMPANY_MAP[companyId] && COMPANY_MAP[companyId].modelPrefix) || `C${companyId}-` };
-      const yy = String(year % 100).padStart(2, "0");
-      const activeNames = new Set(
-        engine.getCompanyProducts(companyId)
-          .filter((p) => p.developed)
-          .map((p) => p.name)
-      );
-      const meta = engine.companyMeta[companyId];
-      let seq = (meta.modelSeq || 0) + 1;
-      for (let tries = 0; tries < 200; tries++) {
-        const numStr = String(((seq - 1) % 99) + 1).padStart(2, "0");
-        const candidate = `${pattern.prefix}${yy}${numStr}`.slice(0, 10);
-        if (!activeNames.has(candidate)) {
-          return candidate;
-        }
-        seq++;
-      }
-      return `${pattern.prefix}${String(seq).slice(-4)}`.slice(0, 10);
+    // 決定済みの開発仕様に、使用履歴と照合した製品名を付ける。
+    generateProductName(engine, companyId, year, bits, presetId) {
+      return proposeProductNames(engine, companyId, year, bits, presetId).next().value;
     }
 
     decide(engine, companyId, rng = engine.rng) {
@@ -13338,10 +13611,9 @@
           }
 
           if (bestDev && bestDevScore > 12) {
-            const productName = this.generateProductName(engine, companyId, own.year);
             addCandidate(
               2, "develop", "新機種開発", bestDevScore,
-              { slot, bits: bestDev.bits, presetId: bestDev.presetId, name: productName, price: bestDev.price },
+              { slot, bits: bestDev.bits, presetId: bestDev.presetId, price: bestDev.price },
               bestDev.reason,
               bestDev.plan,
               bestDev.breakdown
@@ -14318,6 +14590,11 @@
         reason: "フォールバック",
         cashPlan: summarizePlan(baselinePlan)
       };
+
+      if (chosen.cmd === 2) {
+        const { bits, presetId } = chosen.params;
+        chosen.params.name = this.generateProductName(engine, companyId, own.year, bits, presetId);
+      }
 
       if (chosen.cmd === 7 && chosen.params && Number.isInteger(chosen.params.count)) {
         for (const he of hireEvaluations) {
@@ -16760,7 +17037,7 @@
             <span>NO.${slot} / ${bits}BIT パソコン</span>
             ${prodObj ? formatPresetBadgeHtml(prodObj.presetId) : ""}
           </div>
-          <div style="font-size:15px;font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(name)}</div>
+          <div class="product-name-full" style="font-size:15px;font-weight:900;color:#0f172a;">${escapeHtml(name)}</div>
           <div class="num" style="font-size:11.5px;color:#334155;margin-top:2px;">
             定価 <strong>${formatYen(sd[0])}</strong> ／ 原価 ${formatYen(sd[1])} ／ 在庫 <strong>${Math.floor(sd[2]).toLocaleString()}台</strong>
           </div>
@@ -19784,8 +20061,12 @@
         </div>
 
         <div class="form-row">
-          <label for="mDevName">パソコン名（最大10文字）</label>
-          <input id="mDevName" class="ui-input" type="text" maxlength="10" placeholder="例: ｶｹﾞmk2">
+          <label for="mDevName">パソコン名（最大${MAX_PRODUCT_NAME_LENGTH}文字）</label>
+          <div class="dev-name-row">
+            <input id="mDevName" class="ui-input" type="text" maxlength="${MAX_PRODUCT_NAME_LENGTH}" placeholder="例: ｶｹﾞmk2">
+            <button id="mSuggestDevName" class="ui-btn" type="button">別の名前を提案</button>
+          </div>
+          <small id="mDevNameNotice" role="status" hidden>この名称は既に使われています。そのまま開発できます。</small>
         </div>
 
         <div class="slider-group">
@@ -19814,6 +20095,30 @@
           const inpPrice = $("mDevPrice");
           const rngPrice = $("mDevPriceRange");
           const preview = $("mDevPreview");
+          const input = $("mDevName");
+          const nameNotice = $("mDevNameNotice");
+          let automaticName = true;
+          let composingName = false;
+          let nameCandidates;
+          const updateNameNotice = () => {
+            nameNotice.hidden = !engine.usedProductNames.has(canonicalProductName(input.value));
+          };
+          const suggestName = (reset = false, advance = false) => {
+            if (composingName) return;
+            if (reset || !nameCandidates) nameCandidates = proposeProductNames(engine, engine.PM, curYear, selectedBits, selectedPreset);
+            let next = nameCandidates.next();
+            if (advance && next.value === input.value) next = nameCandidates.next();
+            if (!next.done) input.value = next.value;
+            automaticName = true;
+            updateNameNotice();
+          };
+          input.addEventListener("compositionstart", () => { composingName = true; automaticName = false; });
+          input.addEventListener("compositionend", () => { composingName = false; updateNameNotice(); });
+          input.addEventListener("input", () => {
+            automaticName = false;
+            if (!composingName) updateNameNotice();
+          });
+          $("mSuggestDevName").addEventListener("click", () => suggestName(!automaticName, true));
 
           const syncRangeBounds = (resetToAnchor) => {
             const exp = getExpectedProductDesign({ tech: curTech, bits: selectedBits, presetId: selectedPreset }, PRODUCT_DESIGN_CONFIG, ECONOMY_OPS_CONFIG);
@@ -19899,6 +20204,7 @@
               if (btn.disabled || !isBitGenerationUnlocked(candBit, curYear, curMonth, TECHNOLOGY_CONFIG)) return;
               audio.beepClick();
               selectedBits = candBit;
+              if (automaticName && !btn.classList.contains("selected")) suggestName(true);
               body.querySelectorAll("#mBitGrid .pick-chip").forEach((b) => b.classList.toggle("selected", Number(b.getAttribute("data-bit")) === selectedBits));
               syncRangeBounds(true);
               updatePreview();
@@ -19909,6 +20215,7 @@
             btn.addEventListener("click", () => {
               audio.beepClick();
               selectedPreset = btn.getAttribute("data-preset") || "home";
+              if (automaticName && !btn.classList.contains("selected")) suggestName(true);
               body.querySelectorAll("#mPresetGrid .preset-pick-card").forEach((b) => b.classList.toggle("selected", b.getAttribute("data-preset") === selectedPreset));
               syncRangeBounds(true);
               updatePreview();
@@ -19945,10 +20252,12 @@
             });
           });
 
+          suggestName(true);
           syncRangeBounds(false);
           updatePreview();
 
           $("mExec").addEventListener("click", () => {
+            if (composingName) return;
             runEngineCommand(2, {
               slot: selectedSlot,
               bits: selectedBits,

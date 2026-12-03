@@ -4038,10 +4038,18 @@
       position: relative;
       min-width: 0;
       min-height: 68px;
-      padding: 12px 9px 8px 32px;
+      padding: 12px 9px 8px var(--modal-dialogue-inset, 32px);
       margin: 0 0 0 0;
     }
-    #modalDialogueBox .speaker-badge { left: 32px; }
+    /* The bundled SD portraits leave transparent space inside the overlapping stage. */
+    #modalUnit:has(#modalSdImg[data-sd-mode="sd"]) { --modal-dialogue-inset: 12px; }
+    #modalUnit:has(#modalSdStage[data-char-role="engineer"] #modalSdImg[data-sd-mode="sd"]) {
+      --modal-dialogue-inset: 8px;
+    }
+    #modalUnit:has(#modalSdStage[data-char-role="sales"] #modalSdImg[data-sd-mode="sd"]) {
+      --modal-dialogue-inset: 17px;
+    }
+    #modalDialogueBox .speaker-badge { left: var(--modal-dialogue-inset, 32px); }
     #modalMsgMain { line-height: 1.4; min-height: 0; max-height: 4.25em; }
     #ovModal.kbd-active .modal-unit { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
     .month-event-button {
@@ -4453,7 +4461,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D1B-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d1_v9 (Format v9)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D1B-UI-POLISH-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d1_v9 (Format v9)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4567,7 +4575,7 @@
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
   const RULES_SIGNATURE = "GAMEPLAY-04D1B-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D1B-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D1B-UI-POLISH-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {

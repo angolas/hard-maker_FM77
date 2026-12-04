@@ -4065,6 +4065,130 @@
   .dev-name-row button { white-space: nowrap; }
   .product-name-full, .rival-pc-name, .month-event-card { white-space: normal; overflow-wrap: anywhere; }
   #mDevNameNotice { color: #77520b; overflow-wrap: anywhere; }
+
+  .annual-scene {
+    position: fixed; inset: 0; margin: 0; border: 0; width: 100%; height: 100%;
+    max-width: none; max-height: none; padding: 12px; box-sizing: border-box;
+    background: #000; color: #f5f7ff; overflow: hidden;
+  }
+  .annual-scene[open] { display: grid; place-items: center; isolation: isolate; }
+  .annual-scene::backdrop { background: #000; }
+  .annual-board {
+    width: min(800px, 100%); min-width: 0; max-height: 100%; overflow: auto;
+    background: #080f20ed; color: #fff; border: 1px solid #576683;
+    border-radius: 12px; padding: clamp(8px, 2vw, 22px); box-sizing: border-box;
+    overflow-wrap: anywhere; overscroll-behavior: contain;
+  }
+  .annual-heading { text-align: center; margin-bottom: 7px; }
+  .annual-heading p, .annual-period, .annual-total { margin: 3px 0; font-size: 12px; color: #e2e8f0; }
+  .annual-heading h2 { color: #fff3ce; font-size: clamp(19px, 4vw, 34px); margin: 1px 0; }
+  .annual-awards, .annual-exhibits { list-style: none; margin: 0; padding: 0; }
+  .annual-awards { display: grid; gap: 3px; }
+  .annual-awards li {
+    display: grid; grid-template-columns: minmax(8ch, 0.95fr) minmax(0, 2fr) auto; align-items: center;
+    gap: 5px; min-height: 3.5em; box-sizing: border-box;
+    padding: 3px 7px; border: 1px solid #475569; border-radius: 5px;
+    background: #1a2945; font-size: clamp(10px, 2.85vw, 14px); line-height: 1.25;
+  }
+  .annual-awards li.annual-grand-prix { border-color: #efc967; color: #ffe5a4; font-size: clamp(11px, 3vw, 16px); }
+  .annual-winner { display: grid; grid-template-columns: minmax(5ch, 0.85fr) minmax(0, 1.6fr); gap: 4px; }
+  .annual-model { color: #fff; }
+  .annual-company { color: var(--company, #fff); color: color-mix(in srgb, var(--company, #fff), white 32%); }
+  .annual-prize { white-space: nowrap; color: #e7e9ff; }
+  .annual-actions { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .annual-total { min-height: 1.45em; }
+  .annual-exhibits li { display: flex; flex-wrap: wrap; gap: 7px; padding: 5px 0; border-bottom: 1px solid #56667d; }
+  .annual-exhibits li span { margin-inline-start: auto; }
+  .annual-show-leads { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 9px; }
+  .annual-show-leads dd { margin: 0; }
+  @media (max-width: 680px) {
+    .annual-scene { padding: 6px; }
+    .annual-awards li { padding-inline: 4px; grid-template-columns: minmax(0, 0.95fr) minmax(0, 2fr) auto; }
+    .annual-winner { grid-template-columns: minmax(0, .65fr) minmax(0, 1.6fr); }
+  }
+
+
+  .annual-scene[open] { display: block; }
+  .annual-form, .annual-form::backdrop { background: transparent; }
+  .annual-form #ovModal.annual-mounted { position: absolute; inset: 0; }
+  .annual-form-data { display: grid; grid-template-columns: auto 1fr; gap: 4px 9px; margin: 8px 0; }
+  .annual-form-data dt { font-weight: 700; }
+  .annual-form-data dd { margin: 0; }
+  #annualProductDetail { overflow-wrap: anywhere; }
+  #annualProductDetail h3 { margin: 8px 0 2px; }
+  .annual-form #annualProductDetail .annual-model { color: #243047; }
+  .annual-venue { --annual-width: min(840px, 100%, max(170px, (100dvh - 174px) * 1.77778)); padding: 0; }
+  .annual-venue #ovModal.annual-mounted.active {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    padding: 7px; background: transparent; overflow: hidden; box-sizing: border-box;
+  }
+  .annual-venue #modalUnit {
+    width: var(--annual-width); min-width: 0; max-width: 100%; height: auto; max-height: none; justify-content: stretch;
+    display: grid; grid-template-columns: 65px 25px minmax(0, 1fr);
+    grid-template-rows: auto auto auto; gap: 6px 0; position: relative;
+  }
+  .annual-venue #modalUnit > .modal-unit-top, .annual-venue #modalCard, .annual-venue #modalBody { display: contents; }
+  .annual-venue #modalCard > .card-head { display: none; }
+  .annual-stage {
+    grid-column: 1 / -1; grid-row: 1; position: relative; width: 100%;
+    aspect-ratio: 16 / 9; overflow: hidden; min-width: 0; pointer-events: auto;
+    background: #101522; border: 1px solid #475569; box-sizing: border-box; border-radius: 6px;
+  }
+  .annual-artwork { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .annual-venue #modalSdStage {
+    grid-column: 1 / 3; grid-row: 2; width: 90px; height: 82px; margin: 0;
+    align-self: end; z-index: 4; pointer-events: none; position: relative;
+  }
+  .annual-venue #modalDialogueBox {
+    grid-column: 2 / -1; grid-row: 2; box-sizing: border-box; width: auto;
+    margin: 0; height: 82px; min-width: 0; padding: 10px 12px 4px 26px;
+  }
+  .annual-venue #modalDialogueBox .speaker-badge { left: 26px; }
+  .annual-venue #modalMsgMain { cursor: pointer; max-height: 60px; overflow: auto; overflow-wrap: anywhere; }
+  .annual-venue #modalDialogueBox.expanded #modalMsgMain { max-height: 60px; }
+  .annual-venue .annual-actions { pointer-events: auto; grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
+  .annual-venue .annual-actions [hidden], #annualResults[hidden] { display: none; }
+  .annual-venue .annual-board {
+    position: absolute; inset: 3% 5%; width: auto; max-height: none; overflow-y: auto;
+    padding: 5px 9px; background: rgb(8 15 32 / .77); border-radius: 6px;
+    scrollbar-gutter: stable; animation: annual-board-in .26s ease-out;
+  }
+  .annual-venue .annual-awards li { height: 3.6em; background: rgb(18 33 56 / .58); }
+  .annual-venue .annual-model {
+    color: var(--model, #fff); color: color-mix(in srgb, var(--model, #fff), white 42%);
+  }
+  .annual-venue .annual-total { margin: 0; }
+  .annual-coverage { font-size: 10px; }
+  .annual-darkening { animation: annual-black-in .7s linear; }
+  .annual-darkening::backdrop { animation: annual-black-in .7s linear; }
+  .annual-darkening #ovModal { visibility: hidden; }
+  .annual-enter #modalUnit { animation: annual-board-in .7s ease-out; }
+  .annual-exit #modalUnit { animation: annual-board-out .7s ease-in forwards; }
+  @keyframes annual-black-in { from { background-color: transparent; } to { background-color: #000; } }
+  @keyframes annual-board-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes annual-board-out { from { opacity: 1; } to { opacity: 0; } }
+  @media (max-width: 680px) {
+    .annual-venue #modalUnit { grid-template-columns: 48px 24px minmax(0, 1fr); }
+    .annual-venue #modalSdStage { width: 72px; height: 76px; }
+    .annual-venue #modalDialogueBox { height: 76px; padding-left: 12px; }
+    .annual-venue #modalDialogueBox .speaker-badge { left: 12px; }
+    .annual-venue #modalMsgMain, .annual-venue #modalDialogueBox.expanded #modalMsgMain { max-height: 53px; }
+    .annual-venue .annual-board { inset: 1% 2%; padding: 2px 4px; }
+    .annual-venue .annual-period { font-size: 9px; margin: 0 0 2px; }
+    .annual-venue .annual-awards { gap: 1px; }
+    .annual-venue .annual-awards li, .annual-venue .annual-awards li.annual-grand-prix {
+      min-height: 23px; height: 23px; padding: 0 3px; line-height: 1.08; font-size: 9px;
+      grid-template-columns: minmax(0,1.18fr) minmax(0,2.1fr) minmax(4ch,auto); gap: 3px;
+    }
+    .annual-venue .annual-awards li.annual-grand-prix { font-size: 9.5px; }
+    .annual-venue .annual-winner { grid-template-columns: minmax(36px,.65fr) minmax(0,1.6fr); gap: 3px; }
+    .annual-venue .annual-total { font-size: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .annual-darkening, .annual-darkening::backdrop, .annual-enter #modalUnit,
+    .annual-exit #modalUnit, .annual-venue .annual-board { animation: none; }
+  }
+
 </style>
 </head>
 <body>
@@ -4466,7 +4590,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D2-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d1_v9 (Format v9)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D3-PRESENTATION-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d3_v10 (Format v10)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4502,6 +4626,7 @@
   </div>
 </section>
 
+<dialog id="annualProgramDialog" class="annual-scene" aria-label="年間行事"></dialog>
 <script>
 (() => {
   "use strict";
@@ -4579,8 +4704,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04D1B-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D2-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04D3-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D3-PRESENTATION-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -8292,7 +8417,9 @@
         delayFilter.connect(this.delayWet);
         this.delayWet.connect(this.masterGain);
 
-        this.masterGain.connect(this.ctx.destination);
+        this.presentationGain = this.ctx.createGain();
+        this.masterGain.connect(this.presentationGain);
+        this.presentationGain.connect(this.ctx.destination);
       }
       if (this.ctx.state === "suspended") {
         this.ctx.resume().catch(() => {});
@@ -8723,7 +8850,9 @@
         this.bgmBus.connect(comp);
         this.seBus.connect(comp);
         comp.connect(this.masterGain);
-        this.masterGain.connect(this.ctx.destination);
+        this.presentationGain = this.ctx.createGain();
+        this.masterGain.connect(this.presentationGain);
+        this.presentationGain.connect(this.ctx.destination);
 
         for (const p of ["melody", "chords", "bass", "drums"]) {
           const g = this.ctx.createGain();
@@ -9255,9 +9384,299 @@
   }
 
   // 統合サウンドファサード（リメイク季節アレンジ ⇔ 原作 FM-77風 ⇔ 原作 生PSG を一元管理）
+  const ORCH_CHORDS = {
+    Dm:{name:"Dm",root:38,notes:[53,57,62]}, Am:{name:"Am",root:45,notes:[52,57,60]},
+    Bb:{name:"Bb",root:46,notes:[50,53,58]}, C:{name:"C",root:48,notes:[52,55,60]},
+    F:{name:"F",root:41,notes:[53,57,60]}, Gm:{name:"Gm",root:43,notes:[50,55,58]},
+    C7:{name:"C7",root:48,notes:[52,55,58]}
+  };
+  const ORCH_BARS = [
+    ["Dm","Dm"],["Bb","C"],["Dm","F"],["Dm","Am"],["F","Dm"],["C7","F"],
+    ["C","Am"],["C","C"],["Am","Dm"],["Gm","C"],["F","F"],["C","C"],
+    ["Dm","Dm"],["Bb","C"],["Dm","F"],["Dm","Am"],["F","Dm"],["C7","F"]
+  ].map(pair=>({label:pair.join(" → "), chords:pair.map(k=>ORCH_CHORDS[k])}));
+
+  // Dedicated V3 playback. It shares the unlocked context and keeps normal playback buses independent.
+  class CeremonyAudio extends JupiterArrangeAudio {
+    constructor(ctx, volume) {
+      super();
+      this.ctx = ctx;
+      this.style = "orchestra";
+      this.bpm = 80;
+      this.swing = 0.50;
+      this.masterVolume = volume;
+      this.partSettings = Object.fromEntries(Object.entries({
+        melody: .72, chords: .62, bass: .56, drums: .32
+      }).map(([part, level]) => [part, { enabled: true, volume: level }]));
+    }
+
+    initContext() {
+      if (!this.masterGain) {
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 18;
+        comp.ratio.value = 3.2;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.18;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.masterVolume;
+
+        this.bgmBus = this.ctx.createGain();
+        this.bgmBus.gain.value = 1.0;
+
+        // ほのかなカフェ／ラウンジ空間リバーブ
+        this.reverbSend = this.ctx.createGain();
+        this.reverbSend.gain.value = 0.22;
+        const d1 = this.ctx.createDelay(0.2);
+        d1.delayTime.value = 0.047;
+        const d2 = this.ctx.createDelay(0.2);
+        d2.delayTime.value = 0.089;
+        const rvLp = this.ctx.createBiquadFilter();
+        rvLp.type = "lowpass";
+        rvLp.frequency.value = 2100;
+        const rvFb = this.ctx.createGain();
+        rvFb.gain.value = 0.24;
+
+        this.reverbSend.connect(d1);
+        d1.connect(rvLp);
+        rvLp.connect(d2);
+        d2.connect(rvFb);
+        rvFb.connect(d1);
+        rvLp.connect(comp);
+        d2.connect(comp);
+
+        this.bgmBus.connect(comp);
+
+        comp.connect(this.masterGain);
+        this.presentationGain = this.ctx.createGain();
+        this.masterGain.connect(this.presentationGain);
+        this.presentationGain.connect(this.ctx.destination);
+
+        // 4パート独立バス
+        for (const p of ["melody", "chords", "bass", "drums"]) {
+          const g = this.ctx.createGain();
+          g.gain.value = this.partSettings[p].enabled ? this.partSettings[p].volume : 0;
+          g.connect(this.bgmBus);
+          if (p !== "bass") {
+            const send = this.ctx.createGain();
+            send.gain.value = p === "melody" ? 0.55 : (p === "chords" ? 0.42 : 0.20);
+            g.connect(send);
+            send.connect(this.reverbSend);
+          }
+          this.partGains[p] = g;
+        }
+      }
+      return this.ctx;
+    }
+
+    _notifyPart() {}
+
+    _scheduleStep(step, time) {
+      this._scheduleOrchestraStep(Math.floor(step / 16), step, step % 16, time);
+    }
+
+    _orchWave(kind) {
+      if (!this.orchWaves) this.orchWaves = {};
+      if (!this.orchWaves[kind]) {
+        const harmonics = {
+          strings:[1,.63,.43,.32,.23,.16,.13,.09,.07,.05],
+          // 主旋律専用: 弦の胴鳴り・豊かな中域を優先し、高域は穏やかに。
+          leadStrings:[1,.84,.61,.43,.31,.24,.20,.15,.11,.09,.06,.045],
+          leadCello:[1,.91,.73,.42,.30,.21,.15,.10,.07],
+          leadHorn:[1,.85,.44,.24,.12,.07,.035],
+          horn:[1,.52,.30,.14,.07,.035,.018],
+          wood:[1,.09,.16,.035,.055,.018],
+          low:[1,.45,.25,.14,.08,.04]
+        }[kind];
+        this.orchWaves[kind] = this.ctx.createPeriodicWave(new Float32Array(harmonics.length+1),new Float32Array([0,...harmonics]));
+      }
+      return this.orchWaves[kind];
+    }
+    _orchVoice(part, kind, midi, time, duration, peak, pan=0) {
+      if (!this.partSettings[part].enabled || !this.ctx) return;
+      const c=this.ctx, f=midiToFreq(midi), out=this.partGains[part];
+      const env=c.createGain(), lp=c.createBiquadFilter();
+      lp.type="lowpass"; lp.Q.value=.55;
+      const lead = kind.startsWith("lead");
+      const cut={strings:Math.min(5400,Math.max(1500,f*8)),horn:Math.min(3000,Math.max(850,f*4.5)),wood:Math.min(4700,f*5),low:Math.min(1400,Math.max(300,f*6)),
+        leadStrings:Math.min(3800,Math.max(1250,f*6)),leadCello:Math.min(2300,Math.max(680,f*8)),leadHorn:Math.min(2600,Math.max(750,f*5))}[kind];
+      lp.frequency.setValueAtTime(cut*.7,time);
+      const attack=Math.min(duration*(lead?.21:.28),lead?.070:kind==="strings"?.105:kind==="low"?.065:.055);
+      const release=lead?.24:kind==="strings"?.20:.15, end=time+duration+release;
+      lp.frequency.linearRampToValueAtTime(cut,time+attack);
+      env.gain.setValueAtTime(.0001,time);
+      env.gain.linearRampToValueAtTime(peak,time+attack);
+      env.gain.linearRampToValueAtTime(peak*(lead?.96:.85),time+Math.max(attack+.002,duration*.82));
+      env.gain.setValueAtTime(peak*(lead?.96:.85),time+duration);
+      env.gain.exponentialRampToValueAtTime(.0001,end);
+      lp.connect(env);
+      const nodes=[lp,env];
+      if (c.createStereoPanner) { const p=c.createStereoPanner(); p.pan.value=pan; env.connect(p); p.connect(out); nodes.push(p); } else env.connect(out);
+      const detunes=kind==="leadStrings"?[-11,-5,0,6,12]:kind==="leadCello"?[-7,1,8]:kind==="leadHorn"?[-4,3]:kind==="strings"?[-8,0,7]:kind==="horn"?[-3,4]:[0];
+      const sources=[];
+      for(const d of detunes){
+        const o=c.createOscillator(), g=c.createGain(); o.setPeriodicWave(this._orchWave(kind));
+        o.frequency.value=f; o.detune.value=d; g.gain.value=1/detunes.length; o.connect(g); g.connect(lp);
+        // 各奏者に異なる揺れを持たせ、単一の電子音のような同期を避ける。
+        if (lead && kind!=="leadHorn") {
+          const v=c.createOscillator(), vg=c.createGain();
+          v.frequency.value=4.3+(d+12)*.071;
+          vg.gain.setValueAtTime(0,time);
+          vg.gain.linearRampToValueAtTime(kind==="leadCello"?5:8,time+Math.min(.24,duration*.7));
+          v.connect(vg); vg.connect(o.detune);
+          v.start(time); v.stop(end+.02); sources.push(v); nodes.push(v,vg);
+        }
+        o.start(time); o.stop(end+.02); sources.push(o); nodes.push(o,g);
+      }
+      if(kind==="strings" || kind==="wood") {
+        const v=c.createOscillator(), vg=c.createGain(); v.frequency.value=kind==="strings"?5.1:4.7;
+        vg.gain.setValueAtTime(0,time); vg.gain.linearRampToValueAtTime(kind==="strings"?7:4,time+Math.min(.28,duration*.65));
+        v.connect(vg); sources.forEach(o=>vg.connect(o.detune)); v.start(time); v.stop(end+.02); sources.push(v); nodes.push(v,vg);
+      }
+      sources.forEach((o,i)=>{ if(i===sources.length-1) this._trackNode(o,nodes); else { this.activeNodes.add(o); o.onended=()=>this.activeNodes.delete(o); } });
+    }
+    // 主旋律専用：固定音程・固定フィルター・短い弓の立ち上がり。
+    // 発音直後のフィルタースイープ、ピッチ変調、ホルンの重ねを避ける。
+    _orchStraightViolin(midi,time,duration,peak) {
+      if (!this.partSettings.melody.enabled || !this.ctx) return;
+      const c=this.ctx, out=this.partGains.melody;
+      const env=c.createGain(), body=c.createBiquadFilter(), lp=c.createBiquadFilter();
+      body.type="peaking"; body.frequency.value=610; body.Q.value=.75; body.gain.value=2.5;
+      lp.type="lowpass"; lp.Q.value=.55; lp.frequency.value=4600;
+      body.connect(lp); lp.connect(env); env.connect(out);
+      const attack=Math.min(.038,duration*.24), release=Math.min(.075,duration*.28), end=time+duration+release;
+      env.gain.setValueAtTime(0,time);
+      env.gain.linearRampToValueAtTime(peak,time+attack);
+      env.gain.setValueAtTime(peak,time+duration);
+      env.gain.linearRampToValueAtTime(0,end);
+      if (!this.straightViolinWaves) {
+        const amps=[1,.48,.38,.26,.22,.16,.14,.12,.095,.075,.06,.045,.035,.027,.02,.015];
+        // 個々の奏者の波形位相を固定して、同時発音時のうなりの立ち上がりを緩和。
+        this.straightViolinWaves=[0,.87,2.1,1.45].map(phase=>{
+          const re=new Float32Array(amps.length+1), im=new Float32Array(amps.length+1);
+          amps.forEach((a,i)=>{ const h=i+1; re[h]=a*Math.sin(h*phase); im[h]=a*Math.cos(h*phase); });
+          return c.createPeriodicWave(re,im);
+        });
+      }
+      const nodes=[env,body,lp], sources=[];
+      // 基本音域の3声 + 控えめな低弦。全て固定ピッチで開始。
+      const voices=[[0,-3,.36,-.26],[0,0,.32,0],[0,3,.36,.26],[-12,0,.22,.10]];
+      voices.forEach(([oct,det,level,pan],i)=>{
+        const o=c.createOscillator(),g=c.createGain();
+        o.setPeriodicWave(this.straightViolinWaves[i]); o.frequency.value=midiToFreq(midi+oct); o.detune.value=det;
+        g.gain.value=level; o.connect(g);
+        if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(body);nodes.push(p);}else g.connect(body);
+        o.start(time);o.stop(end+.012);nodes.push(o,g);sources.push(o);
+      });
+      sources.forEach((o,i)=>{if(i===sources.length-1)this._trackNode(o,nodes);else{this.activeNodes.add(o);o.onended=()=>this.activeNodes.delete(o);}});
+    }
+    _orchTimpani(midi,time,accent) {
+      if(!this.partSettings.drums.enabled || !this.ctx) return;
+      const c=this.ctx, env=c.createGain(), f=midiToFreq(midi), end=time+.68;
+      env.gain.setValueAtTime(.0001,time); env.gain.linearRampToValueAtTime(.19*accent,time+.012); env.gain.exponentialRampToValueAtTime(.0001,end);
+      env.connect(this.partGains.drums);
+      const nodes=[env], src=[];
+      for(const [ratio,amp] of [[1,1],[1.5,.27],[2,.17],[2.44,.09]]){
+        const o=c.createOscillator(),g=c.createGain(); o.type="sine"; o.frequency.setValueAtTime(f*ratio*1.045,time); o.frequency.exponentialRampToValueAtTime(f*ratio,time+.12); g.gain.value=amp; o.connect(g);g.connect(env);o.start(time);o.stop(end+.02);nodes.push(o,g);src.push(o);
+      }
+      src.forEach((o,i)=>{if(i===src.length-1)this._trackNode(o,nodes);else{this.activeNodes.add(o);o.onended=()=>this.activeNodes.delete(o);}});
+      this._notifyPart("drums",time);
+    }
+    _scheduleOrchestraStep(barIdx,stepIdx,stepInBar,time) {
+      const bar=ORCH_BARS[barIdx], climax=barIdx>=12, mid=barIdx>=6 && barIdx<12;
+      const strength=climax?1.14:mid?1.02:.87;
+      for(const n of this.melodyByStep.get(stepIdx)||[]){
+        const dur=this.getSpanDuration(stepIdx,Math.max(1,Math.round(n.durBeats*4)))*.98;
+        // V3: GM Violinを参考にした素直な固定音程の弦合奏。
+        this._orchStraightViolin(n.midi,time,dur,.30*strength);
+        this._notifyPart("melody",time);
+      }
+      if(stepInBar===0||stepInBar===8){
+        const ch=bar.chords[stepInBar===0?0:1], dur=this.getSpanDuration(stepIdx,8)*.99;
+        ch.notes.forEach((m,i)=>this._orchVoice("chords","strings",m,time+i*.008,dur,.067*strength,[-.45,.12,.38][i]));
+        if(mid||climax) this._orchVoice("chords","horn",ch.notes[1],time,dur,.048*strength,.3);
+        this._orchVoice("bass","low",ch.root,time,dur,.14*strength,.15);
+        this._orchVoice("bass","strings",ch.root+12,time,dur,.065*strength,-.12);
+        this._notifyPart("chords",time); this._notifyPart("bass",time);
+        if((stepInBar===0 && [0,3,6,8,10,12,15,17].includes(barIdx)) || (stepInBar===8&&[5,11,17].includes(barIdx))) this._orchTimpani(ch.root,time,climax?1:.65);
+      }
+    }
+    _enableOrchestraHall() {
+      if(this.style!=="orchestra" || !this.ctx) return;
+      const c=this.ctx;
+      if(!this.orchHallGate){
+        const conv=c.createConvolver(), send=c.createGain(), gate=c.createGain();
+        const len=Math.floor(c.sampleRate*1.45), ir=c.createBuffer(2,len,c.sampleRate);
+        let rng=1707;
+        for(let k=0;k<2;k++){const a=ir.getChannelData(k); for(let i=0;i<len;i++){rng=(Math.imul(rng,1664525)+1013904223)>>>0; a[i]=(rng/4294967296*2-1)*Math.pow(1-i/len,3)*Math.min(1,i/(c.sampleRate*.025));}}
+        conv.buffer=ir; send.gain.value=.34; gate.gain.value=0;
+        for(const p of Object.values(this.partGains)) p.connect(send);
+        send.connect(conv);conv.connect(gate);gate.connect(this.bgmBus);this.orchHallGate=gate;this.orchHallSend=send;
+      }
+      this.orchHallSend.gain.setValueAtTime(.34,c.currentTime);
+      this.orchHallGate.gain.setValueAtTime(1,c.currentTime);
+    }
+    startBGM() {
+      if (this.isPlaying) return;
+      this.initContext();
+      if (!this.ctx) return;
+
+      this._enableOrchestraHall();
+      this.isPlaying = true;
+      this.currentStep = 0;
+      this.nextStepTime = this.ctx.currentTime + 0.06;
+
+      this.bgmBus.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.bgmBus.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+      this.bgmBus.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + 0.05);
+
+      const lookAheadSec = 0.18;
+      const tick = () => {
+        if (!this.isPlaying || !this.ctx) return;
+        // Skip expired steps after an inactive tab; never replay a backlog of notes at once.
+        const now = this.ctx.currentTime;
+        if (this.nextStepTime + lookAheadSec < now) {
+          const stepSec = this.getStepDuration(this.currentStep);
+          const skipped = Math.ceil((now - this.nextStepTime) / stepSec);
+          this.currentStep = (this.currentStep + skipped) % this.totalSteps;
+          this.nextStepTime += skipped * stepSec;
+        }
+        while (this.nextStepTime < now + lookAheadSec) {
+          this._scheduleStep(this.currentStep, this.nextStepTime);
+          this.nextStepTime += this.getStepDuration(this.currentStep);
+          this.currentStep = (this.currentStep + 1) % this.totalSteps; // シームレスループ
+        }
+      };
+      tick();
+      this.schedulerTimer = setInterval(tick, 25);
+    }
+
+    stopBGM() {
+      this.isPlaying = false;
+      if(this.orchHallGate && this.ctx) { this.orchHallGate.gain.setValueAtTime(0,this.ctx.currentTime); this.orchHallSend.gain.setValueAtTime(0,this.ctx.currentTime); }
+      if (this.schedulerTimer) {
+        clearInterval(this.schedulerTimer);
+        this.schedulerTimer = null;
+      }
+      if (this.ctx && this.bgmBus) {
+        const now = this.ctx.currentTime;
+        this.bgmBus.gain.cancelScheduledValues(now);
+        this.bgmBus.gain.setTargetAtTime(0.0001, now, 0.015);
+      }
+      for (const n of this.activeNodes) {
+        try { n.stop(this.ctx ? this.ctx.currentTime + 0.04 : 0); } catch (_) {}
+      }
+      this.activeNodes.clear();
+    }
+  }
+
   class RemakeAudio {
     constructor() {
       this.arrange = new JupiterArrangeAudio("bossa");
+      this.ceremony = null;
+      this.ceremonyActive = false;
+      this.annualFade = null;
       this.fm77 = new FM7Audio();
       this.soundMode = "remake"; // "remake" | "fm77" | "psg"
       this.bgmEnabled = true;
@@ -9269,6 +9688,7 @@
     }
 
     get activeNodes() {
+      if (this.ceremonyActive && this.ceremony) return this.ceremony.activeNodes;
       return this.soundMode === "remake" ? this.arrange.activeNodes : this.fm77.activeNodes;
     }
 
@@ -9285,12 +9705,14 @@
       this.volume = Math.max(0, Math.min(1, v));
       this.arrange.setMasterVolume(this.volume);
       this.fm77.setVolume(this.volume * 0.72);
+      this.ceremony?.setMasterVolume(this.volume);
     }
 
     setBgmEnabled(enabled) {
       this.bgmEnabled = !!enabled;
       this.fm77.bgmEnabled = this.bgmEnabled;
       if (!this.bgmEnabled) {
+        this.ceremony?.stopBGM();
         this.arrange.stopBGM();
         this.fm77.stopBGM();
       } else if (this.bgmActive) {
@@ -9340,18 +9762,69 @@
       return this.soundMode === "fm77" ? "♪FM-77" : "♪PSG";
     }
 
+    _annualFadeLevel(now) {
+      const fade = this.annualFade;
+      if (!fade || now >= fade.end) return fade?.target ?? 1;
+      const fraction = Math.max(0, (now - fade.start) / (fade.end - fade.start));
+      return fade.from + (fade.target - fade.from) * fraction;
+    }
+
+    _applyAnnualFade(track, now = performance.now()) {
+      const gain = track?.presentationGain?.gain;
+      if (!gain) return;
+      const at = track.ctx.currentTime;
+      gain.cancelScheduledValues(at);
+      gain.setValueAtTime(this._annualFadeLevel(now), at);
+      if (this.annualFade && this.annualFade.end > now) {
+        gain.linearRampToValueAtTime(this.annualFade.target, at + (this.annualFade.end - now) / 1000);
+      }
+    }
+
+    setAnnualFade(target, duration) {
+      const start = performance.now();
+      this.annualFade = { from: this._annualFadeLevel(start), target, start, end: start + duration };
+      for (const track of [this.arrange, this.fm77, this.ceremony]) this._applyAnnualFade(track, start);
+    }
+
+    resetAnnualFade() {
+      if (!this.annualFade) return;
+      this.annualFade = null;
+      for (const track of [this.arrange, this.fm77, this.ceremony]) this._applyAnnualFade(track);
+    }
+
+    setCeremony(active) {
+      if (this.ceremonyActive === active) return;
+      this.ceremonyActive = active;
+      if (active) {
+        this.arrange.stopBGM();
+        this.fm77.stopBGM();
+      } else this.ceremony?.stopBGM();
+      if (this.bgmActive) this._startActiveEngine();
+    }
+
     _startActiveEngine() {
       if (!this.bgmEnabled) return;
+      if (this.ceremonyActive) {
+        const ctx = this.ceremony?.ctx || this.fm77.ctx || this.arrange.initContext();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        this.ceremony ??= new CeremonyAudio(ctx, this.volume);
+        this.ceremony.startBGM();
+        if (this.annualFade) this._applyAnnualFade(this.ceremony);
+        return;
+      }
       if (this.soundMode === "remake") {
         this.fm77.stopBGM();
         this.arrange.setStyleByMonth(this.currentMonth);
         this.arrange.setMasterVolume(this.volume);
         this.arrange.startBGM();
+        if (this.annualFade) this._applyAnnualFade(this.arrange);
       } else {
         this.arrange.stopBGM();
         this.fm77.setToneMode(this.soundMode === "fm77");
         this.fm77.setVolume(this.volume * 0.72);
         this.fm77.startBGM();
+        if (this.annualFade) this._applyAnnualFade(this.fm77);
       }
     }
 
@@ -9361,11 +9834,14 @@
     }
 
     primeBGM() {
-      if (this.bgmActive && this.bgmEnabled && this.soundMode === "remake") this.arrange.primeBGM();
+      if (!this.ceremonyActive && this.bgmActive && this.bgmEnabled && this.soundMode === "remake") this.arrange.primeBGM();
     }
 
     stopBGM() {
       this.bgmActive = false;
+      this.resetAnnualFade();
+      this.ceremonyActive = false;
+      this.ceremony?.stopBGM();
       this.arrange.stopBGM();
       this.fm77.stopBGM();
     }
@@ -9396,15 +9872,16 @@
   // =========================================================================
   // 3. セーブ管理（GAMEPLAY-04B2A Format v7・旧v1〜v6保存領域を完全保護し分離保存）
   // =========================================================================
-  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d1_v9";
+  const LEGACY_04D1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d1_v9";
+  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d3_v10";
   const LEGACY_04C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
   const LEGACY_04B2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2_v6";
   const LEGACY_04B1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b1_v5";
   const LEGACY_04B0_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b0_v4";
   const LEGACY_04A2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_v4";
   const LEGACY_04B2A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
-  const SAVE_FORMAT = "hard_maker_full_remake_v9";
-  const SAVE_VERSION = 9;
+  const SAVE_FORMAT = "hard_maker_full_remake_v10";
+  const SAVE_VERSION = 10;
 
   function isV7Save(snapshot) {
     return snapshot?.version === 7 && snapshot.format === "hard_maker_full_remake_v7";
@@ -9414,7 +9891,13 @@
     return snapshot?.version === 8 && snapshot.format === "hard_maker_full_remake_v8";
   }
 
+  function isV9Save(snapshot) {
+    return snapshot?.version === 9 && snapshot.format === "hard_maker_full_remake_v9";
+  }
+
   function migrateLegacySave(snapshot) {
+    if (isV9Save(snapshot)) return { ...snapshot, version: SAVE_VERSION, format: SAVE_FORMAT,
+      rulesSignature: RULES_SIGNATURE, annual: migrateAnnualState(snapshot) };
     const v7 = isV7Save(snapshot);
     if (!v7 && !isV8Save(snapshot)) return snapshot;
     const month = snapshot.BE > 0 ? calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) : null;
@@ -9424,6 +9907,7 @@
       format: SAVE_FORMAT,
       rulesSignature: RULES_SIGNATURE,
       eventState: createEventState(snapshot.devPrngState, month),
+      annual: migrateAnnualState(snapshot),
       companyMeta: Object.fromEntries(COMPANY_IDS.map(id => [id, {
         ...snapshot.companyMeta?.[id], fiscalSalesTax: (snapshot.ST[id]?.[1] || 0) * 0.03
       }])),
@@ -9453,7 +9937,8 @@
     loadAllFromStorage() {
       try {
         if (typeof localStorage === "undefined") return;
-        const raw = localStorage.getItem(SAVE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_04C_SAVE_STORAGE_KEY) ??
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_04D1_SAVE_STORAGE_KEY) ??
+          localStorage.getItem(LEGACY_04C_SAVE_STORAGE_KEY) ??
           localStorage.getItem(LEGACY_04B2A_SAVE_STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
@@ -9519,11 +10004,14 @@
           reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
-      if (!isV7Save(data) && !isV8Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
-        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7・v8・v9に対応）。" };
+      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
+        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7・v8・v9・v10に対応）。" };
       }
-      if (data.version === SAVE_VERSION && !validEventSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV9Save(data)) && !validEventSnapshot(data)) {
         return { ok: false, legacy: false, reason: "当月イベントまたは年度内税額の保存データが不正です。" };
+      }
+      if (data.version === SAVE_VERSION && !validAnnualState(data)) {
+        return { ok: false, legacy: false, reason: "年間行事の保存データが不正です。" };
       }
       if (typeof data.PM !== "number" || !COMPANY_MAP[data.PM]) {
         return { ok: false, legacy: false, reason: "プレイヤー企業IDが不正です。" };
@@ -10271,9 +10759,166 @@
   }
 
 
+
+  const ANNUAL_CONFIG = {
+    registrationMonth: 6, exhibitionMonth: 8, awardsMonth: 12,
+    firstYear: 1989, firstMonth: 4, historyMonths: 12,
+    exhibitionFee: 500000, baseAwareness: 30, firstPlaceAwareness: 15,
+    prizeGrowth: 1.10,
+    // Keep payouts and subtotals comfortably within exact integer range even on an imported far-future date.
+    maxPrizeOku: 100000000,
+    grandPrixWeights: { sold: 40, technology: 30, value: 20, markets: 10 }
+  };
+  const SHOW_FIELDS = [
+    ["cpu", "CPU"], ["graphics", "映像"], ["sound", "音響"], ["memory", "メモリ"], ["value", "価格性能比"]
+  ];
+  const PC_AWARDS = [
+    ["grandPrix", "年間パソコン大賞（グランプリ）", 300], ["sold", "ベストセラー賞", 150],
+    ["technology", "技術革新賞", 150], ["value", "ベストバリュー賞", 100],
+    ["professional", "専門・研究部門賞", 100], ["business", "ビジネス部門賞", 100],
+    ["game", "ゲーム・ホビー部門賞", 100], ["home", "家庭・入門部門賞", 100]
+  ];
+
+  function createAnnualState(month = null) {
+    return { month, exhibition: null, notice: null, sales: [] };
+  }
+
+  const annualProductKey = (cid, product) =>
+    JSON.stringify([cid, product.id, canonicalProductName(product.name), product.developedYear, product.developedMonth]);
+
+  function recordAnnualSales(sales, record, products) {
+    const month = calcAbsMonth(record.year, record.month);
+    if (sales.some(entry => entry.month === month)) return;
+    const rows = [];
+    for (const row of record.ranking) {
+      const p = products[row.companyId]?.[row.slot];
+      if (!p?.developed || p.name !== row.name || p.bits !== row.bits || !row.soldBySegment ||
+          calcAbsMonth(p.developedYear, p.developedMonth) > month) continue;
+      rows.push({ key: annualProductKey(row.companyId, p), sold: row.sold, bySegment: { ...row.soldBySegment } });
+    }
+    sales.push({ month, rows });
+    if (sales.length > ANNUAL_CONFIG.historyMonths) sales.shift();
+  }
+
+  function migrateAnnualState(snapshot) {
+    const boundary = snapshot.BE > 0 ? calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) : null;
+    const state = createAnnualState(boundary);
+    const record = snapshot.lastMarketResult;
+    if (record && Number.isInteger(record.year) && record.month >= 1 && record.month <= 12 && Array.isArray(record.ranking) &&
+        (boundary === null || calcAbsMonth(record.year, record.month) < boundary)) {
+      recordAnnualSales(state.sales, record, snapshot.products);
+    }
+    return state;
+  }
+
+  function annualProductSnapshot(engine) {
+    return engine.getAliveCompanyIds().flatMap(cid => engine.products[cid].filter(p => p.developed).map(p => {
+      const qualities = MARKET_SEGMENT_IDS.map(id => computeProductSegmentQualityQ(p.specs, id));
+      const value = p.price > 0 && Number.isFinite(p.price)
+        ? Math.max(...qualities.map((q, i) => q * MARKET_SEGMENTS_CONFIG.segments[MARKET_SEGMENT_IDS[i]].budgetYen / Math.max(1, p.price)))
+        : null;
+      const average = qualities.reduce((sum, q) => sum + q, 0) / qualities.length;
+      return { cid, slot: p.id, name: p.name, key: annualProductKey(cid, p), bits: p.bits, presetId: p.presetId,
+        awareness: normalizeAwareness(p.awareness), average,
+        scores: { ...p.specs, value: Number.isFinite(value) ? value : null } };
+    }));
+  }
+
+  function chooseCpuExhibit(pool, cid) {
+    const rivals = pool.filter(p => p.cid !== cid);
+    const countLeads = p => SHOW_FIELDS.filter(([field]) => p.scores[field] !== null &&
+      rivals.every(other => other.scores[field] === null || p.scores[field] >= other.scores[field])).length;
+    const products = pool.filter(p => p.cid === cid).map(p => ({ product: p, leads: countLeads(p) }));
+    products.sort((a, b) => b.leads - a.leads || a.product.awareness - b.product.awareness ||
+      b.product.average - a.product.average || a.product.slot - b.product.slot);
+    return products[0]?.product.key ?? null;
+  }
+
+  function settleExhibition(engine, notice, playerKey) {
+    const chosen = new Set([...notice.cpuKeys, playerKey]);
+    const exhibits = notice.pool.filter(p => chosen.has(p.key));
+    const leaders = Object.fromEntries(SHOW_FIELDS.map(([field]) => [
+      field, Math.max(-Infinity, ...exhibits.map(p => p.scores[field] ?? -Infinity))
+    ]));
+    const rows = exhibits.map(p => {
+      const wins = SHOW_FIELDS.filter(([field]) => p.scores[field] !== null && p.scores[field] === leaders[field]).map(([field]) => field);
+      const after = normalizeAwareness(p.awareness + ANNUAL_CONFIG.baseAwareness + ANNUAL_CONFIG.firstPlaceAwareness * wins.length);
+      const product = engine.products[p.cid][p.slot];
+      if (annualProductKey(p.cid, product) === p.key) product.awareness = after;
+      return { ...p, wins, after };
+    });
+    return { kind: "exhibition", stage: "results", year: notice.year, playerKey, rows };
+  }
+
+  function scorePcAwards(engine, year) {
+    const { firstYear, firstMonth, awardsMonth, prizeGrowth, maxPrizeOku, grandPrixWeights: w } = ANNUAL_CONFIG;
+    const end = calcAbsMonth(year, awardsMonth) - 1;
+    const start = Math.max(end - 11, calcAbsMonth(firstYear, firstMonth));
+    const months = engine.annual.sales.filter(entry => entry.month >= start && entry.month <= end);
+    const totals = new Map();
+    for (const { rows } of months) for (const row of rows) {
+      const sum = totals.get(row.key) ?? { sold: 0, bySegment: createZeroSegmentMap() };
+      sum.sold += row.sold;
+      for (const id of MARKET_SEGMENT_IDS) sum.bySegment[id] += row.bySegment[id] || 0;
+      totals.set(row.key, sum);
+    }
+    const dateFactor = computeDateRequirementFactor(year, awardsMonth);
+    const pool = annualProductSnapshot(engine).map(p => ({
+      ...p, sold: 0, bySegment: createZeroSegmentMap(), ...totals.get(p.key),
+      technology: p.average / dateFactor, value: p.scores.value
+    }));
+    const selling = pool.filter(p => p.sold > 0);
+    const maximum = field => Math.max(0, ...selling.map(p => p[field] ?? 0));
+    const ratio = (score, max) => max > 0 ? score / max : 0;
+    const maxSold = maximum("sold"), maxTech = maximum("technology"), maxValue = maximum("value");
+    for (const p of selling) {
+      const markets = MARKET_SEGMENT_IDS.filter(id => p.bySegment[id] > 0).length;
+      p.grandPrix = w.sold * ratio(p.sold, maxSold) + w.technology * ratio(p.technology, maxTech) +
+        w.value * ratio(p.value ?? 0, maxValue) + w.markets * markets / MARKET_SEGMENT_IDS.length;
+    }
+    const rows = PC_AWARDS.map(([id, title, basePrize]) => {
+      const segment = MARKET_SEGMENT_IDS.includes(id);
+      const candidates = id === "grandPrix" ? selling : pool;
+      const score = p => segment ? p.bySegment[id] : p[id];
+      const winner = candidates.filter(p => Number.isFinite(score(p)) && score(p) > 0).sort((a,b) =>
+        score(b) - score(a) || b.sold - a.sold || a.cid - b.cid || a.slot - b.slot)[0];
+      const planned = Math.min(maxPrizeOku, Math.round(basePrize * prizeGrowth ** Math.max(0, year - firstYear))) * 10000;
+      return { id, title, planned, prize: winner ? planned : 0,
+        winner: winner ? { cid: winner.cid, slot: winner.slot, name: winner.name, key: winner.key, score: score(winner), sold: winner.sold, presetId: winner.presetId } : null };
+    });
+    return { kind: "awards", stage: "results", year, rows, revealed: 0, start, end, months: months.map(entry => entry.month) };
+  }
+
+  function validAnnualState(snapshot) {
+    const state = snapshot.annual;
+    if (!state || !(state.month === null || Number.isInteger(state.month)) ||
+        !Array.isArray(state.sales) || state.sales.length > ANNUAL_CONFIG.historyMonths) return false;
+    if (!state.sales.every(entry => Number.isInteger(entry?.month) && Array.isArray(entry.rows) &&
+        entry.rows.every(row => typeof row?.key === "string" && Number.isSafeInteger(row.sold) && row.sold >= 0 && row.bySegment))) return false;
+    const exhibition = state.exhibition;
+    if (exhibition !== null && (!Number.isInteger(exhibition?.year) || !exhibition.entrants ||
+        !Object.entries(exhibition.entrants).every(([cid, fee]) => COMPANY_MAP[cid] &&
+          (fee === 0 || fee === ANNUAL_CONFIG.exhibitionFee)))) return false;
+    const notice = state.notice;
+    if (notice === null) return true;
+    if (!notice || notice.year !== snapshot.BC || state.month !== calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE))) return false;
+    if (notice.kind === "exhibition") {
+      if (notice.stage === "register") return calcDisplayMonth(snapshot.BE) === ANNUAL_CONFIG.registrationMonth &&
+        exhibition?.year === notice.year && (notice.fee === 0 || notice.fee === ANNUAL_CONFIG.exhibitionFee);
+      if (notice.stage === "select") return calcDisplayMonth(snapshot.BE) === ANNUAL_CONFIG.exhibitionMonth &&
+        Array.isArray(notice.pool) && Array.isArray(notice.cpuKeys) && Array.isArray(notice.options);
+      return (notice.stage === "results" || notice.stage === "done") && (notice.stage === "done" || Array.isArray(notice.rows));
+    }
+    return notice.kind === "awards" && (notice.stage === "results" || notice.stage === "done") &&
+      Number.isInteger(notice.revealed) && notice.revealed >= 0 && notice.revealed <= PC_AWARDS.length &&
+      Array.isArray(notice.rows) && notice.rows.length === PC_AWARDS.length && Array.isArray(notice.months);
+  }
+
+
   class HardMakerEngine {
-    constructor(rng = () => Math.random(), { cpuThinker = null, devPrngSeed = null, demandPrngSeed = null } = {}) {
+    constructor(rng = () => Math.random(), { cpuThinker = null, devPrngSeed = null, demandPrngSeed = null, annualProgramEnabled = true } = {}) {
       this.rng = rng;
+      this.annualProgramEnabled = annualProgramEnabled;
       this._initialDevPrngSeed = devPrngSeed;
       this._initialDemandPrngSeed = demandPrngSeed;
       // GAMEPLAY-01では全企業共通ルール（負数在庫・資金超過・技術参照バグ防止済み）を常時適用
@@ -10300,6 +10945,7 @@
 
     resetToTitle() {
       this.phase = "title";
+      this.annual = createAnnualState();
       this.SS = 20000000;
       this.BC = 1989;
       this.BE = 0;
@@ -11702,9 +12348,76 @@
       return { ok: false, turnConsumed: false, message: "不正なコマンドです。", events };
     }
 
+
+    annualPending() {
+      return this.annual.notice && this.annual.notice.stage !== "done";
+    }
+
+    _beginAnnualProgram(year, month) {
+      if (!this.annualProgramEnabled) return;
+      const state = this.annual;
+      const absMonth = calcAbsMonth(year, month);
+      if (state.month === absMonth) return;
+      state.month = absMonth;
+      state.notice = null;
+      const live = this.getAliveCompanyIds();
+      const human = this.allCpuMode ? 0 : this.PM;
+      if (month === ANNUAL_CONFIG.registrationMonth) {
+        const fees = Object.fromEntries(live.map(cid => [cid, this.ST[cid][0] > ANNUAL_CONFIG.exhibitionFee ? ANNUAL_CONFIG.exhibitionFee : 0]));
+        state.exhibition = { year, entrants: {} };
+        for (const cid of live) {
+          if (cid === human) continue;
+          state.exhibition.entrants[cid] = fees[cid];
+          if (fees[cid]) postExtraordinaryCash(this, cid, -fees[cid]);
+        }
+        if (human) state.notice = { kind: "exhibition", stage: "register", year, fee: fees[human] };
+      } else if (month === ANNUAL_CONFIG.exhibitionMonth && state.exhibition?.year === year) {
+        const pool = annualProductSnapshot(this);
+        const entrants = state.exhibition.entrants;
+        const cpuKeys = live.filter(cid => cid !== human && Object.hasOwn(entrants, cid)).map(cid => chooseCpuExhibit(pool, cid)).filter(Boolean);
+        const options = Object.hasOwn(entrants, human) ? pool.filter(p => p.cid === human) : [];
+        const notice = { kind: "exhibition", stage: "select", year, pool, cpuKeys, options };
+        const results = options.length ? notice : settleExhibition(this, notice, null);
+        if (human) state.notice = results;
+      } else if (month === ANNUAL_CONFIG.awardsMonth) {
+        const notice = scorePcAwards(this, year);
+        for (const row of notice.rows) if (row.winner) postExtraordinaryCash(this, row.winner.cid, row.prize);
+        if (human) state.notice = notice;
+      }
+    }
+
+    respondToAnnualProgram(action, value) {
+      const notice = this.annual.notice;
+      if (this.phase !== "player_turn" || !this.annualPending()) return false;
+      if (notice.stage === "register" && action === "register" && typeof value === "boolean") {
+        if (value) {
+          this.annual.exhibition.entrants[this.PM] = notice.fee;
+          if (notice.fee) postExtraordinaryCash(this, this.PM, -notice.fee);
+        }
+        notice.stage = "done";
+        this._applyMonthlyFixedStep(this.PM);
+        this.evaluateAcquisitionAlerts({ playerId: this.PM, updateHistory: true });
+      } else if (notice.stage === "select" && action === "exhibit" && notice.options.some(p => p.key === value)) {
+        this.annual.notice = settleExhibition(this, notice, value);
+      } else if (notice.stage === "results" && notice.kind === "awards" &&
+                 (action === "reveal" || action === "revealAll") && notice.revealed < notice.rows.length &&
+                 value === notice.revealed) {
+        notice.revealed = action === "revealAll" ? notice.rows.length : notice.revealed + 1;
+      } else if (notice.stage === "results" && action === "close" &&
+                 (notice.kind === "exhibition" || notice.revealed === notice.rows.length)) {
+        notice.stage = "done";
+      } else {
+        return false;
+      }
+      this._syncPlayerLegacyArrays();
+      this.lastTurnSnapshot = this.captureSnapshot();
+      return true;
+    }
+
+
     // プレイヤー向けコマンド実行エントリポイント
     executeCommand(cmd, params = {}) {
-      if (this.phase !== "player_turn") {
+      if (this.phase !== "player_turn" || this.annualPending()) {
         return { ok: false, turnConsumed: false, message: "現在はコマンドを実行できません。", events: [] };
       }
       const events = [];
@@ -12431,6 +13144,7 @@
         ranking
       };
 
+      if (this.annualProgramEnabled) recordAnnualSales(this.annual.sales, marketRecord, this.products);
       this.lastMarketResult = marketRecord;
       this.lastMarketResolvedMonth = curAbs;
       if (this.eventState.month === curAbs) this.eventState.effects = { industry: {}, companies: {}, products: {} };
@@ -12572,6 +13286,7 @@
             events.push(publicEvent);
             this._recordActionHistory(publicEvent);
           }
+          this._beginAnnualProgram(this.BC, month);
           // 改修A：当月の行動順序リストを初期化
           this.monthlyTurnOrder = this._buildMonthlyTurnOrder();
           this.turnOrderIndex = 0;
@@ -12623,7 +13338,8 @@
           }
 
           // 全生存企業共通：手番開始時の月次固定処理
-          this._applyMonthlyFixedStep(cid);
+          const awaitingRegistration = !this.allCpuMode && cid === this.PM && this.annual.notice?.stage === "register";
+          if (!awaitingRegistration) this._applyMonthlyFixedStep(cid);
 
           if (this.allCpuMode || cid !== this.PM) {
             // CPU企業の手番：思考ルーチンがコマンド決定 → 共通エンジンが実行（個別販売は行わず月末一斉確定）
@@ -12653,7 +13369,7 @@
             this.lastReportEvents = cpuActsInTurn;
           }
           // GAMEPLAY-03/04A：確定済み市場結果を反映した最新財務・シェアから今月の買収アラートを評価
-          const alertReport = this.evaluateAcquisitionAlerts({ playerId: this.PM, updateHistory: true });
+          const alertReport = this.evaluateAcquisitionAlerts({ playerId: this.PM, updateHistory: !awaitingRegistration });
           this.lastTurnSnapshot = this.captureSnapshot();
           events.push({
             type: "player_turn_ready",
@@ -12798,6 +13514,7 @@
         turnIndex: this.turnIndex,
         devPrngState: normalizeDevPrngState(this.devPrngState),
         eventState: JSON.parse(JSON.stringify(this.eventState)),
+        annual: JSON.parse(JSON.stringify(this.annual)),
         demandPrngState: normalizeDemandPrngState(this.demandPrngState),
         currentMonthInitializedAbs: this.currentMonthInitializedAbs,
         currentMonthDemand: this.currentMonthDemand ? JSON.parse(JSON.stringify(this.currentMonthDemand)) : null,
@@ -12833,7 +13550,7 @@
     }
 
     importSnapshot(snap) {
-      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
+      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
       if (typeof snap.PM !== "number" || !COMPANY_MAP[snap.PM]) return false;
       if (!snap.monthlySalesHistory || typeof snap.monthlySalesHistory !== "object") return false;
       const prngVal = Number(snap.devPrngState);
@@ -12880,7 +13597,8 @@
 
       snap = migrateLegacySave(snap);
       const eventState = snap.eventState;
-      if (!validEventSnapshot(snap)) return false;
+      if (!validEventSnapshot(snap) || !validAnnualState(snap)) return false;
+      this.annual = JSON.parse(JSON.stringify(snap.annual));
       this.eventState = JSON.parse(JSON.stringify(eventState));
       this.allCpuMode = false;
       this.BC = snap.BC;
@@ -19734,9 +20452,33 @@
         };
         selector.addEventListener("change", refresh);
         medium?.addEventListener("change", refresh);
-        exec.addEventListener("click", () => runEngineCommand(cmdId, {
-          slot: Number(selector.value), confirm: true, medium: medium?.value
-        }));
+        exec.addEventListener("click", () => {
+          const selectedSlot = Number(selector.value);
+          const product = engine.products[engine.PM][selectedSlot];
+          const params = { slot: selectedSlot, confirm: true, medium: medium?.value };
+          const stock = Math.floor(product?.stock || 0);
+          if (!improvement || stock < 1) {
+            runEngineCommand(cmdId, params);
+            return;
+          }
+          openModal("在庫廃棄の確認", `
+            <p>在庫全てが廃棄になりますがよろしいですか？</p>
+            <div class="hint-box">NO.${selectedSlot} ${escapeHtml(product.name)}<br>
+              廃棄台数 ${stock.toLocaleString()}台（返金なし）</div>
+            <button id="mConfirmDiscard" class="ui-btn primary" type="button">廃棄して改良する</button>
+            <button id="mCancelDiscard" class="ui-btn" type="button">キャンセル</button>
+          `, {
+            role: "engineer",
+            onClose: () => openManagementProductForm(cmdId, { slot: selectedSlot }),
+            onReady: () => {
+              $("mConfirmDiscard").addEventListener("click", event => {
+                event.currentTarget.disabled = true;
+                runEngineCommand(cmdId, params);
+              }, { once: true });
+              $("mCancelDiscard").addEventListener("click", () => closeModal());
+            }
+          });
+        });
         $("mCancel").addEventListener("click", closeModal);
         refresh();
       }
@@ -21234,7 +21976,344 @@
     show();
   }
 
+
+
+  const annualDialog = $("annualProgramDialog");
+  const annualModalHome = document.createComment("annual modal mount");
+  $("ovModal").before(annualModalHome);
+  const annualTiming = { black: 700, venue: 700, audio: 650, repeat: 260 };
+  let annualView = null;
+
+  function annualPersist(notice, updates) {
+    Object.assign(notice.presentation ??= {}, updates);
+    engine.lastTurnSnapshot = engine.captureSnapshot();
+    saveAutosave();
+  }
+
+  function resetAnnualPresentation() {
+    if (!annualView) return;
+    clearTimeout(annualView.timer);
+    annualView = null;
+    closeModal({ invokeOnClose: false });
+    if (annualDialog.open) annualDialog.close();
+    annualModalHome.after($("ovModal"));
+    $("ovModal").classList.remove("annual-mounted");
+    annualDialog.replaceChildren();
+    audio.resetAnnualFade();
+  }
+
+  function annualFinish(action, value) {
+    if (!engine.respondToAnnualProgram(action, value)) return;
+    saveAutosave();
+    if (engine.annualPending()) {
+      startAnnualVenue();
+      return;
+    }
+    const awards = annualView?.notice.kind === "awards";
+    resetAnnualPresentation();
+    if (awards) {
+      audio.setAnnualFade(0, 0);
+      audio.setCeremony(false);
+      audio.setAnnualFade(1, annualTiming.audio);
+    }
+    renderAll();
+    collectAdvisorReports();
+    showPlayerTurnPrompt();
+    presentMonthEvents();
+  }
+
+  function annualLiveProduct(row) {
+    const product = engine.products[row.cid]?.[row.slot];
+    return product?.developed && annualProductKey(row.cid, product) === row.key ? product : null;
+  }
+
+  function annualModelColor(row) {
+    const id = row.presetId ?? annualLiveProduct(row)?.presetId;
+    const spec = getPresetSpec(id, PRODUCT_DESIGN_CONFIG);
+    return spec ? MARKET_SEGMENTS_CONFIG.segments[id]?.color ?? "#94a3b8" : "#fff";
+  }
+
+  const annualButton = (id, label) => '<button class="ui-btn" type="button" id="' + id + '">' + label + '</button>';
+  const annualCompany = cid => '<strong class="annual-company" style="--company:' + (COMPANY_COLORS[cid] || "#fff") +
+    '">' + escapeHtml(COMPANY_NAMES[cid]) + '</strong>';
+  const annualModel = row => '<strong class="annual-model" style="--model:' + annualModelColor(row) +
+    '">' + escapeHtml(row.name) + '</strong>';
+  const annualScore = (num, places = 0) => Number.isFinite(num) ? num.toFixed(places) : "―";
+
+  function openAnnualForm() {
+    const view = annualView;
+    const { notice } = view;
+    annualDialog.className = "annual-scene annual-form";
+    view.reference = false;
+    if (notice.stage === "register") {
+      openModal("夏のパソコン展示会　参加受付",
+        '<dl class="annual-form-data"><dt>開催月</dt><dd>8月</dd><dt>出展数</dt><dd>自社PC 1機種（8月に選択）</dd>' +
+        '<dt>参加費</dt><dd>50億円（6月支払い）' + (notice.fee ? '' : '。受付時の運営金が50億円以下のため、今回は無料です。') +
+        '</dd><dt>参加特典</dt><dd>出展機種の認知度が上がります。</dd></dl>' +
+        '<p>各性能・価格性能比の部門で受賞すれば、大きな宣伝効果が期待できます。</p>' +
+        annualButton("annualJoin", "参加する") + annualButton("annualSkip", "参加しない"), {
+          role: "secretary", hideHeaderClose: true,
+          dialogue: { message: "社長、8月にパソコン展示会が開催されます。出展機種は8月に選べます。6月・7月も開発や改良ができますよ。参加しますか？", mood: "happy", animate: true },
+          onReady: () => {
+            $("annualJoin").onclick = () => annualFinish("register", true);
+            $("annualSkip").onclick = () => annualFinish("register", false);
+          }
+        });
+      return;
+    }
+    openModal("夏のパソコン展示会　出展機種選択",
+      '<label for="annualProduct">出展する自社製品</label><select class="ui-input" id="annualProduct">' +
+      notice.options.map((p, i) => '<option value="' + i + '">NO.' + escapeHtml(p.slot) + ' ' + escapeHtml(p.name) +
+        '（' + escapeHtml(p.bits) + 'BIT）</option>').join("") + '</select><div id="annualProductDetail"></div>' +
+      annualButton("annualSubmit", "この機種を出展") + annualButton("annualReference", "メーカー別製品一覧"), {
+        role: "secretary", hideHeaderClose: true,
+        dialogue: { message: "出展する機種を1台選びましょう。ほかのメーカーの製品を確認してから決めることもできます。", animate: true },
+        onReady: body => {
+          const select = $("annualProduct");
+          select.value = String(Math.max(0, notice.options.findIndex(p => p.key === notice.presentation?.selection)));
+          const refresh = () => {
+            const row = notice.options[Number(select.value)];
+            if (!row) return;
+            const pc = annualLiveProduct(row);
+            const preset = row.presetId ?? pc?.presetId;
+            $("annualProductDetail").innerHTML = '<h3>' + annualModel(row) + ' / ' + escapeHtml(row.bits) + 'BIT</h3>' +
+              (formatPresetBadgeHtml(preset) || '設計タイプ不明') + formatSpecsChipsHtml(row.scores) +
+              '<dl class="annual-form-data"><dt>開発年月</dt><dd>' + escapeHtml(formatDevelopmentDate(pc)) +
+              '</dd><dt>販売価格</dt><dd>' + (pc && Number.isFinite(pc.price) ? formatYen(pc.price) : "―") +
+              '</dd><dt>現在の在庫</dt><dd>' + (pc && Number.isFinite(pc.stock) ? Math.floor(pc.stock).toLocaleString() + '台' : "―") +
+              '</dd><dt>現在の認知度</dt><dd>' + annualScore(row.awareness) +
+              '</dd><dt>価格性能比</dt><dd>' + annualScore(row.scores.value, 2) + '</dd></dl>';
+          };
+          refresh();
+          select.onchange = () => {
+            annualPersist(notice, { selection: notice.options[Number(select.value)].key });
+            refresh();
+          };
+          $("annualSubmit").onclick = () => annualFinish("exhibit", notice.options[Number(select.value)]?.key);
+          $("annualReference").onclick = () => {
+            view.scroll = body.scrollTop;
+            openAnnualReference(view.maker);
+          };
+          body.scrollTop = view.scroll || 0;
+        }
+      });
+  }
+
+  function openAnnualReference(cid) {
+    const view = annualView;
+    const companies = engine.getAliveCompanyIds();
+    const i = Math.max(0, companies.indexOf(cid));
+    view.maker = companies[i];
+    view.reference = true;
+    const company = engine.getPublicCompanyInfo(view.maker);
+    openModal("メーカー別製品一覧",
+      '<div class="product-browser-head">' + annualButton("annualPrevMaker", "前のメーカー") +
+      '<strong>' + escapeHtml(company.name) + '</strong>' + annualButton("annualNextMaker", "次のメーカー") + '</div>' +
+      '<div class="rival-pc-list product-browser-list">' +
+      (company.publicProducts.map(p => renderPublicProductRow(p)).join("") || '<p>現存製品なし</p>') +
+      '</div>' + annualButton("annualBack", "出展機種選択に戻る"), {
+        role: "secretary", headerCloseLabel: "戻る", onHeaderClose: openAnnualForm,
+        dialogue: { message: "各社の現存製品です。出展予定機種は結果発表でお知らせします。" },
+        onReady: () => {
+          $("annualPrevMaker").onclick = () => openAnnualReference(companies[(i + companies.length - 1) % companies.length]);
+          $("annualNextMaker").onclick = () => openAnnualReference(companies[(i + 1) % companies.length]);
+          $("annualBack").onclick = openAnnualForm;
+        }
+      });
+  }
+
+  function annualAwardBoard(notice) {
+    const ym = abs => Math.floor(abs / 12) + "年" + (abs % 12 + 1) + "月";
+    const duration = notice.end - notice.start + 1;
+    const partial = notice.months.length < duration;
+    return '<p class="annual-period">実販売集計 ' + ym(notice.start) + '〜' + ym(notice.end) +
+      (partial ? '　部分集計 ' + notice.months.length + '/' + duration + 'か月' : '') + '</p>' +
+      (partial ? '<details class="annual-coverage"><summary>集計できた月</summary>' +
+        (notice.months.map(ym).join("・") || "なし") + '</details>' : '') +
+      '<ol class="annual-awards">' + notice.rows.map((row, i) =>
+        '<li' + (i === 0 ? ' class="annual-grand-prix"' : '') + '><strong>' + escapeHtml(row.title) +
+        '</strong><span class="annual-winner"><span class="annual-company"></span><span class="annual-model">―</span></span>' +
+        '<span class="annual-prize">' + (row.planned / 10000).toLocaleString() + '億円</span></li>').join("") +
+      '</ol><p class="annual-period">賞金は予定額。該当なしは支給なし。</p><p class="annual-total"></p>';
+  }
+
+  function annualExhibitionBoard(notice) {
+    if (!notice.rows.length) return "<p>出展機種はありませんでした。</p>";
+    return '<ul class="annual-exhibits">' + notice.rows.map(p => '<li>' + annualCompany(p.cid) + ' ' + annualModel(p) +
+      '<span>認知度 ' + annualScore(p.awareness) + ' → ' + annualScore(p.after) + '</span></li>').join("") +
+      '</ul><dl class="annual-show-leads">' + SHOW_FIELDS.map(([key, title]) => {
+        const leaders = notice.rows.filter(p => p.wins.includes(key));
+        return '<dt>' + title + '</dt><dd>' + (leaders.map(p => annualCompany(p.cid) + ' ' + annualModel(p)).join(" ／ ") || "該当なし") +
+          (leaders.length ? "（" + annualScore(leaders[0].scores[key], key === "value" ? 2 : 0) + "）" : "") + "</dd>";
+      }).join("") + '</dl>';
+  }
+
+  function annualPresentationPhase(notice) {
+    return notice.presentation?.phase ?? (notice.kind === "awards" && notice.revealed > 0
+      ? (notice.revealed === notice.rows.length ? "summary" : "board") : "opening");
+  }
+
+  function renderAnnualBeat() {
+    const { notice } = annualView;
+    const phase = annualPresentationPhase(notice);
+    const awards = notice.kind === "awards";
+    const board = $("annualResults");
+    const visible = phase === "board" || phase === "summary";
+    board.hidden = !visible;
+    let message, mood = "normal";
+    const own = notice.rows.find(p => p.cid === engine.PM);
+    if (phase === "opening") {
+      mood = "happy";
+      message = awards ? "今年も年間PCアワードの季節がやってきました！" :
+        "今年も夏のパソコン展示会が始まりました！ 各メーカーの自信作が勢揃いしていますよ。";
+    } else if (phase === "intro") {
+      message = awards ? "今年はどのパソコンがグランプリの栄冠に輝くのでしょうか。いよいよ受賞機種の発表です！" :
+        own ? "わが社からは「" + own.name + "」を出展しています。来場者の反応が楽しみですね！" :
+          "わが社からの出展はありません。各社がどんな機種を披露するのか見てみましょう。";
+    } else if (phase === "close") {
+      mood = "happy";
+      message = awards ? "以上をもちまして、今年の年間PCアワードは終了です。来年も素晴らしい製品を送り出しましょう！" :
+        own ? "今年の展示会も無事終了しました。この宣伝効果を今後の販売につなげていきましょう！" :
+          "今年の展示会はこれで終了です。来年の出展も検討してみましょう。";
+    } else if (awards) {
+      const start = notice.rows.length - notice.revealed;
+      for (const [i, node] of [...board.querySelectorAll(".annual-winner")].entries()) {
+        if (i < start) continue;
+        const winner = notice.rows[i].winner;
+        const name = node.querySelector(".annual-company");
+        const model = node.querySelector(".annual-model");
+        if (winner) {
+          name.textContent = COMPANY_NAMES[winner.cid];
+          name.style.setProperty("--company", COMPANY_COLORS[winner.cid]);
+          model.textContent = winner.name;
+          model.style.setProperty("--model", annualModelColor(winner));
+        } else model.textContent = "該当なし";
+      }
+      if (phase === "summary") {
+        const won = notice.rows.filter(r => r.winner?.cid === engine.PM);
+        const amount = formatManYen(won.reduce((n, r) => n + r.prize, 0));
+        board.querySelector(".annual-total").textContent = "自社 " + won.length + "賞 ／ " + amount;
+        mood = won.length ? "happy" : "normal";
+        message = won.length ? "わが社は" + won.length + "賞を受賞し、賞金は合計" + amount + "です。おめでとうございます！" :
+          "今年、わが社の受賞はありませんでした。来年に向けて、受賞機種の強みを見ておきましょう。";
+      } else {
+        const row = notice.rows[start];
+        const winner = row?.winner;
+        mood = winner?.cid === engine.PM ? "happy" : row && !winner ? "worried" : "normal";
+        message = !row ? "それでは、家庭・入門部門賞から発表します。" :
+          winner ? row.title + "は、" + COMPANY_NAMES[winner.cid] + "の「" + winner.name + "」です！" +
+            (winner.cid === engine.PM ? " わが社の受賞です！" : "") : row.title + "は、該当なしです。";
+      }
+    } else {
+      mood = own ? "happy" : "normal";
+      const leads = own ? SHOW_FIELDS.filter(([key]) => own.wins.includes(key)).map(([,title]) => title) : [];
+      const gain = own ? own.after - own.awareness : 0;
+      message = own ? (leads.length ? "「" + own.name + "」が" + leads.join("・") + "で首位です！ " : "「" + own.name + "」は首位には届きませんでした。") +
+        (gain > 0 ? "認知度が" + Number(gain.toFixed(2)) + "ポイント上昇しました。" : "認知度は上限の100です。") :
+        (notice.rows.length ? "各項目の首位が発表されました。出展機種と結果をご覧ください。" : "今回は出展機種がありませんでした。");
+    }
+    $("annualAll").hidden = !(awards && phase === "board" && notice.revealed < notice.rows.length);
+    $("annualNext").textContent = phase === "close" ? "経営に戻る" : "次へ";
+    setModalDialogue({ message, mood, animate: true });
+  }
+
+  function advanceAnnualBeat(event, all = false) {
+    const view = annualView;
+    if (!view?.ready || event.repeat || event.detail > 1 || event.timeStamp - view.lastClick < annualTiming.repeat) return;
+    view.lastClick = event.timeStamp;
+    if (modalDialogue?.index < modalDialogue?.message.length) {
+      stopModalTyping();
+      modalDialogue.index = modalDialogue.message.length;
+      updateModalDialogue();
+      return;
+    }
+    const { notice } = view;
+    const awards = notice.kind === "awards";
+    const phase = annualPresentationPhase(notice);
+    let next = phase;
+    if (phase === "close") {
+      view.ready = false;
+      annualDialog.classList.add("annual-exit");
+      const duration = annualMotionTime(annualTiming.black);
+      if (awards) audio.setAnnualFade(0, duration);
+      view.timer = setTimeout(() => {
+        if (annualView === view) annualFinish("close");
+      }, duration);
+      return;
+    }
+    if (phase === "opening") next = "intro";
+    else if (phase === "intro") next = "board";
+    else if (phase === "summary" || !awards) next = "close";
+    else if (notice.revealed === notice.rows.length) next = "summary";
+    else if (engine.respondToAnnualProgram(all ? "revealAll" : "reveal", notice.revealed)) {
+      if (all) next = "summary";
+    }
+    annualPersist(notice, { phase: next });
+    renderAnnualBeat();
+    if (all) $("annualNext").focus({ preventScroll: true });
+  }
+
+  const annualMotionTime = ms => matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
+
+  function startAnnualVenue() {
+    const view = annualView;
+    const notice = engine.annual.notice;
+    const awards = notice.kind === "awards";
+    view.notice = notice;
+    view.ready = false;
+    annualDialog.className = "annual-scene annual-venue annual-darkening";
+    const title = awards ? "年間PCアワード" : "夏のパソコン展示会";
+    const art = awards ? "award_ceremony_bg.webp" : "exhibition_hall_bg.webp";
+    openModal(title, '<div class="annual-stage"><img class="annual-artwork" src="assets/' + art +
+      '" alt="" width="1672" height="941"><section id="annualResults" class="annual-board" aria-label="' + title +
+      'の結果" hidden>' + (awards ? annualAwardBoard(notice) : annualExhibitionBoard(notice)) + '</section></div>' +
+      '<footer class="annual-actions">' + annualButton("annualNext", "次へ") + annualButton("annualAll", "一括発表") + '</footer>',
+      { role: "secretary", hideHeaderClose: true, dialogue: { message: "" } });
+    $("annualNext").onclick = event => advanceAnnualBeat(event);
+    $("annualAll").onclick = event => advanceAnnualBeat(event, true);
+    const black = annualMotionTime(annualTiming.black), venue = annualMotionTime(annualTiming.venue);
+    if (awards) audio.setAnnualFade(0, black);
+    view.timer = setTimeout(() => {
+      if (annualView !== view) return;
+      annualDialog.classList.replace("annual-darkening", "annual-enter");
+      if (awards) {
+        audio.setCeremony(true);
+        audio.setAnnualFade(1, annualMotionTime(annualTiming.audio));
+      }
+      view.timer = setTimeout(() => {
+        if (annualView !== view) return;
+        annualDialog.classList.remove("annual-enter");
+        view.ready = true;
+        renderAnnualBeat();
+        $("annualNext").focus({ preventScroll: true });
+      }, venue);
+    }, black);
+  }
+
+  function showAnnualProgram() {
+    if (engine.phase !== "player_turn" || !engine.annualPending()) return false;
+    if (annualView) return true;
+    const notice = engine.annual.notice;
+    annualView = { notice, timer: null, ready: false, lastClick: -Infinity };
+    annualDialog.className = "annual-scene annual-form";
+    annualDialog.append($("ovModal"));
+    $("ovModal").classList.add("annual-mounted");
+    annualDialog.showModal();
+    if (notice.stage === "results") startAnnualVenue();
+    else openAnnualForm();
+    return true;
+  }
+
+  annualDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    if (annualView?.reference) openAnnualForm();
+  });
+  annualDialog.addEventListener("click", event => {
+    if (event.target.closest("#modalMsgMain")) advanceAnnualBeat(event);
+  });
+
   function presentMonthEvents() {
+    if (showAnnualProgram()) return;
     renderMonthEventButton();
     if (presentMonthEvents.lastMonth === engine.eventState.month) return;
     presentMonthEvents.lastMonth = engine.eventState.month;
@@ -21252,6 +22331,7 @@
   function finalizePhasePresentation({ cmdId = 0, cmdResult = null, afterNote = "", mainRendered = false } = {}) {
     if (!mainRendered || engine.phase !== "player_turn") renderAll();
     if (engine.phase === "player_turn") {
+      if (showAnnualProgram()) return;
       collectAdvisorReports();
       showPlayerTurnPrompt({ prefix: afterNote, role: cmdId === 9 ? "engineer" : "secretary" });
       presentMonthEvents();
@@ -21393,7 +22473,7 @@
   }
 
   function runEngineCommand(cmdId, params) {
-    if (stateUI.isReporting || stateUI.isExecutingTurn) return;
+    if (stateUI.isReporting || stateUI.isExecutingTurn || engine.annualPending()) return;
     audio.unlock();
     audio.primeBGM();
     stateUI.isExecutingTurn = true;
@@ -21680,7 +22760,9 @@
       showToast("セーブデータの読み込みに失敗しました");
       return false;
     }
-    presentMonthEvents.lastMonth = engine.eventState.month;
+    presentMonthEvents.lastMonth = engine.annualPending() ? null : engine.eventState.month;
+    resetAnnualPresentation();
+    audio.setCeremony(false);
     audio.unlock();
     audio.syncSeasonMonth(calcDisplayMonth(engine.BE));
     audio.playSE("confirm");
@@ -21692,14 +22774,17 @@
     renderAll();
     collectAdvisorReports({ resumed: true });
     showPlayerTurnPrompt({ prefix: `セーブデータ（Format v${SAVE_VERSION}）から再開しました！` });
+    showAnnualProgram();
     showToast(toastMsg);
     if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
     return true;
   }
 
   function renderAll({ deferPhaseOverlay = false } = {}) {
+    if (!engine.annualPending()) resetAnnualPresentation();
     if (engine.phase !== "player_turn") stopMainTyping();
     const showPhaseOverlays = !deferPhaseOverlay;
+    if (!$("annualProgramDialog").open) audio.setCeremony(showPhaseOverlays && engine.phase === "ending");
     $("ovTitle").classList.toggle("active", engine.phase === "title");
     $("ovSelect").classList.toggle("active", engine.phase === "select");
     $("ovSettlement").classList.toggle("active", showPhaseOverlays && engine.phase === "settlement");
@@ -21792,6 +22877,7 @@
     }
   });
   $("ovModal").addEventListener("click", (e) => {
+    if (annualView) return;
     if (e.target === $("ovModal") || e.target === $("modalUnit")) {
       audio.playSE("cancel");
       closeModal();
@@ -22088,7 +23174,7 @@
 
   window.addEventListener("keydown", (e) => {
     // 日本語IME変換中（isComposing / keyCode 229）はショートカットで横取りしない
-    if (e.isComposing || e.keyCode === 229) return;
+    if (e.isComposing || e.keyCode === 229 || $("annualProgramDialog").open) return;
     if (e.key === "Escape") {
       if ($("ovModal").classList.contains("active")) {
         audio.playSE("cancel");

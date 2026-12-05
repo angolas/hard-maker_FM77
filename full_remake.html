@@ -3299,6 +3299,33 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    flex: 1 1 auto;
+  }
+  .rci-rep-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    min-width: 38px;
+    padding: 2px 7px;
+    border-left: 1px solid rgba(148, 197, 255, 0.22);
+    border-right: 1px solid rgba(148, 197, 255, 0.22);
+    line-height: 1.1;
+  }
+  .rci-rep-lbl {
+    font-size: 10px;
+    font-weight: 800;
+    color: #93c5fd;
+    white-space: nowrap;
+  }
+  .rci-rep-val {
+    font-size: 15px;
+    font-weight: 900;
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .rci-strip-title {
     font-size: 11px;
@@ -3374,6 +3401,9 @@
 
   @media (max-width: 960px) and (min-width: 681px) {
     .rci-strip-btn { padding: 4px 8px 5px; gap: 6px; }
+    .rci-rep-box { min-width: 34px; padding: 1px 5px; }
+    .rci-rep-lbl { font-size: 9.2px; }
+    .rci-rep-val { font-size: 13px; }
     .rci-bars-wrap { gap: 6px; }
     .rci-col { width: 22px; gap: 1px; }
     .rci-meter { height: 24px; }
@@ -3387,6 +3417,9 @@
     .rci-strip-title { font-size: 9.8px; }
     .rci-strip-sub { font-size: 9.5px; }
     .rci-strip-hint { display: none; }
+    .rci-rep-box { min-width: 32px; padding: 1px 5px; gap: 1px; }
+    .rci-rep-lbl { font-size: 9px; }
+    .rci-rep-val { font-size: 13px; }
     .rci-bars-wrap { gap: 5px; }
     .rci-col { width: 20px; gap: 1px; }
     .rci-meter { width: 12px; height: 22px; }
@@ -4505,12 +4538,16 @@
       <dt>技術</dt><dd id="stTech">---</dd>
       <dt class="rsp-detail-only">シェア</dt><dd id="stShare" class="rsp-val-share rsp-detail-only">---</dd>
     </dl>
-    <!-- GAMEPLAY-04B2: 問屋需給（翌月見込み）インジケーター（クリックで市場情報を開く） -->
-    <button id="rciMarketWidget" class="rci-strip-btn" type="button" title="翌暦月の問屋需給見込み（現在在庫・現月予測・翌月期待需要から算出／売上保証ではありません） — クリックで市場情報を開く" aria-label="問屋需給（翌月見込み）インジケーター（クリックで市場情報を開く）">
+    <!-- GAMEPLAY-04B2/04D4A: 問屋需給（翌月見込み）＋企業評判インジケーター（クリックで市場情報を開く） -->
+    <button id="rciMarketWidget" class="rci-strip-btn" type="button" title="翌暦月の問屋需給見込み（現在在庫・現月予測・翌月期待需要から算出／売上保証ではありません） — クリックで市場情報を開く" aria-label="問屋需給（翌月見込み）と企業評判（クリックで市場情報を開く）">
       <span class="rci-strip-meta">
         <span id="rciStripTitle" class="rci-strip-title">問屋需給</span>
         <span id="rciTotalDemandText" class="rci-strip-sub num">翌月 ---</span>
         <span class="rci-strip-hint">＋供給不足 / －供給過剰</span>
+      </span>
+      <span id="rciReputationBox" class="rci-rep-box" aria-label="企業評判">
+        <span class="rci-rep-lbl">評判</span>
+        <span id="stReputation" class="rci-rep-val num">--</span>
       </span>
       <span id="rciBarsWrap" class="rci-bars-wrap num"></span>
     </button>
@@ -4832,8 +4869,97 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04D3-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D3-PRESENTATION-UI-POLISH-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04D4A-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D4A-CANDIDATE-1";
+
+  // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
+  const REPUTATION_CONFIG = Object.freeze({
+    min: 0,
+    max: 100,
+    neutral: 50,
+    initialByCompany: Object.freeze({ 1: 90, 2: 70, 3: 60, 4: 35, 5: 10 }),
+    segmentWeights: Object.freeze({ home: 0.50, business: 0.30, game: 0.20, professional: 0.10 }),
+    monthlyDecay: -1,
+    actions: Object.freeze({
+      develop: 3,
+      improve_product: 1,
+      advertise: Object.freeze({ magazine: 1, retail: 1, television: 2 })
+    }),
+    annual: Object.freeze({
+      exhibitionParticipate: 2,
+      exhibitionFirstPlace: 1,
+      awardGeneral: 2,
+      awardGrandPrix: 5
+    }),
+    existingEventDeltas: Object.freeze({
+      "SAL-01": 3,
+      "SAL-02": 2,
+      "SAL-04": 3,
+      "RND-06": 3,
+      "RND-09": 2,
+      "SAL-05": -3,
+      "RND-07": -8,
+      "FIN-01": -10
+    }),
+    newEventWeights: Object.freeze({
+      "REP-01": 0.50,
+      "REP-02": 0.50,
+      "REP-03": 0.30,
+      "REP-04": 0.25,
+      "REP-05": 0.50,
+      "REP-06": 0.50,
+      "REP-07": 0.50,
+      "REP-08": 0.30,
+      "REP-09": 0.25,
+      "REP-10": 0.15
+    })
+  });
+
+  function getInitialCompanyReputation(companyId, repCfg = REPUTATION_CONFIG) {
+    const cfg = repCfg || REPUTATION_CONFIG;
+    if (companyId !== null && companyId !== undefined && Object.hasOwn(cfg.initialByCompany, companyId)) {
+      return cfg.initialByCompany[companyId];
+    }
+    return cfg.neutral;
+  }
+
+  function normalizeReputation(value, repCfg = REPUTATION_CONFIG) {
+    const cfg = repCfg || REPUTATION_CONFIG;
+    if (value === null || value === undefined || value === "") return cfg.neutral;
+    const n = Number(value);
+    if (!Number.isFinite(n)) return cfg.neutral;
+    return Math.max(cfg.min, Math.min(cfg.max, Math.round(n)));
+  }
+
+  function isValidReputationValue(value, repCfg = REPUTATION_CONFIG) {
+    const cfg = repCfg || REPUTATION_CONFIG;
+    return typeof value === "number" && Number.isInteger(value) && value >= cfg.min && value <= cfg.max;
+  }
+
+  // 市場別販売倍率 M(R, segment) = 1 + ((R - 50) / 50) * W[segment]
+  function computeReputationMultiplier(reputation, segmentId, repCfg = REPUTATION_CONFIG) {
+    const cfg = repCfg || REPUTATION_CONFIG;
+    const r = normalizeReputation(reputation, cfg);
+    const w = (cfg.segmentWeights && Number.isFinite(Number(cfg.segmentWeights[segmentId])))
+      ? Number(cfg.segmentWeights[segmentId])
+      : 0;
+    return 1 + ((r - cfg.neutral) / 50) * w;
+  }
+
+  function getAdvertisingReputationGain(medium, repCfg = REPUTATION_CONFIG) {
+    const map = (repCfg || REPUTATION_CONFIG).actions.advertise;
+    return Object.hasOwn(map, medium) ? map[medium] : 0;
+  }
+
+  function formatReputationDelta(delta) {
+    const d = Math.round(Number(delta) || 0);
+    return d > 0 ? `+${d}` : (d < 0 ? `-${Math.abs(d)}` : "0");
+  }
+
+  function formatReputationChangeText(change) {
+    if (!change) return "";
+    return `企業評判 ${change.before} → ${change.after}（${formatReputationDelta(change.delta)}）`;
+  }
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -6312,7 +6438,7 @@
     return purchaseBucketFit(segmentFitScores(product, segmentId, config, reqMultiplier, minReqOrDate), "new");
   }
 
-  const NO_PURCHASE_FIT = Object.freeze({ normal: 0, adBase: 0, adFulfillment: 0, quality: 0 });
+  const NO_PURCHASE_FIT = Object.freeze({ normal: 0, adBase: 0, adFulfillment: 0, quality: 0, reputationMultiplier: 1 });
 
   function segmentFitScores(product, segmentId, config, reqMultiplier, minReqOrDate) {
     const cfg = config || MARKET_SEGMENTS_CONFIG;
@@ -6367,11 +6493,14 @@
     const eventFit = (product.eventPurchaseFit ?? 1) * (1 + (product.eventCheapBonus || 0) * eventClamp(1-x));
     const normal = gate.ok ? Math.min(1, Math.max(0, Math.min(1, perf * priceFit * promo * boost * affordable) * eventFit)) : 0;
     const householdAd = isHome && awareness > 0;
+    // 企業評判倍率 M(R, segment) は購入区分確定後の有効適合度 A へ 1 回だけ乗じるため倍率値のみ保持
+    const reputationMultiplier = computeReputationMultiplier(product.reputation, segmentId, REPUTATION_CONFIG);
     return {
       normal,
       adBase: householdAd ? 0.85 * awareness * priceFit * eventFit : 0,
       adFulfillment: householdAd ? Math.min(gate.actualCpu / gate.minCpu, gate.actualQualityQ / gate.minQualityQ) : 0,
-      quality: gate.actualQualityQ
+      quality: gate.actualQualityQ,
+      reputationMultiplier
     };
   }
 
@@ -6380,11 +6509,19 @@
     // Apply at evaluation so an in-progress v8 save with a fixed demand plan uses the new floor too.
     if (kind === "replacement" && segmentId === "home") minBandQuality *= MANAGEMENT_CONFIG.homeMarket.replacementBandRatio;
     const bandFits = quality + 1e-9 >= minBandQuality;
-    if (kind === "upgrade") return bandFits ? normal : 0;
-    const fulfillment = kind === "replacement" && minBandQuality > 0
-      ? Math.min(adFulfillment, quality / minBandQuality) : adFulfillment;
-    const advertising = adBase * Math.max(0, Math.min(1, (fulfillment - 0.5) / 0.5));
-    return Math.min(1, Math.max(bandFits ? normal : 0, advertising));
+    let baseFit;
+    if (kind === "upgrade") {
+      baseFit = bandFits ? normal : 0;
+    } else {
+      const fulfillment = kind === "replacement" && minBandQuality > 0
+        ? Math.min(adFulfillment, quality / minBandQuality) : adFulfillment;
+      const advertising = adBase * Math.max(0, Math.min(1, (fulfillment - 0.5) / 0.5));
+      baseFit = Math.min(1, Math.max(bandFits ? normal : 0, advertising));
+    }
+    // 元の有効適合度 A が 0 の購入区分は評判 100 でも 0 を維持
+    if (baseFit <= 0) return 0;
+    const repMult = Number.isFinite(scores.reputationMultiplier) ? scores.reputationMultiplier : 1;
+    return Math.min(1, Math.max(0, baseFit * repMult));
   }
 
   function evaluateProductFits(product, config = MARKET_SEGMENTS_CONFIG, reqMultipliers = null, minReqOrDate = null) {
@@ -6506,19 +6643,20 @@
       const promo = (Number.isFinite(p.promotionMultiplier) && p.promotionMultiplier > 0) ? p.promotionMultiplier : 1;
       const specs = normalizeProductSpecs(p.specs);
       const awareness = normalizeAwareness(p.awareness);
+      const reputation = normalizeReputation(p.reputation, REPUTATION_CONFIG);
       const fitBySegment = {};
       const scoresBySegment = {};
       const qualityQBySegment = {};
       for (const s of displayOrder) {
         const rm = (reqMultMap && Number.isFinite(Number(reqMultMap[s]))) ? Number(reqMultMap[s]) : 1.0;
-        const scores = segmentFitScores({ specs, price, awareness, promotionMultiplier: promo, eventPurchaseFit: p.eventPurchaseFit, eventCheapBonus: p.eventCheapBonus }, s, cfg, rm, minReq);
+        const scores = segmentFitScores({ specs, price, awareness, reputation, promotionMultiplier: promo, eventPurchaseFit: p.eventPurchaseFit, eventCheapBonus: p.eventCheapBonus }, s, cfg, rm, minReq);
         scoresBySegment[s] = scores;
         fitBySegment[s] = purchaseBucketFit(scores, "new");
         qualityQBySegment[s] = scores === NO_PURCHASE_FIT && specs ? computeProductSegmentQualityQ(specs, s, cfg) : scores.quality;
       }
       const specSig = specs ? `${specs.cpu},${specs.graphics},${specs.sound},${specs.memory}` : "NONE";
-      // 同一企業の同一4性能・価格・販促倍率を1つの競争候補へ集約（BIT・名称・スロット・原価差は統合）
-      const candSig = `${String(cid).padStart(2, "0")}|${specSig}|${price}|${promo.toFixed(6)}|${awareness}|${p.eventPurchaseFit ?? 1}|${p.eventCheapBonus || 0}`;
+      // 同一企業の同一4性能・価格・販促倍率・認知度・評判を1つの競争候補へ集約（BIT・名称・スロット・原価差は統合）
+      const candSig = `${String(cid).padStart(2, "0")}|${specSig}|${price}|${promo.toFixed(6)}|${awareness}|${reputation}|${p.eventPurchaseFit ?? 1}|${p.eventCheapBonus || 0}`;
       return {
         key: `${cid}-${slot}`,
         tieKey,
@@ -6533,6 +6671,7 @@
         price,
         promotionMultiplier: promo,
         awareness,
+        reputation,
         startStock: stockCap,
         stockCap,
         fitBySegment,
@@ -7381,6 +7520,11 @@
     let postTech = techBefore;
     let immediateTechGain = 0;
     let promoMultThisMonth = 1;
+    const repBefore = isValidReputationValue(own.reputation, REPUTATION_CONFIG)
+      ? own.reputation
+      : (engine && typeof engine.getCompanyReputation === "function" ? engine.getCompanyReputation(own.companyId) : REPUTATION_CONFIG.neutral);
+    let postReputation = repBefore;
+    const isNeutralRepTest = !!(engine && engine.reputationNeutralTestMode);
     let simProducts = (own.products || []).map((p) => ({
       id: p.id,
       name: p.name,
@@ -7401,6 +7545,7 @@
       immediateSpend = Math.max(0, Number(spec.devCost) || 0);
       immediateTechGain = calculateTechnologyGain("develop", { bits: spec.bits }, TECHNOLOGY_CONFIG);
       postTech = techBefore + immediateTechGain;
+      if (!isNeutralRepTest) postReputation = normalizeReputation(repBefore + REPUTATION_CONFIG.actions.develop, REPUTATION_CONFIG);
       const sl = Number(spec.slot);
       const presetId = getPresetSpec(spec.presetId, PRODUCT_DESIGN_CONFIG) ? spec.presetId : "balanced";
       const fallbackExp = getExpectedProductDesign(
@@ -7469,6 +7614,7 @@
         const ad = spec.type === "advertise" ? engine.getAdvertisingQuote(spec.medium, own.companyId) : null;
         if (design) {
           immediateSpend = design.costMan;
+          if (!isNeutralRepTest) postReputation = normalizeReputation(repBefore + REPUTATION_CONFIG.actions.improve_product, REPUTATION_CONFIG);
           Object.assign(product, applyImprovementDesign(product, design.expectedSpecs, design.expectedUnitCost));
           const luck = engine.getEventMultiplier("improvementLuck", own.companyId);
           if (luck !== 1) {
@@ -7479,6 +7625,7 @@
         } else if (ad) {
           immediateSpend = ad.costMan;
           product.awareness = normalizeAwareness(product.awareness + ad.gain);
+          if (!isNeutralRepTest) postReputation = normalizeReputation(repBefore + getAdvertisingReputationGain(spec.medium, REPUTATION_CONFIG), REPUTATION_CONFIG);
         }
       }
     } else if (spec.type === "sell_boost") {
@@ -7541,10 +7688,10 @@
     }
     const thisMonthPred = engine.predictMonthlyMarket({
       companyId: own.companyId,
-      overrides: { slotOverrides, promotionMultiplier: promoMultThisMonth }
+      overrides: { slotOverrides, promotionMultiplier: promoMultThisMonth, reputation: postReputation }
     });
     const baseDemandPred = (promoMultThisMonth !== 1)
-      ? engine.predictMonthlyMarket({ companyId: own.companyId, overrides: { slotOverrides, promotionMultiplier: 1 } })
+      ? engine.predictMonthlyMarket({ companyId: own.companyId, overrides: { slotOverrides, promotionMultiplier: 1, reputation: postReputation } })
       : thisMonthPred;
 
     // 当月の確定需要（揺らぎ・繰越込み）を共通APIから取得し、将来月は期待値（乱数1.0＋翌月繰越概算）で算出
@@ -7591,7 +7738,7 @@
     const curFitBySlotSeg = {};
     for (const p of activeDevProds) {
       curFitBySlotSeg[p.id] = p.specs
-        ? evaluateProductFits({ ...p, promotionMultiplier: 1, ...engine.getEventMarketFactors(own.companyId, engine.products[own.companyId][p.id]) }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq)
+        ? evaluateProductFits({ ...p, promotionMultiplier: 1, reputation: postReputation, ...engine.getEventMarketFactors(own.companyId, engine.products[own.companyId][p.id]) }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq)
         : createZeroSegmentMap();
     }
 
@@ -7630,7 +7777,10 @@
               v = 0;
             } else {
               const futRm = futDateFactor * (1 + (Number(curAdoptBonus[sid]) || 0));
-              const futFit = evaluateSegmentFit({ specs: p.specs, price: p.price, awareness: normalizeAwareness(p.awareness) * awarenessDecay }, sid, MARKET_SEGMENTS_CONFIG, futRm, futMinReq);
+              const futRep = isNeutralRepTest
+                ? REPUTATION_CONFIG.neutral
+                : Math.max(REPUTATION_CONFIG.min, postReputation + REPUTATION_CONFIG.monthlyDecay * m);
+              const futFit = evaluateSegmentFit({ specs: p.specs, price: p.price, awareness: normalizeAwareness(p.awareness) * awarenessDecay, reputation: futRep }, sid, MARKET_SEGMENTS_CONFIG, futRm, futMinReq);
               const curFit = curFitBySlotSeg[p.id][sid] || 0;
               if (futFit <= 0) {
                 v = 0; // 将来月で最低性能未達となった製品は需要0（当月適合度の無条件コピー禁止）
@@ -7907,7 +8057,14 @@
       (p) => p && p.developed && p.specs && p.unitCost > 0 && p.price > p.unitCost * 1.05
     );
 
-    // 月内共通キャッシュキー（年月・所有状態・自社黒字製品・競合公開状態を含め、状態変化で確実に無効化）
+    // 月内共通キャッシュキー（年月・所有状態・全社評判・自社黒字製品を含め、評判変化で確実に無効化）
+    const isNeutralRepTest = !!(engine && engine.reputationNeutralTestMode);
+    const ownRep = isValidReputationValue(own.reputation, REPUTATION_CONFIG)
+      ? own.reputation
+      : (engine && typeof engine.getCompanyReputation === "function" ? engine.getCompanyReputation(own.companyId) : REPUTATION_CONFIG.neutral);
+    const repSig = engine
+      ? COMPANY_IDS.map((cid) => (engine.ST[cid] && engine.ST[cid][9] !== 0 ? engine.getCompanyReputation(cid) : -1)).join(",")
+      : String(ownRep);
     const ownState = engine && engine.marketOwnership;
     const ownSig = ownState
       ? MARKET_SEGMENT_IDS.map((s) => `${ownState.neverOwnedBySegment[s]}/${ownState.activeInstalledBySegment[s]}/${ownState.replacementWaitingBySegment[s]}`).join(",")
@@ -7915,7 +8072,7 @@
     const prodSig = profitableProds
       .map((p) => `${p.id}:${p.price}:${p.unitCost}:${p.specs.cpu},${p.specs.graphics},${p.specs.sound},${p.specs.memory}:${p.awareness}`)
       .join("|");
-    const cacheKey = `${engine ? engine.currentMonthInitializedAbs : -1}|${engine ? engine.lastMarketResolvedMonth : -1}|${own.companyId}|${curYear}-${curMonth}|${H}|${ownSig}|${prodSig}`;
+    const cacheKey = `${engine ? engine.currentMonthInitializedAbs : -1}|${engine ? engine.lastMarketResolvedMonth : -1}|${own.companyId}|${curYear}-${curMonth}|${H}|${ownSig}|${repSig}|${prodSig}`;
     if (cfg.enableForecastCache && engine && engine._cpuHireForecastCache && engine._cpuHireForecastCache.has(cacheKey)) {
       return engine._cpuHireForecastCache.get(cacheKey);
     }
@@ -7947,7 +8104,7 @@
         }
       }
       uncBySegBySlot[p.id] = segMap;
-      curFitBySlotSeg[p.id] = evaluateProductFits({ ...p, promotionMultiplier: 1, ...engine.getEventMarketFactors(own.companyId, engine.products[own.companyId][p.id]) }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq);
+      curFitBySlotSeg[p.id] = evaluateProductFits({ ...p, promotionMultiplier: 1, reputation: ownRep, ...engine.getEventMarketFactors(own.companyId, engine.products[own.companyId][p.id]) }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq);
     }
 
     const perMonthBySlot = [];
@@ -7986,7 +8143,10 @@
           let v = baseSeg[sid] * (futD / curD);
           if (m > 0 && v > 0) {
             const futRm = futDateFactor * (1 + (Number(curAdoptBonus[sid]) || 0));
-            const futFit = evaluateSegmentFit({ specs: p.specs, price: p.price, awareness: normalizeAwareness(p.awareness) * awarenessDecay }, sid, MARKET_SEGMENTS_CONFIG, futRm, futMinReq);
+            const futRep = isNeutralRepTest
+              ? REPUTATION_CONFIG.neutral
+              : Math.max(REPUTATION_CONFIG.min, ownRep + REPUTATION_CONFIG.monthlyDecay * m);
+            const futFit = evaluateSegmentFit({ specs: p.specs, price: p.price, awareness: normalizeAwareness(p.awareness) * awarenessDecay, reputation: futRep }, sid, MARKET_SEGMENTS_CONFIG, futRm, futMinReq);
             const curFit = curFitBySlotSeg[p.id][sid] || 0;
             if (futFit <= 0) {
               v = 0; // 将来月で最低性能未達→陳腐化製品を需要に含めない
@@ -10230,18 +10390,19 @@
   }
 
   // =========================================================================
-  // 3. セーブ管理（GAMEPLAY-04B2A Format v7・旧v1〜v6保存領域を完全保護し分離保存）
+  // 3. セーブ管理（GAMEPLAY-04D4A Format v11・旧v1〜v10保存領域を完全保護し分離保存）
   // =========================================================================
+  const LEGACY_04D3_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d3_v10";
   const LEGACY_04D1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d1_v9";
-  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d3_v10";
+  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4a_v11";
   const LEGACY_04C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
   const LEGACY_04B2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2_v6";
   const LEGACY_04B1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b1_v5";
   const LEGACY_04B0_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b0_v4";
   const LEGACY_04A2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_v4";
   const LEGACY_04B2A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
-  const SAVE_FORMAT = "hard_maker_full_remake_v10";
-  const SAVE_VERSION = 10;
+  const SAVE_FORMAT = "hard_maker_full_remake_v11";
+  const SAVE_VERSION = 11;
 
   function isV7Save(snapshot) {
     return snapshot?.version === 7 && snapshot.format === "hard_maker_full_remake_v7";
@@ -10255,22 +10416,73 @@
     return snapshot?.version === 9 && snapshot.format === "hard_maker_full_remake_v9";
   }
 
+  function isV10Save(snapshot) {
+    return snapshot?.version === 10 && snapshot.format === "hard_maker_full_remake_v10";
+  }
+
+  function validReputationSnapshot(snapshot) {
+    if (!snapshot || typeof snapshot !== "object" || !snapshot.companyMeta || typeof snapshot.companyMeta !== "object") {
+      return false;
+    }
+    const decayM = snapshot.reputationDecayMonth;
+    if (decayM !== null && !Number.isInteger(decayM)) return false;
+    if (snapshot.BE > 0) {
+      const expectedAbs = calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE));
+      if (decayM !== expectedAbs) return false;
+    }
+    return COMPANY_IDS.every(cid => isValidReputationValue(snapshot.companyMeta?.[cid]?.reputation, REPUTATION_CONFIG));
+  }
+
+  function migrateCompanyMetaReputation(companyMeta, extraByCompany = null) {
+    return Object.fromEntries(COMPANY_IDS.map(id => [id, {
+      ...(companyMeta?.[id] || {}),
+      ...(extraByCompany ? extraByCompany(id) : {}),
+      reputation: getInitialCompanyReputation(id, REPUTATION_CONFIG)
+    }]));
+  }
+
   function migrateLegacySave(snapshot) {
-    if (isV9Save(snapshot)) return { ...snapshot, version: SAVE_VERSION, format: SAVE_FORMAT,
-      rulesSignature: RULES_SIGNATURE, annual: migrateAnnualState(snapshot) };
+    const absMonth = snapshot && snapshot.BE > 0 ? calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) : null;
+    if (isV10Save(snapshot)) {
+      const annualCopy = snapshot.annual ? JSON.parse(JSON.stringify(snapshot.annual)) : migrateAnnualState(snapshot);
+      // v10の発表途中セーブ（results/done）は既にv10時点で賞金・認知度が確定済みのため遡及加算しない
+      if (annualCopy?.notice && (annualCopy.notice.stage === "results" || annualCopy.notice.stage === "done")) {
+        annualCopy.notice.reputationApplied = true;
+      }
+      return {
+        ...snapshot,
+        version: SAVE_VERSION,
+        format: SAVE_FORMAT,
+        rulesSignature: RULES_SIGNATURE,
+        reputationDecayMonth: absMonth,
+        annual: annualCopy,
+        companyMeta: migrateCompanyMetaReputation(snapshot.companyMeta)
+      };
+    }
+    if (isV9Save(snapshot)) {
+      return {
+        ...snapshot,
+        version: SAVE_VERSION,
+        format: SAVE_FORMAT,
+        rulesSignature: RULES_SIGNATURE,
+        reputationDecayMonth: absMonth,
+        annual: migrateAnnualState(snapshot),
+        companyMeta: migrateCompanyMetaReputation(snapshot.companyMeta)
+      };
+    }
     const v7 = isV7Save(snapshot);
     if (!v7 && !isV8Save(snapshot)) return snapshot;
-    const month = snapshot.BE > 0 ? calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) : null;
     return {
       ...snapshot,
       version: SAVE_VERSION,
       format: SAVE_FORMAT,
       rulesSignature: RULES_SIGNATURE,
-      eventState: createEventState(snapshot.devPrngState, month),
+      reputationDecayMonth: absMonth,
+      eventState: createEventState(snapshot.devPrngState, absMonth),
       annual: migrateAnnualState(snapshot),
-      companyMeta: Object.fromEntries(COMPANY_IDS.map(id => [id, {
-        ...snapshot.companyMeta?.[id], fiscalSalesTax: (snapshot.ST[id]?.[1] || 0) * 0.03
-      }])),
+      companyMeta: migrateCompanyMetaReputation(snapshot.companyMeta, id => ({
+        fiscalSalesTax: (snapshot.ST[id]?.[1] || 0) * 0.03
+      })),
       products: v7 ? Object.fromEntries(COMPANY_IDS.map(id => [id, snapshot.products[id].map(product =>
         product ? { ...product, awareness: 0, lastImprovedYear: 0, lastImprovedMonth: 0 } : product
       )])) : snapshot.products
@@ -10297,7 +10509,9 @@
     loadAllFromStorage() {
       try {
         if (typeof localStorage === "undefined") return;
-        const raw = localStorage.getItem(SAVE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_04D1_SAVE_STORAGE_KEY) ??
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY) ??
+          localStorage.getItem(LEGACY_04D3_SAVE_STORAGE_KEY) ??
+          localStorage.getItem(LEGACY_04D1_SAVE_STORAGE_KEY) ??
           localStorage.getItem(LEGACY_04C_SAVE_STORAGE_KEY) ??
           localStorage.getItem(LEGACY_04B2A_SAVE_STORAGE_KEY);
         if (!raw) return;
@@ -10364,14 +10578,17 @@
           reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
-      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
-        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7・v8・v9・v10に対応）。" };
+      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
+        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v11に対応）。" };
       }
-      if ((data.version === SAVE_VERSION || isV9Save(data)) && !validEventSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
         return { ok: false, legacy: false, reason: "当月イベントまたは年度内税額の保存データが不正です。" };
       }
-      if (data.version === SAVE_VERSION && !validAnnualState(data)) {
+      if ((data.version === SAVE_VERSION || isV10Save(data)) && !validAnnualState(data)) {
         return { ok: false, legacy: false, reason: "年間行事の保存データが不正です。" };
+      }
+      if (data.version === SAVE_VERSION && !validReputationSnapshot(data)) {
+        return { ok: false, legacy: false, reason: "企業評判データ（0〜100の整数および月次減衰状態）が不正または欠落しています。" };
       }
       if (typeof data.PM !== "number" || !COMPANY_MAP[data.PM]) {
         return { ok: false, legacy: false, reason: "プレイヤー企業IDが不正です。" };
@@ -10562,8 +10779,9 @@
     };
   }
 
-  function createInitialCompanyMeta() {
+  function createInitialCompanyMeta(companyId = null) {
     return {
+      reputation: getInitialCompanyReputation(companyId, REPUTATION_CONFIG),
       lastMonthSold: 0,
       lastMonthRevenue: 0,
       fiscalSalesTax: 0,
@@ -10576,7 +10794,7 @@
   }
 
   const EVENT_RULES = Object.freeze({ companyChance: 0.25, industryChance: 0.20, cooldown: 3, historyLimit: 1500 });
-  const EVENT_ROLES = { MFG: "engineer", HR: "general_affairs", RND: "engineer", SAL: "sales", IND: "secretary", HIS: "secretary", FIN: "general_affairs" };
+  const EVENT_ROLES = { MFG: "engineer", HR: "general_affairs", RND: "engineer", SAL: "sales", REP: "sales", IND: "secretary", HIS: "secretary", FIN: "general_affairs" };
   const eventClamp = (n, low = 0, high = 1) => Math.max(low, Math.min(high, n));
   const eventScore = (p) => Object.values(p.specs || {}).reduce((sum, n) => sum + n, 0) / 4;
   const MAX_PRODUCT_NAME_LENGTH = 15;
@@ -10901,6 +11119,17 @@
     ["SAL-04", "有名人が愛用", 1, "awareness", 40, "有名人が愛用していると伝わり、認知度が上がりました。", null, c => eventBest(c.products, p => p.lastSold + p.awareness)],
     ["SAL-05", "雑誌で酷評される", 1, "awareness", -25, "雑誌の厳しい評価で、対象製品の認知度が下がりました。", c => 0.2 + 2*c.worstValue, c => eventBest(c.products.filter(p => p.awareness > 0), p => p.price / (1000 * Math.max(1,c.score(p))))],
     ["SAL-06", "競合製品との比較記事", 1, "purchaseFit", 0.8, "比較記事の影響で、今月は対象製品が選ばれにくくなります。", c => eventClamp((c.rivalScore-c.lowScore)/20,0,3), c => eventBest(c.products.filter(p => c.score(p) < c.rivalScore), p => -c.score(p))],
+    // GAMEPLAY-04D4A: 企業評判専用ランダムイベント（好事5種・災難5種）
+    ["REP-01", "顧客満足度調査で高評価", REPUTATION_CONFIG.newEventWeights["REP-01"], "reputation", 5, "顧客満足度調査で当社が高く評価されました！ブランドへの信頼が高まっています。", c => c.products.length > 0 ? 1 : 0, null, null, null, 3, "sales"],
+    ["REP-02", "アフターサービスが好評", REPUTATION_CONFIG.newEventWeights["REP-02"], "reputation", 5, "ユーザーへの丁寧なサポート対応が好評を博し、企業評判が上がりました！", c => c.products.length > 0 ? 1 : 0, null, null, null, 3, "sales"],
+    ["REP-03", "テレビの企業特集で紹介される", REPUTATION_CONFIG.newEventWeights["REP-03"], "reputation", 8, "テレビの企業特集で当社の取り組みが紹介され、世間の評価が大きく高まりました！", null, null, null, null, 12, "sales"],
+    ["REP-04", "企業イメージ調査で上位に選出", REPUTATION_CONFIG.newEventWeights["REP-04"], "reputation", 10, "最新の企業イメージ調査で当社が上位に選ばれました！素晴らしい追い風です。", null, null, null, null, 12, "sales"],
+    ["REP-05", "地域への社会貢献活動が評価される", REPUTATION_CONFIG.newEventWeights["REP-05"], "reputation", 5, "地域での社会貢献活動が新聞等で取り上げられ、企業への信頼が高まりました。", null, null, null, null, 3, "general_affairs"],
+    ["REP-06", "アフターサービスへの苦情が相次ぐ", REPUTATION_CONFIG.newEventWeights["REP-06"], "reputation", -5, "サポート窓口への苦情が相次いでおり、企業の評判に傷がついてしまいました……。", c => c.products.length > 0 ? 1 : 0, null, null, null, 3, "sales"],
+    ["REP-07", "販売店とのトラブルが報道される", REPUTATION_CONFIG.newEventWeights["REP-07"], "reputation", -5, "一部販売店との取引トラブルが業界紙に報じられ、評判が下がってしまいました。", c => c.products.length > 0 ? 1 : 0, null, null, null, 3, "sales"],
+    ["REP-08", "誇大広告が問題になる", REPUTATION_CONFIG.newEventWeights["REP-08"], "reputation", -8, "当社の広告表現が誇大ではないかと指摘され、世間の信頼を損ねてしまいました……。", null, null, null, null, 12, "general_affairs"],
+    ["REP-09", "製品の品質管理体制が問題視される", REPUTATION_CONFIG.newEventWeights["REP-09"], "reputation", -10, "社長、出荷製品の品質管理体制に厳しい指摘が入り、企業評判が大きく下がりました……。", c => c.products.length > 0 ? 1 : 0, null, null, null, 12, "engineer"],
+    ["REP-10", "企業不祥事がマスコミに報道される", REPUTATION_CONFIG.newEventWeights["REP-10"], "reputation", -15, "社長、大変です！不祥事がマスコミで大きく報じられ、当社の信頼が大きく傷つきました……。", null, null, null, null, 12, "general_affairs"],
     ["IND-01", "パソコンブーム", 1, "demand", { home: 1.4 }, "今月は家庭・入門向けの需要が40%増えます。"],
     ["IND-02", "人気PCゲームの発売", 1, "demand", { game: 1.4 }, "今月はゲーム・ホビー向けの需要が40%増えます。"],
     ["IND-03", "企業のOA化推進", 1, "demand", { business: 1.4 }, "今月はビジネス向けの需要が40%増えます。"],
@@ -10913,17 +11142,18 @@
     ["HIS-02", "消費税率5%へ", 0, "tax", 0.05, "1997年4月販売分から税率は5%です。", null, null, null, [1997,4]],
     ["HIS-03", "消費税率8%へ", 0, "tax", 0.08, "2014年4月販売分から税率は8%です。", null, null, null, [2014,4]],
     ["HIS-04", "消費税率10%へ", 0, "tax", 0.10, "2019年10月販売分から税率は10%です。", null, null, null, [2019,10]]
-  ].map(([id, name, weight, effect, value, report, condition, target, season, date, cooldown = EVENT_RULES.cooldown]) => {
+  ].map(([id, name, weight, effect, value, report, condition, target, season, date, cooldown = EVENT_RULES.cooldown, roleOverride = null]) => {
     const category = id.split("-")[0];
     const temporary = ["capacity","productionCost","typhoon","developmentCost","improvementLuck","research","advertisingCost","purchaseFit","demand","cheapBonus"].includes(effect);
-    return Object.freeze({ id, name, category, role: EVENT_ROLES[category], weight, effect, value, report, condition, target, season, date, temporary, cooldown });
+    return Object.freeze({ id, name, category, role: roleOverride || EVENT_ROLES[category], weight, effect, value, report, condition, target, season, date, temporary, cooldown });
   });
   const EVENT_TAX_SCHEDULE = EVENT_DEFINITIONS.filter(d => d.date);
   const INDUSTRY_EVENTS = EVENT_DEFINITIONS.filter(def => def.category === "IND");
   const COMPANY_EVENTS = EVENT_DEFINITIONS.filter(def => def.category !== "IND" && !def.date);
   const ADVERSE_EVENT_IDS = new Set([
     "MFG-04", "MFG-05", "MFG-06", "MFG-07", "HR-04", "HR-05", "HR-06",
-    "RND-04", "RND-05", "RND-07", "FIN-01", "SAL-05", "SAL-06", "IND-05", "IND-09"
+    "RND-04", "RND-05", "RND-07", "FIN-01", "SAL-05", "SAL-06", "IND-05", "IND-09",
+    "REP-06", "REP-07", "REP-08", "REP-09", "REP-10"
   ]);
   const EVENT_PRESENTATION = {
     favorable: { label: "好事", mood: "happy" },
@@ -11105,16 +11335,31 @@
         (state.effects.products[cid] ??= {})[eventProductKey(target)] = v;
         detail = `購買評価 ${Math.round(v*100)}%`;
         break;
+      case "reputation": {
+        const repChange = engine.changeReputation(cid, v, `event:${def.id}`, { year, month });
+        actual = { reputation: repChange };
+        detail = formatReputationChangeText(repChange);
+        break;
+      }
       default:
         if (def.effect !== "tax") effects[def.effect] = v;
         detail = def.report;
+    }
+    // 既存8種のイベント連動：元効果を維持したまま企業評判を確定適用（恒久増減）
+    if (cid && def.effect !== "reputation" && Object.hasOwn(REPUTATION_CONFIG.existingEventDeltas, def.id)) {
+      const repDelta = REPUTATION_CONFIG.existingEventDeltas[def.id];
+      const repChange = engine.changeReputation(cid, repDelta, `event:${def.id}`, { year, month });
+      actual = actual ? { ...actual, reputation: repChange } : { reputation: repChange };
+      const repText = formatReputationChangeText(repChange);
+      detail = detail ? `${detail}／${repText}` : repText;
     }
     const product = target && def.effect !== "transfer" ? target : null;
     const record = { id: def.id, name: def.name, year, month, companyId: cid, role: def.role, effect: def.effect,
       report: def.report, detail, temporary: def.temporary, productSlot: product?.id ?? null,
       productKey: product ? eventProductKey(product) : null, productName: product?.name ?? null, actual };
     // Log only public effects for rivals; keep private before/after costs and exact discarded units in the engine record.
-    record.publicDetail = def.effect === "taxPenalty" ? "追徴課税・罰金／全製品の認知度が低下" : def.effect === "unitCost" || def.effect === "productStock" || def.effect === "typhoon" ? def.report : detail;
+    const pubRepSuffix = actual?.reputation ? `／${formatReputationChangeText(actual.reputation)}` : "";
+    record.publicDetail = def.effect === "taxPenalty" ? `追徴課税・罰金／全製品の認知度が低下${pubRepSuffix}` : def.effect === "unitCost" || def.effect === "productStock" || def.effect === "typhoon" ? def.report : detail;
     return record;
   }
 
@@ -11205,9 +11450,11 @@
       const after = normalizeAwareness(p.awareness + ANNUAL_CONFIG.baseAwareness + ANNUAL_CONFIG.firstPlaceAwareness * wins.length);
       const product = engine.products[p.cid][p.slot];
       if (annualProductKey(p.cid, product) === p.key) product.awareness = after;
-      return { ...p, wins, after };
+      const repDelta = REPUTATION_CONFIG.annual.exhibitionParticipate + REPUTATION_CONFIG.annual.exhibitionFirstPlace * wins.length;
+      const reputationChange = engine.changeReputation(p.cid, repDelta, "exhibition", { year: notice.year, month: ANNUAL_CONFIG.exhibitionMonth, wins: wins.length });
+      return { ...p, wins, after, reputationChange };
     });
-    return { kind: "exhibition", stage: "results", year: notice.year, playerKey, rows };
+    return { kind: "exhibition", stage: "results", year: notice.year, playerKey, rows, reputationApplied: true };
   }
 
   function scorePcAwards(engine, year) {
@@ -11276,9 +11523,11 @@
 
 
   class HardMakerEngine {
-    constructor(rng = () => Math.random(), { cpuThinker = null, devPrngSeed = null, demandPrngSeed = null, annualProgramEnabled = true } = {}) {
+    constructor(rng = () => Math.random(), { cpuThinker = null, devPrngSeed = null, demandPrngSeed = null, annualProgramEnabled = true, reputationNeutralTestMode = false } = {}) {
       this.rng = rng;
       this.annualProgramEnabled = annualProgramEnabled;
+      // 検証ハーネス専用（通常GUIには露出しない）：中立評判50固定・評判変動/REPイベント無効化で04D3回帰比較
+      this.reputationNeutralTestMode = !!reputationNeutralTestMode;
       this._initialDevPrngSeed = devPrngSeed;
       this._initialDemandPrngSeed = demandPrngSeed;
       // GAMEPLAY-01では全企業共通ルール（負数在庫・資金超過・技術参照バグ防止済み）を常時適用
@@ -11287,6 +11536,53 @@
       this.allCpuMode = false;
       this.debugCpuLogToConsole = false;
       this.resetToTitle();
+    }
+
+    // 企業評判の正規取得・共通変更経路（存続企業のみ・整数0..100クランプ）
+    getCompanyReputation(companyId = this.PM) {
+      if (this.reputationNeutralTestMode) return REPUTATION_CONFIG.neutral;
+      const meta = this.companyMeta && this.companyMeta[companyId];
+      if (!meta || !isValidReputationValue(meta.reputation, REPUTATION_CONFIG)) {
+        return getInitialCompanyReputation(companyId, REPUTATION_CONFIG);
+      }
+      return meta.reputation;
+    }
+
+    changeReputation(companyId, delta, reason = "", detail = null) {
+      const st = this.ST && this.ST[companyId];
+      const meta = this.companyMeta && this.companyMeta[companyId];
+      const reqDelta = Math.round(Number(delta) || 0);
+      if (!st || st[9] === 0 || !meta) {
+        const cur = meta && isValidReputationValue(meta.reputation, REPUTATION_CONFIG) ? meta.reputation : 0;
+        return { applied: false, companyId, before: cur, after: cur, requestedDelta: reqDelta, delta: 0, reason };
+      }
+      if (this.reputationNeutralTestMode) {
+        return { applied: false, companyId, before: REPUTATION_CONFIG.neutral, after: REPUTATION_CONFIG.neutral, requestedDelta: reqDelta, delta: 0, reason };
+      }
+      const before = this.getCompanyReputation(companyId);
+      const after = Math.max(REPUTATION_CONFIG.min, Math.min(REPUTATION_CONFIG.max, Math.round(before + reqDelta)));
+      const actualDelta = after - before;
+      meta.reputation = after;
+      const result = {
+        applied: true,
+        companyId,
+        before,
+        after,
+        requestedDelta: reqDelta,
+        delta: actualDelta,
+        reason,
+        year: detail && Number.isInteger(detail.year) ? detail.year : this.BC,
+        month: detail && Number.isInteger(detail.month) ? detail.month : calcDisplayMonth(this.BE > 0 ? this.BE : 1)
+      };
+      if (typeof this.onReputationChange === "function") {
+        this.onReputationChange(result);
+      }
+      return result;
+    }
+
+    // 後続フェーズのプレイヤー専用依頼イベント（成功時上昇・契約失敗時低下）向けの共通評判更新経路
+    applyRequestReputationOutcome(companyId, delta, reason = "player_request") {
+      return this.changeReputation(companyId, delta, reason);
     }
 
     // 開発専用PRNGを1ステップ進める（cmd2開発成功確定時のみ呼び出すこと）
@@ -11327,6 +11623,7 @@
       this.demandPrngState = normalizeDemandPrngState(demandSeedRaw);
       // Stage B/C: 当月固定需要・月初確定済みガード・先月未充足需要・有限市場稼働機所有状態・固定要求倍率
       this.currentMonthInitializedAbs = null;
+      this.reputationDecayMonth = null;
       this.currentMonthDemand = null;
       this.prevMonthUnsatisfiedBySegment = createZeroSegmentMap();
       this.marketOwnership = createInitialMarketOwnership(MARKET_SEGMENTS_CONFIG, MARKET_LIFECYCLE_CONFIG);
@@ -11347,7 +11644,7 @@
         this.ST[c.id] = c.initialST.slice();
         this.products[c.id] = Array.from({ length: MAX_PRODUCT_SLOTS }, (_, slot) => createEmptyProductSlot(slot));
         this.UDByCompany[c.id] = 2;
-        this.companyMeta[c.id] = createInitialCompanyMeta();
+        this.companyMeta[c.id] = createInitialCompanyMeta(this.reputationNeutralTestMode ? null : c.id);
         this.lastValidShares[c.id] = c.initialST[7];
       }
 
@@ -11901,11 +12198,14 @@
         .map(def => ({ def }));
       const industry = random() < EVENT_RULES.industryChance ? choose(INDUSTRY_EVENTS, null) : null;
       const companyIds = this.getAliveCompanyIds();
+      const companyEventPool = this.reputationNeutralTestMode
+        ? COMPANY_EVENTS.filter(def => def.category !== "REP")
+        : COMPANY_EVENTS;
       let contextFor;
       const individual = companyIds.map(id => {
         if (random() >= EVENT_RULES.companyChance) return null;
         contextFor ??= buildEventContexts(this, companyIds);
-        return choose(COMPANY_EVENTS, contextFor(id));
+        return choose(companyEventPool, contextFor(id));
       });
       for (const entry of [...fixed, industry, ...individual].filter(Boolean)) {
         const record = applyMonthlyEvent(this, entry, year, month);
@@ -12038,6 +12338,7 @@
         salary: st[5],
         tech: st[6],
         share: st[7],
+        reputation: st[9] !== 0 ? this.getCompanyReputation(companyId) : 0,
         totalSoldUnits: st[8],
         buyPrice: st[9] !== 0 ? this.getCompanyBuyPrice(companyId) : 0,
         // 他社向け公開製品情報（製造原価・正確な在庫台数は非公開とし、性能・プリセット・販売中フラグのみ公開）
@@ -12089,6 +12390,7 @@
         salary: st[5],
         tech: st[6],
         share: st[7],
+        reputation: st[9] !== 0 ? this.getCompanyReputation(companyId) : 0,
         totalSoldUnits: st[8],
         monthlyPayroll,
         maxProduction: this.getMaxProduction(companyId),
@@ -12342,9 +12644,10 @@
         };
         meta.modelSeq = (meta.modelSeq || 0) + 1;
         this.usedProductNames.add(canonicalProductName(name));
+        const repChange = this.changeReputation(companyId, REPUTATION_CONFIG.actions.develop, "develop", { year, month });
 
         const fitBySegment = evaluateProductFits(
-          { specs, price, promotionMultiplier: 1 },
+          { specs, price, promotionMultiplier: 1, reputation: this.getCompanyReputation(companyId) },
           MARKET_SEGMENTS_CONFIG,
           this.getCurrentRequirementMultipliers(),
           { year, month }
@@ -12369,6 +12672,7 @@
           oldTech,
           newTech: st[6],
           techGain,
+          reputationChange: repChange,
           fitBySegment
         };
 
@@ -12389,14 +12693,16 @@
           developedTech: oldTech,
           oldTech,
           newTech: st[6],
-          techGain
+          techGain,
+          reputationChange: repChange
         });
 
         return {
           ok: true,
           turnConsumed: true,
           developedProduct: developedSummary,
-          message: `NO.${U}「${name}」(${bits}BIT・${preset.label})を開発！（実原価 ${unitCost.toLocaleString()}円 / 定価 ${price.toLocaleString()}円 / 技術 +${techGain.toLocaleString()}）`,
+          reputationChange: repChange,
+          message: `NO.${U}「${name}」(${bits}BIT・${preset.label})を開発！（実原価 ${unitCost.toLocaleString()}円 / 定価 ${price.toLocaleString()}円 / 技術 +${techGain.toLocaleString()} / 評判 ${repChange.before}→${repChange.after}）`,
           events
         };
       }
@@ -12641,6 +12947,7 @@
         const details = { productSlot: slot, productName: product.name, costMan: cost };
         let message;
         let improvedProduct;
+        let repChange;
         if (improvement) {
           const discardedStock = product.stock;
           const beforeSpecs = { ...product.specs };
@@ -12655,21 +12962,26 @@
           Object.assign(product, improved, {
             lastImprovedYear: year, lastImprovedMonth: month
           });
+          repChange = this.changeReputation(companyId, REPUTATION_CONFIG.actions.improve_product, "improve_product", { year, month });
           details.discardedStock = discardedStock;
+          details.reputationChange = repChange;
           improvedProduct = {
             slot, name: product.name, bits: product.bits, presetId: product.presetId,
             costMan: cost, discardedStock, beforeSpecs, beforeUnitCost,
-            specs: { ...improved.specs }, unitCost: improved.unitCost
+            specs: { ...improved.specs }, unitCost: improved.unitCost,
+            reputationChange: repChange
           };
-          message = `『${product.name}』を改良しました（旧在庫 ${Math.floor(discardedStock).toLocaleString()}台を廃棄）。`;
+          message = `『${product.name}』を改良しました（旧在庫 ${Math.floor(discardedStock).toLocaleString()}台を廃棄／${formatReputationChangeText(repChange)}）。`;
         } else {
           product.awareness = normalizeAwareness(normalizeAwareness(product.awareness) + option.gain);
+          repChange = this.changeReputation(companyId, getAdvertisingReputationGain(params.medium, REPUTATION_CONFIG), `advertise:${params.medium}`, { year, month });
           details.mediumLabel = option.label;
           details.awareness = product.awareness;
-          message = `『${product.name}』の${option.label}を実施。今月の販売時の認知度は${Math.round(product.awareness)}です。`;
+          details.reputationChange = repChange;
+          message = `『${product.name}』の${option.label}を実施。今月の販売時の認知度は${Math.round(product.awareness)}です（${formatReputationChangeText(repChange)}）。`;
         }
         pushActionEvent(action, details);
-        return { ok: true, turnConsumed: true, message, events, improvedProduct };
+        return { ok: true, turnConsumed: true, message, events, improvedProduct, reputationChange: repChange };
       }
 
       // 10: 他社情報確認（ターン消費なし）
@@ -12741,7 +13053,26 @@
         if (human) state.notice = results;
       } else if (month === ANNUAL_CONFIG.awardsMonth) {
         const notice = scorePcAwards(this, year);
-        for (const row of notice.rows) if (row.winner) postExtraordinaryCash(this, row.winner.cid, row.prize);
+        const repAgg = {};
+        for (const row of notice.rows) {
+          if (row.winner) {
+            postExtraordinaryCash(this, row.winner.cid, row.prize);
+            const repDelta = row.id === "grandPrix"
+              ? REPUTATION_CONFIG.annual.awardGrandPrix
+              : REPUTATION_CONFIG.annual.awardGeneral;
+            const rc = this.changeReputation(row.winner.cid, repDelta, row.id === "grandPrix" ? "award_grand_prix" : "award_general", { year, month, awardId: row.id });
+            row.reputationChange = rc;
+            if (!repAgg[row.winner.cid]) {
+              repAgg[row.winner.cid] = { companyId: row.winner.cid, before: rc.before, after: rc.after, requestedDelta: rc.requestedDelta, delta: rc.delta };
+            } else {
+              repAgg[row.winner.cid].after = rc.after;
+              repAgg[row.winner.cid].requestedDelta += rc.requestedDelta;
+              repAgg[row.winner.cid].delta = repAgg[row.winner.cid].after - repAgg[row.winner.cid].before;
+            }
+          }
+        }
+        notice.reputationByCompany = repAgg;
+        notice.reputationApplied = true;
         if (human) state.notice = notice;
       }
     }
@@ -12844,8 +13175,10 @@
         if (!this.ST[cid] || this.ST[cid][9] === 0) continue;
         const prods = this.products[cid] || [];
         let compPromo = this.UDByCompany[cid] === 1 ? promoMult : 1;
-        if (overrides && cid === companyId && overrides.promotionMultiplier !== undefined) {
-          compPromo = overrides.promotionMultiplier;
+        let compRep = this.getCompanyReputation(cid);
+        if (overrides && cid === companyId) {
+          if (overrides.promotionMultiplier !== undefined) compPromo = overrides.promotionMultiplier;
+          if (overrides.reputation !== undefined) compRep = normalizeReputation(overrides.reputation, REPUTATION_CONFIG);
         }
 
         for (let slot = 0; slot < MAX_PRODUCT_SLOTS; slot++) {
@@ -12877,6 +13210,7 @@
                 price,
                 stock,
                 awareness: normalizeAwareness(slotOv.awareness ?? p.awareness),
+                reputation: slotOv.reputation !== undefined ? normalizeReputation(slotOv.reputation, REPUTATION_CONFIG) : compRep,
                 promotionMultiplier: compPromo,
                 ...(withEvents ? this.getEventMarketFactors(cid, name === p.name ? p : null) : {})
               });
@@ -12895,6 +13229,7 @@
                 price: p.price,
                 stock: Math.max(0, Math.floor(p.stock)),
                 awareness: normalizeAwareness(p.awareness),
+                reputation: compRep,
                 promotionMultiplier: compPromo,
                 ...(withEvents ? this.getEventMarketFactors(cid, p) : {})
               });
@@ -12913,12 +13248,23 @@
       return { home: 1, game: 1, business: 1, professional: 1 };
     }
 
-    // GAMEPLAY-04B2 Stage B/C: 月初1回のみ退役・要求倍率・当月需要（揺らぎ＋繰越＋新規/更新）を確定・固定する
+    // GAMEPLAY-04B2 Stage B/C + 04D4A: 月初1回のみ評判自然減衰・イベント・退役・要求倍率・当月需要を確定・固定する
     _initializeMonthStart(year, month) {
       if (this.BE <= 0) return null;
       const curAbs = calcAbsMonth(year, month);
       if (this.currentMonthInitializedAbs === curAbs && this.currentMonthDemand && this.currentMonthDemand.absMonth === curAbs) {
         return this.currentMonthDemand;
+      }
+
+      // GAMEPLAY-04D4A: 企業評判の月次自然減衰（-1）。開始1989年4月は非適用、以後の月境界でイベント・手番前に1回のみ適用
+      if (this.reputationDecayMonth !== curAbs) {
+        const startAbs = calcAbsMonth(1989, 4);
+        if (curAbs > startAbs) {
+          for (const cid of this.getAliveCompanyIds()) {
+            this.changeReputation(cid, REPUTATION_CONFIG.monthlyDecay, "monthly_decay", { year, month });
+          }
+        }
+        this.reputationDecayMonth = curAbs;
       }
 
       this.beginMonthlyEvents(year, month);
@@ -13239,10 +13585,14 @@
         projectedProducts = curProducts.map((p) => {
           const it = curPred.byKey[`${p.companyId}-${p.slot}`];
           const sold = it ? Math.max(0, Math.floor(it.sold)) : 0;
+          const nextRep = this.reputationNeutralTestMode
+            ? REPUTATION_CONFIG.neutral
+            : Math.max(REPUTATION_CONFIG.min, normalizeReputation(p.reputation, REPUTATION_CONFIG) + REPUTATION_CONFIG.monthlyDecay);
           return {
             ...p,
             stock: Math.max(0, Math.floor(p.stock) - sold),
             awareness: p.awareness * MANAGEMENT_CONFIG.awarenessDecay,
+            reputation: nextRep,
             promotionMultiplier: 1 // 販促は当月末で終了するため翌月は1.0
           };
         });
@@ -13266,10 +13616,16 @@
         targetYear = this.BC;
         targetMonth = 4;
         const nextAbs = calcAbsMonth(targetYear, targetMonth);
-        projectedProducts = this.buildMarketSnapshotProducts({ companyId: this.PM, withEvents: false }).map((p) => ({
-          ...p,
-          promotionMultiplier: 1
-        }));
+        projectedProducts = this.buildMarketSnapshotProducts({ companyId: this.PM, withEvents: false }).map((p) => {
+          const decayNext = !this.reputationNeutralTestMode && nextAbs > calcAbsMonth(1989, 4);
+          return {
+            ...p,
+            reputation: decayNext
+              ? Math.max(REPUTATION_CONFIG.min, normalizeReputation(p.reputation, REPUTATION_CONFIG) + REPUTATION_CONFIG.monthlyDecay)
+              : p.reputation,
+            promotionMultiplier: 1
+          };
+        });
         nextBase = getBaseSegmentDemands(targetYear, targetMonth, MARKET_SEGMENTS_CONFIG);
         estCarry = computeCarryCandidates(this.prevMonthUnsatisfiedBySegment, nextBase, MARKET_DEMAND_DYNAMICS_CONFIG, MARKET_SEGMENTS_CONFIG);
 
@@ -13877,6 +14233,7 @@
         annual: JSON.parse(JSON.stringify(this.annual)),
         demandPrngState: normalizeDemandPrngState(this.demandPrngState),
         currentMonthInitializedAbs: this.currentMonthInitializedAbs,
+        reputationDecayMonth: this.reputationDecayMonth,
         currentMonthDemand: this.currentMonthDemand ? JSON.parse(JSON.stringify(this.currentMonthDemand)) : null,
         prevMonthUnsatisfiedBySegment: { ...createZeroSegmentMap(), ...(this.prevMonthUnsatisfiedBySegment || {}) },
         marketOwnership: cloneMarketOwnership(this.marketOwnership, MARKET_SEGMENTS_CONFIG),
@@ -13910,7 +14267,8 @@
     }
 
     importSnapshot(snap) {
-      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
+      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
+      if (snap.version === SAVE_VERSION && !validReputationSnapshot(snap)) return false;
       if (typeof snap.PM !== "number" || !COMPANY_MAP[snap.PM]) return false;
       if (!snap.monthlySalesHistory || typeof snap.monthlySalesHistory !== "object") return false;
       const prngVal = Number(snap.devPrngState);
@@ -13957,7 +14315,7 @@
 
       snap = migrateLegacySave(snap);
       const eventState = snap.eventState;
-      if (!validEventSnapshot(snap) || !validAnnualState(snap)) return false;
+      if (!validEventSnapshot(snap) || !validAnnualState(snap) || !validReputationSnapshot(snap)) return false;
       this.annual = JSON.parse(JSON.stringify(snap.annual));
       this.eventState = JSON.parse(JSON.stringify(eventState));
       this.allCpuMode = false;
@@ -13970,6 +14328,7 @@
       this.devPrngState = normalizeDevPrngState(prngVal);
       this.demandPrngState = normalizeDemandPrngState(demPrngVal);
       this.currentMonthInitializedAbs = Number.isInteger(snap.currentMonthInitializedAbs) ? snap.currentMonthInitializedAbs : null;
+      this.reputationDecayMonth = Number.isInteger(snap.reputationDecayMonth) ? snap.reputationDecayMonth : null;
       this.currentMonthDemand = snap.currentMonthDemand ? JSON.parse(JSON.stringify(snap.currentMonthDemand)) : null;
       this.prevMonthUnsatisfiedBySegment = { ...createZeroSegmentMap(), ...(snap.prevMonthUnsatisfiedBySegment || {}) };
       this.marketOwnership = snap.marketOwnership
@@ -14004,7 +14363,7 @@
         this.products[cid] = snap.products[cid].map((p, slot) => cloneProductSlot(p, slot));
         this.UDByCompany[cid] = (snap.UDByCompany && snap.UDByCompany[cid]) ? snap.UDByCompany[cid] : 2;
         this.companyMeta[cid] = {
-          ...createInitialCompanyMeta(),
+          ...createInitialCompanyMeta(cid),
           ...(snap.companyMeta && snap.companyMeta[cid] ? snap.companyMeta[cid] : {})
         };
         this.monthlySalesHistory[cid] = Array.isArray(snap.monthlySalesHistory[cid])
@@ -14929,7 +15288,7 @@
               segAnchor = MARKET_SEGMENTS_CONFIG.segments[p.presetId].budgetYen;
             } else if (p.specs) {
               const fits = evaluateProductFits(
-                { specs: p.specs, price: Math.max(p.price, p.unitCost * 1.3), promotionMultiplier: 1 },
+                { specs: p.specs, price: Math.max(p.price, p.unitCost * 1.3), promotionMultiplier: 1, reputation: own.reputation },
                 MARKET_SEGMENTS_CONFIG,
                 engine.getCurrentRequirementMultipliers(),
                 { year: own.year, month: own.month }
@@ -18017,7 +18376,7 @@
     `;
   }
 
-  function buildSegmentFitBarsHtml(specs, price) {
+  function buildSegmentFitBarsHtml(specs, price, opts = {}) {
     if (!specs) return "";
     const curYear = (engine && Number.isInteger(engine.BC)) ? engine.BC : 1989;
     const curMonth = (engine && Number.isInteger(engine.BE)) ? calcDisplayMonth(engine.BE > 0 ? engine.BE : 1) : 4;
@@ -18025,7 +18384,10 @@
     const reqMult = (engine && typeof engine.getCurrentRequirementMultipliers === "function")
       ? engine.getCurrentRequirementMultipliers()
       : null;
-    const fits = evaluateProductFits({ specs, price, promotionMultiplier: 1 }, MARKET_SEGMENTS_CONFIG, reqMult, minReq);
+    const rep = opts && opts.reputation !== undefined
+      ? normalizeReputation(opts.reputation, REPUTATION_CONFIG)
+      : (engine && engine.PM ? engine.getCompanyReputation(engine.PM) : REPUTATION_CONFIG.neutral);
+    const fits = evaluateProductFits({ specs, price, promotionMultiplier: 1, reputation: rep }, MARKET_SEGMENTS_CONFIG, reqMult, minReq);
     return `
       <div class="spec-bar-list num">
         ${MARKET_SEGMENT_IDS.map((sid) => {
@@ -18180,12 +18542,16 @@
       $("stSalary").textContent = formatManYen(st[5]);
       $("stTech").textContent = Math.round(st[6]).toLocaleString("ja-JP");
       $("stShare").textContent = formatShare(st[7], { decimals: 1 });
+      const repEl = $("stReputation");
+      if (repEl) repEl.textContent = String(engine.getCompanyReputation(engine.PM));
     } else {
       drawDotLogo($("hudLogoCanvas"), 0);
       $("rspCompanyTitle").textContent = "自社ステータス";
       for (const id of ["stCash", "stSales", "stExpense", "stProfit", "stStaff", "stSalary", "stTech", "stShare"]) {
         $(id).textContent = "---";
       }
+      const repEl = $("stReputation");
+      if (repEl) repEl.textContent = "--";
       $("stCash").classList.remove("rsp-val-neg");
       $("stProfit").classList.remove("rsp-val-neg");
     }
@@ -18611,6 +18977,7 @@
       ["社員数",     `${Math.round(st[4]).toLocaleString("ja-JP")}人`, "", false],
       ["給料（月給）", formatManYen(st[5]), "", false],
       ["技術",       Math.round(st[6]).toLocaleString("ja-JP"), "", false],
+      ["評判",       st[9] ? String(engine.getCompanyReputation(cid)) : "—", "", false],
       ["シェア（直近12か月）", formatShare(st[7], { decimals: 1 }), `直近12か月販売: ${Math.floor(engine.getRolling12MonthSales(cid)).toLocaleString()}台 ／ 歴代累計: ${Math.floor(st[8]).toLocaleString()}台`, false]
     ];
 
@@ -20782,7 +21149,7 @@
         <label for="mAdvertisingMedium">広告の種類</label>
         <select id="mAdvertisingMedium" class="ui-input">
           ${Object.entries(MANAGEMENT_CONFIG.advertising).map(([id, ad]) => `
-            <option value="${id}">${ad.label} ／ ${formatManYen(engine.getAdvertisingQuote(id).costMan)} ／ 認知度 +${ad.gain}</option>`).join("")}
+            <option value="${id}">${ad.label} ／ ${formatManYen(engine.getAdvertisingQuote(id).costMan)} ／ 認知度 +${ad.gain} ／ 評判 +${getAdvertisingReputationGain(id)}</option>`).join("")}
         </select>`}
       <div id="mManagementPreview" class="hint-box num"></div>
       <button id="mExec" class="ui-btn primary" type="button">${improvement ? "旧在庫を廃棄して改良する" : "宣伝を実行する"}</button>
@@ -20806,8 +21173,8 @@
           const cost = option.costMan;
           const costText = Number.isInteger(cost) ? formatManYen(cost) : formatYen(cost * 10000);
           const details = improvement
-            ? `廃棄予定 ${Math.floor(product.stock).toLocaleString()}台（返金なし）`
-            : `認知度 ${Math.round(product.awareness)} → ${Math.round(normalizeAwareness(product.awareness + option.gain))}（当月販売時）`;
+            ? `廃棄予定 ${Math.floor(product.stock).toLocaleString()}台（返金なし） ／ 評判 +${REPUTATION_CONFIG.actions.improve_product}`
+            : `認知度 ${Math.round(product.awareness)} → ${Math.round(normalizeAwareness(product.awareness + option.gain))}（当月販売時） ／ 評判 +${getAdvertisingReputationGain(medium.value)}`;
           info.textContent = `費用 ${costText} ／ ${details}${canAfford ? "" : " ／ 資金不足"}`;
         };
         selector.addEventListener("change", refresh);
@@ -21249,9 +21616,11 @@
             const occupied = engine.SD[selectedSlot][4] !== 0;
             const curDemand = engine.getCurrentMonthSegmentDemands().total;
 
+            const previewRep = normalizeReputation(engine.getCompanyReputation(engine.PM) + REPUTATION_CONFIG.actions.develop, REPUTATION_CONFIG);
             const pred = engine.predictMonthlyMarket({
               companyId: engine.PM,
               overrides: {
+                reputation: previewRep,
                 slotOverrides: {
                   [selectedSlot]: {
                     bits: selectedBits,
@@ -21285,7 +21654,7 @@
               (expProfit < 0 ? " <strong>⚠ 期待原価を下回る赤字価格です</strong>" : "") + "<br>" +
               `<div style="margin-top:4px;font-size:10.5px;color:#334155;font-weight:700;">期待性能とぶれ幅（現在技術 ${Math.round(curTech).toLocaleString()} 基準）:</div>` +
               `<div class="spec-mini-chips" style="margin-bottom:5px;">${specRangeRow}</div>` +
-              (exp ? `<div style="margin-top:4px;"><div style="font-size:10.5px;color:#334155;font-weight:700;margin-bottom:3px;">期待値ベース 4部門適合度（参考）</div>${buildSegmentFitBarsHtml(exp.expectedSpecs, p)}</div>` : "") +
+              (exp ? `<div style="margin-top:4px;"><div style="font-size:10.5px;color:#334155;font-weight:700;margin-bottom:3px;">期待値ベース 4部門適合度（参考）</div>${buildSegmentFitBarsHtml(exp.expectedSpecs, p, { reputation: previewRep })}</div>` : "") +
               `<div style="margin-top:5px;">期待値ベース想定月間需要（供給十分時）: <strong>約 ${refDemand.toLocaleString()}台</strong></div>` +
               `<div style="font-size:10px;color:#475569;margin-top:2px;">※実際の4性能と1台原価は「開発する」実行時の運で確定します。推奨価格ボタンは期待原価と市場予算帯からの参考値です。</div>` +
               (occupied ? `<br><strong>※ NO.${selectedSlot} は開発済みです（空き枠を選択してください）</strong>` : "");
@@ -21880,7 +22249,7 @@
                   <span class="dock-logo-pill"><canvas id="viewLogo_${i}" width="78" height="12"></canvas></span>
                   <span><strong>${COMPANY_NAMES[i]}</strong><br><span style="font-size:11px;color:#64748b;">${isSelf ? "自社" : (alive ? "ライバル（生存）" : "買収済（倒産）")}</span></span>
                 </span>
-                <span class="comp-pick-right num"><strong>ｼｪｱ ${shareTxt}</strong><br><span style="color:#2563eb;font-size:10px;">詳細を見る ▶</span></span>
+                <span class="comp-pick-right num"><strong>ｼｪｱ ${shareTxt} ／ 評判 ${alive ? engine.getCompanyReputation(i) : "—"}</strong><br><span style="color:#2563eb;font-size:10px;">詳細を見る ▶</span></span>
               </button>
             `;
           }).join("")}
@@ -22071,7 +22440,8 @@
     const current = MARKET_SEGMENT_IDS.map((segment) =>
       [segment, checkProductMinimumRequirements(product, segment, min)]);
     const live = current.filter(([, gate]) => gate.ok).map(([segment]) => segment);
-    const advertisedHome = !live.includes("home") && evaluateSegmentFit(product, "home", MARKET_SEGMENTS_CONFIG, 1, min) > 0;
+    const rep = engine && engine.PM ? engine.getCompanyReputation(engine.PM) : REPUTATION_CONFIG.neutral;
+    const advertisedHome = !live.includes("home") && evaluateSegmentFit({ ...product, reputation: rep }, "home", MARKET_SEGMENTS_CONFIG, 1, min) > 0;
     if (!live.length) return { level: advertisedHome ? 1 : 2, live, advertisedHome };
     if (!primary) return { level: 0, live };
     const [, gate] = current.find(([segment]) => segment === primary);
@@ -22262,7 +22632,11 @@
     const transition = (before, after) => `${formatNum(before)} → ${formatNum(after)}`;
     const formatNum = n => Number(n).toLocaleString("ja-JP", { maximumFractionDigits: 2 });
     const escape = text => `<p>${escapeHtml(text)}</p>`;
+    const repLine = actual?.reputation ? escape(formatReputationChangeText(actual.reputation)) : "";
     if (recipient && actual?.staff != null) return escape(`${COMPANY_NAMES[item.companyId]}から ${formatNum(actual.staff)}人が移籍`);
+    if (item.effect === "reputation" && actual?.reputation) {
+      return repLine;
+    }
     if (item.effect === "productSpecs" && actual?.beforeSpecs) {
       const keys = { cpu: "CPU", graphics: "グラフィック", sound: "サウンド", memory: "メモリ" };
       const lines = Object.entries(keys).map(([key, label]) => {
@@ -22272,15 +22646,15 @@
         return `<tr><th>${label}</th><td>${transition(before, after)}（${change > 0 ? "+" : ""}${formatNum(change)}）</td></tr>`;
       });
       if (item.id === "RND-07") lines.push(`<tr><th>認知度</th><td>${transition(actual.awarenessBefore, actual.awarenessAfter)}</td></tr>`);
-      return `<table class="info-table num event-effect-table"><tbody>${lines.join("")}</tbody></table>`;
+      return `<table class="info-table num event-effect-table"><tbody>${lines.join("")}</tbody></table>${repLine}`;
     }
     if (item.effect === "extraordinaryIncome" && actual) {
-      return escape(`臨時収入 ${amount(actual.cashDelta)}／運営金 ${amount(actual.cashBefore)} → ${amount(actual.cashAfter)}`);
+      return escape(`臨時収入 ${amount(actual.cashDelta)}／運営金 ${amount(actual.cashBefore)} → ${amount(actual.cashAfter)}`) + repLine;
     }
     if (item.effect === "taxPenalty" && actual) {
       const affected = actual.awareness.map(p => `<li>${escapeHtml(p.name)}：${transition(p.before, p.after)}</li>`).join("");
       return escape(`追徴・罰金 ${amount(-actual.cashDelta)}／運営金 ${amount(actual.cashBefore)} → ${amount(actual.cashAfter)}`)
-        + (affected ? `<p>認知度（全製品・最大20ポイント減）</p><ul>${affected}</ul>` : "<p>対象製品なし</p>");
+        + (affected ? `<p>認知度（全製品・最大20ポイント減）</p><ul>${affected}</ul>` : "<p>対象製品なし</p>") + repLine;
     }
     if (item.detail !== item.report) return escape(item.detail);
     const fields = {
@@ -22294,7 +22668,7 @@
       cheapBonus: () => `低価格製品の購買評価 最大+${pct(value)}`,
       tax: () => `売上への税率 ${pct(value)}`
     };
-    return escape(fields[item.effect]?.() ?? item.detail);
+    return escape(fields[item.effect]?.() ?? item.detail) + repLine;
   }
 
   function openMonthEvents() {
@@ -22311,6 +22685,7 @@
       const duration = item.effect === "tax" ? "この販売月から適用"
         : item.effect === "productSpecs" || item.effect === "unitCost" ? "恒久的な変更"
         : item.effect === "typhoon" ? "生産能力は今月限定・在庫廃棄は適用済み"
+        : item.temporary && item.actual?.reputation ? "今月限定（企業評判は発生時に適用済み）"
         : item.temporary ? "今月限定" : "発生時に適用済み";
       openModal(`${item.year}年${item.month}月のイベント（${index+1}/${items.length}）`, `
         <article class="hint-box month-event-card">
@@ -22553,9 +22928,12 @@
       if (phase === "summary") {
         const won = notice.rows.filter(r => r.winner?.cid === engine.PM);
         const amount = formatManYen(won.reduce((n, r) => n + r.prize, 0));
-        board.querySelector(".annual-total").textContent = "自社 " + won.length + "賞 ／ " + amount;
+        const ownRep = notice.reputationByCompany?.[engine.PM] || null;
+        const repShort = ownRep ? ` ／ 評判 ${ownRep.before}→${ownRep.after}（${formatReputationDelta(ownRep.delta)}）` : "";
+        board.querySelector(".annual-total").textContent = "自社 " + won.length + "賞 ／ " + amount + repShort;
         mood = won.length ? "happy" : "normal";
-        message = won.length ? "わが社は" + won.length + "賞を受賞し、賞金は合計" + amount + "です。おめでとうございます！" :
+        const repTalk = ownRep ? ` ${formatReputationChangeText(ownRep)}です。` : "";
+        message = won.length ? "わが社は" + won.length + "賞を受賞し、賞金は合計" + amount + "です。" + repTalk + "おめでとうございます！" :
           "今年、わが社の受賞はありませんでした。来年に向けて、受賞機種の強みを見ておきましょう。";
       } else {
         const row = notice.rows[start];
@@ -22569,8 +22947,10 @@
       mood = own ? "happy" : "normal";
       const leads = own ? SHOW_FIELDS.filter(([key]) => own.wins.includes(key)).map(([,title]) => title) : [];
       const gain = own ? own.after - own.awareness : 0;
+      const ownRep = own?.reputationChange || null;
+      const repTalk = ownRep ? ` ${formatReputationChangeText(ownRep)}。` : "";
       message = own ? (leads.length ? "「" + own.name + "」が" + leads.join("・") + "で首位です！ " : "「" + own.name + "」は首位には届きませんでした。") +
-        (gain > 0 ? "認知度が" + Number(gain.toFixed(2)) + "ポイント上昇しました。" : "認知度は上限の100です。") :
+        (gain > 0 ? "認知度が" + Number(gain.toFixed(2)) + "ポイント上昇しました。" : "認知度は上限の100です。") + repTalk :
         (notice.rows.length ? "各項目の首位が発表されました。出展機種と結果をご覧ください。" : "今回は出展機種がありませんでした。");
     }
     $("annualAll").hidden = !(awards && phase === "board" && notice.revealed < notice.rows.length);
@@ -22770,6 +23150,7 @@
             <th>1台あたり粗利益</th>
             <td class="${isLoss ? "val-neg" : "val-pos"}"><strong>${formatYen(margin, { signed: true })}</strong></td>
           </tr>
+          ${devInfo.reputationChange ? `<tr><th>企業評判</th><td>${devInfo.reputationChange.before} → <strong>${devInfo.reputationChange.after}</strong>（${formatReputationDelta(devInfo.reputationChange.delta)}）</td></tr>` : ""}
         </tbody>
       </table>
 
@@ -22811,6 +23192,7 @@
           <tr><th>1台あたりの製造原価</th><td>${formatYen(info.beforeUnitCost)} → <strong>${formatYen(info.unitCost)}</strong>（${delta(-saved, "円")}）</td></tr>
           <tr><th>1台あたりの粗利増加額</th><td>${saved ? delta(saved, "円") : "0円（変化なし）"}</td></tr>
           <tr><th>廃棄した旧在庫</th><td>${Math.floor(info.discardedStock).toLocaleString()}台</td></tr>
+          ${info.reputationChange ? `<tr><th>企業評判</th><td>${info.reputationChange.before} → <strong>${info.reputationChange.after}</strong>（${formatReputationDelta(info.reputationChange.delta)}）</td></tr>` : ""}
         </tbody>
       </table>
     `, onContinue, "次へ", dialogue);
@@ -22955,6 +23337,7 @@
           <dt>運営金</dt><dd>${formatManYenShort(st[0])}</dd>
           <dt>社員/月給</dt><dd>${st[4].toLocaleString()}人 / ${st[5]}万</dd>
           <dt>技術/ｼｪｱ</dt><dd>${st[6].toLocaleString()} / ${st[7]}%</dd>
+          <dt>評判</dt><dd>${getInitialCompanyReputation(i)}</dd>
         </dl>
         <button class="ui-btn sm primary" type="button">この会社で開始</button>
       `;
@@ -23571,10 +23954,12 @@
     engine, audio, saveManager, HardMakerEngine, CpuThinker,
     COMPANY_DEFS, COMPANY_IDS, COMPANY_LOGOS, CPU_AI_CONFIG, CPU_CASHFLOW_CONFIG, CPU_HIRE_CONFIG, ACTION_META,
     MARKET_SHARE_CONFIG, MARKET_DEMAND_CONFIG, MARKET_SEGMENTS_CONFIG, MARKET_SEGMENT_IDS, MARKET_DEMAND_DYNAMICS_CONFIG, MARKET_LIFECYCLE_CONFIG, PRODUCT_DESIGN_CONFIG,
-    ECONOMY_OPS_CONFIG, TECHNOLOGY_CONFIG, ACQUISITION_CONFIG, ALERT_CONFIG, POWER_MAP_CONFIG, RULES_SIGNATURE, UI_BUILD_SIGNATURE,
+    ECONOMY_OPS_CONFIG, TECHNOLOGY_CONFIG, ACQUISITION_CONFIG, ALERT_CONFIG, POWER_MAP_CONFIG, REPUTATION_CONFIG, RULES_SIGNATURE, UI_BUILD_SIGNATURE,
     MANAGEMENT_CONFIG, salaryAttritionPercent, staffAfterAttrition, monthlySalaryTechGain,
+    getInitialCompanyReputation, normalizeReputation, isValidReputationValue, computeReputationMultiplier, getAdvertisingReputationGain, formatReputationChangeText,
+    EVENT_DEFINITIONS, COMPANY_EVENTS, INDUSTRY_EVENTS, ADVERSE_EVENT_IDS, EVENT_RULES, applyMonthlyEvent, validReputationSnapshot, migrateLegacySave,
     expectedImprovement, assessAdvisorObsolescence,
-    SAVE_STORAGE_KEY, LEGACY_04B2A_SAVE_STORAGE_KEY, LEGACY_04B2_SAVE_STORAGE_KEY, LEGACY_04B1_SAVE_STORAGE_KEY, LEGACY_04B0_SAVE_STORAGE_KEY, LEGACY_04A2_SAVE_STORAGE_KEY, SAVE_FORMAT, SAVE_VERSION,
+    SAVE_STORAGE_KEY, LEGACY_04D3_SAVE_STORAGE_KEY, LEGACY_04D1_SAVE_STORAGE_KEY, LEGACY_04C_SAVE_STORAGE_KEY, LEGACY_04B2A_SAVE_STORAGE_KEY, LEGACY_04B2_SAVE_STORAGE_KEY, LEGACY_04B1_SAVE_STORAGE_KEY, LEGACY_04B0_SAVE_STORAGE_KEY, LEGACY_04A2_SAVE_STORAGE_KEY, SAVE_FORMAT, SAVE_VERSION,
     monthToFiscalIndex, allocateLargestRemainder, getYearSegmentMonthlyTable, getBaseSegmentDemands, getSegmentDemands, getMonthlyMarketDemand, getNextCalendarYearMonth,
     normalizeDemandPrngState, nextDemandPrngStep, computeCarryCandidates, rollMonthlySegmentDemand,
     computeProductSegmentQualityQ, qualityQToBandId, bandIdToLowerQ, bandIdToUpperQ, bandIdToMidQ,

@@ -3998,29 +3998,40 @@
       gap: 8px;
     }
   }
-  .month-event-button { position: absolute; }
+  .month-action-buttons { position: absolute; display: flex; gap: 4px; }
   @media (min-width: 681px) {
     #gameScreen { --pc-report-left: 136px; --pc-event-top: 110px; --pc-event-height: 32px; }
     #gameScreen .advisor-reports { left: var(--pc-report-left); }
-    .month-event-button {
+    .month-action-buttons {
       top: var(--pc-event-top);
       left: var(--pc-report-left);
       height: var(--pc-event-height);
       white-space: nowrap;
       z-index: 8;
     }
-    .month-event-button:not([hidden]) ~ .advisor-reports .advisor-list {
+    .month-action-buttons:has(button:not([hidden])) ~ .advisor-reports .advisor-list {
       top: 76px;
       max-height: calc(100% - 76px);
     }
-    .month-event-button:not([hidden]) ~ #reportStackLayer {
+    .month-action-buttons:has(button:not([hidden])) ~ #reportStackLayer {
       top: calc(var(--pc-event-top) + var(--pc-event-height) + 6px);
     }
   }
   @media (min-width: 681px) and (max-width: 960px) {
     #gameScreen { --pc-report-left: 124px; }
   }
-  .month-event-button[hidden] { display: none; }
+  .month-action-buttons button[hidden] { display: none; }
+  .month-action-buttons button { height: 100%; white-space: nowrap; }
+  .contract-card { overflow-wrap: anywhere; }
+  .contract-card dl { display: grid; grid-template-columns: minmax(6em, .65fr) minmax(0, 1.35fr); gap: 4px 10px; }
+  .contract-card dt { font-weight: 700; }
+  .contract-card dd { margin: 0; }
+  .contract-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 680px) {
+    .month-action-buttons { height: 28px; }
+    .month-action-buttons button { min-height: 0; }
+    .contract-card dl { grid-template-columns: minmax(5em, .6fr) minmax(0, 1.4fr); }
+  }
   .month-event-card { margin-block: 8px; padding: 10px 12px; line-height: 1.55; }
   .month-event-card p { margin: 5px 0; }
   #ovModal[data-event-tone="favorable"] { --event-accent: #14532d; --event-end: #166534; }
@@ -4085,11 +4096,11 @@
     #modalDialogueBox .speaker-badge { left: var(--modal-dialogue-inset, 32px); }
     #modalMsgMain { line-height: 1.4; min-height: 0; max-height: 4.25em; }
     #ovModal.kbd-active .modal-unit { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
-    .month-event-button {
+    .month-action-buttons {
       top: calc(var(--mob-top-safe, 166px) + var(--mob-toggle-h, 30px) + 6px);
       left: 6px; right: auto; transform: none; margin: 0; z-index: 7;
     }
-    .month-event-button:not([hidden]) ~ #reportStackLayer {
+    .month-action-buttons:has(button:not([hidden])) ~ #reportStackLayer {
       top: calc(var(--mob-top-safe, 166px) + var(--mob-toggle-h, 30px) + 40px);
     }
   }
@@ -4507,7 +4518,10 @@
   <div id="mobileReportToggleWrap" class="mobile-report-toggle-wrap hidden" aria-label="他社行動報告トグル">
     <button id="btnMobileReportToggle" class="mobile-report-toggle" type="button" aria-expanded="false" aria-controls="reportStackLayer">他社動向 0件 ▾</button>
   </div>
-  <button id="btnMonthEvents" class="ui-btn sm month-event-button" type="button" hidden>今月のイベント</button>
+  <div class="month-action-buttons">
+    <button id="btnMonthEvents" class="ui-btn sm month-event-button" type="button" hidden>今月のイベント</button>
+    <button id="btnContracts" class="ui-btn sm" type="button" hidden>依頼</button>
+  </div>
   <section id="advisorReports" class="advisor-reports" aria-label="経営報告" hidden>
     <button id="btnAdvisorReports" class="advisor-toggle" type="button" aria-expanded="false" aria-controls="advisorList">報告 0件 ▾</button>
     <div id="advisorList" class="advisor-list" hidden></div>
@@ -4869,8 +4883,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04D4A-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D4A-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04D4B-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D4B-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -4879,7 +4893,7 @@
     neutral: 50,
     initialByCompany: Object.freeze({ 1: 90, 2: 70, 3: 60, 4: 35, 5: 10 }),
     segmentWeights: Object.freeze({ home: 0.50, business: 0.30, game: 0.20, professional: 0.10 }),
-    monthlyDecay: -1,
+    monthlyDecay: -2,
     actions: Object.freeze({
       develop: 3,
       improve_product: 1,
@@ -10394,15 +10408,20 @@
   // =========================================================================
   const LEGACY_04D3_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d3_v10";
   const LEGACY_04D1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d1_v9";
-  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4a_v11";
+  const LEGACY_04D4A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4a_v11";
+  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4b_v12";
   const LEGACY_04C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
   const LEGACY_04B2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2_v6";
   const LEGACY_04B1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b1_v5";
   const LEGACY_04B0_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b0_v4";
   const LEGACY_04A2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_v4";
   const LEGACY_04B2A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
-  const SAVE_FORMAT = "hard_maker_full_remake_v11";
-  const SAVE_VERSION = 11;
+  const SAVE_FORMAT = "hard_maker_full_remake_v12";
+  const SAVE_VERSION = 12;
+
+  function isV11Save(snapshot) {
+    return snapshot?.version === 11 && snapshot.format === "hard_maker_full_remake_v11";
+  }
 
   function isV7Save(snapshot) {
     return snapshot?.version === 7 && snapshot.format === "hard_maker_full_remake_v7";
@@ -10441,7 +10460,7 @@
     }]));
   }
 
-  function migrateLegacySave(snapshot) {
+  function migrateLegacyEconomySave(snapshot) {
     const absMonth = snapshot && snapshot.BE > 0 ? calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) : null;
     if (isV10Save(snapshot)) {
       const annualCopy = snapshot.annual ? JSON.parse(JSON.stringify(snapshot.annual)) : migrateAnnualState(snapshot);
@@ -10489,6 +10508,17 @@
     };
   }
 
+  function migrateLegacySave(snapshot) {
+    if (snapshot.version === SAVE_VERSION && snapshot.format === SAVE_FORMAT) return snapshot;
+    const migrated = migrateLegacyEconomySave(snapshot);
+    const month = snapshot.BE > 0 ? calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) : null;
+    return {
+      ...migrated, version: SAVE_VERSION, format: SAVE_FORMAT, rulesSignature: RULES_SIGNATURE,
+      contracts: createContractState(snapshot.devPrngState, month),
+      annual: { ...migrated.annual, displayBefore: recoverAnnualDisplay(migrated) }
+    };
+  }
+
   function calcDisplayMonth(be) {
     if (be <= 0) return 4;
     let m = be + 3;
@@ -10510,6 +10540,7 @@
       try {
         if (typeof localStorage === "undefined") return;
         const raw = localStorage.getItem(SAVE_STORAGE_KEY) ??
+          localStorage.getItem(LEGACY_04D4A_SAVE_STORAGE_KEY) ??
           localStorage.getItem(LEGACY_04D3_SAVE_STORAGE_KEY) ??
           localStorage.getItem(LEGACY_04D1_SAVE_STORAGE_KEY) ??
           localStorage.getItem(LEGACY_04C_SAVE_STORAGE_KEY) ??
@@ -10578,16 +10609,16 @@
           reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
-      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
-        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v11に対応）。" };
+      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && !isV11Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
+        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v12に対応）。" };
       }
-      if ((data.version === SAVE_VERSION || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV11Save(data) || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
         return { ok: false, legacy: false, reason: "当月イベントまたは年度内税額の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV10Save(data)) && !validAnnualState(data)) {
+      if ((data.version === SAVE_VERSION || isV11Save(data) || isV10Save(data)) && !validAnnualState(data)) {
         return { ok: false, legacy: false, reason: "年間行事の保存データが不正です。" };
       }
-      if (data.version === SAVE_VERSION && !validReputationSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV11Save(data)) && !validReputationSnapshot(data)) {
         return { ok: false, legacy: false, reason: "企業評判データ（0〜100の整数および月次減衰状態）が不正または欠落しています。" };
       }
       if (typeof data.PM !== "number" || !COMPANY_MAP[data.PM]) {
@@ -10670,6 +10701,9 @@
           return { ok: false, legacy: false, reason: `企業ID:${cid} の月別販売履歴が不正です。` };
         }
       }
+      if (data.version === SAVE_VERSION && !validContractState(data)) {
+        return { ok: false, legacy: false, reason: "特別依頼の保存データが不正です。" };
+      }
       return {
         ok: true,
         legacy: false,
@@ -10698,7 +10732,7 @@
         this.slots.autoPrev = null;
       } else {
         const cur = this.slots.auto;
-        if (cur && (cur.BC !== next.BC || cur.BE !== next.BE || cur.PM !== next.PM)) {
+        if (cur && (cur.savePhase !== "settlement" || cur.PM !== next.PM) && (cur.BC !== next.BC || cur.BE !== next.BE || cur.PM !== next.PM)) {
           this.slots.autoPrev = JSON.parse(JSON.stringify(cur));
         }
       }
@@ -11506,6 +11540,12 @@
     if (exhibition !== null && (!Number.isInteger(exhibition?.year) || !exhibition.entrants ||
         !Object.entries(exhibition.entrants).every(([cid, fee]) => COMPANY_MAP[cid] &&
           (fee === 0 || fee === ANNUAL_CONFIG.exhibitionFee)))) return false;
+    if (state.displayBefore != null && !COMPANY_IDS.every(cid => {
+      const row = state.displayBefore[cid];
+      return row && Number.isFinite(row.cash) && isValidReputationValue(row.reputation, REPUTATION_CONFIG) &&
+        Array.isArray(row.awareness) && row.awareness.length === MAX_PRODUCT_SLOTS &&
+        row.awareness.every(n => Number.isFinite(n) && n >= 0 && n <= 100);
+    })) return false;
     const notice = state.notice;
     if (notice === null) return true;
     if (!notice || notice.year !== snapshot.BC || state.month !== calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE))) return false;
@@ -11521,6 +11561,176 @@
       Array.isArray(notice.rows) && notice.rows.length === PC_AWARDS.length && Array.isArray(notice.months);
   }
 
+
+  const CONTRACT_CONFIG = Object.freeze({
+    schoolMonth: 4, publicChance: .50, bulkChance: .15, patentChance: .05,
+    step: 10000, historyLimit: 50, patentCooldown: 12,
+    patentMinGap: 2000, patentRatio: .25, patentLimit: 5000,
+    patentFeePerPoint: 400, patentMinFee: 1000000, patentMaxFee: 2000000,
+    types: {
+      immediate: { label: "民間企業大口（即納）", min: 10000, max: 50000, pricePercent: 130, term: 0, success: 5, failure: 0,
+        clients: ["青凪流通企画", "星路物流"] },
+      bulk: { label: "民間企業大口（納期付き）", min: 30000, max: 100000, pricePercent: 130, term: 2, success: 8, failure: -8,
+        clients: ["風待ち機器販売", "月篠業務サービス"] },
+      school: { label: "学校・教育機関納入", preset: "home", min: 10000, max: 50000, pricePercent: 108, term: 2, success: 15, failure: -12,
+        clients: ["星見ヶ丘学習機構", "夕凪学園ネットワーク"] },
+      public: { label: "官公庁納入", preset: "business", min: 20000, max: 80000, pricePercent: 112, term: 2, success: 12, failure: -12,
+        clients: ["架空・青波市事務局", "架空・月白地域行政室"] },
+      patent: { label: "特許使用許諾" }
+    }
+  });
+
+  function createContractState(seed, month = null) {
+    return {
+      rng: normalizeDevPrngState(seed ^ 0x344c21e7),
+      month, nextId: 1, generation: 0, stopped: false,
+      current: null, patentMonth: {}, history: []
+    };
+  }
+
+  function validContractState(save) {
+    const s = save.contracts;
+    const positive = n => Number.isSafeInteger(n) && n > 0;
+    if (!s || !positive(s.rng) || s.rng > 0xffffffff ||
+        !(s.month === null || positive(s.month)) ||
+        !positive(s.nextId) || !Number.isSafeInteger(s.generation) || s.generation < 0 ||
+        typeof s.stopped !== "boolean" || !Array.isArray(s.history) || s.history.length > CONTRACT_CONFIG.historyLimit ||
+        !s.patentMonth || Array.isArray(s.patentMonth) || typeof s.patentMonth !== "object" ||
+        !Object.entries(s.patentMonth).every(([cid, month]) => COMPANY_MAP[cid] && positive(month))) return false;
+    const valid = (c, pending) => {
+      if (!c || !Object.hasOwn(CONTRACT_CONFIG.types, c.kind) || !positive(c.id) || c.id >= s.nextId ||
+          !positive(c.month) || c.month > s.month ||
+          (pending ? !["offer", "active"].includes(c.status) || c.applied !== false
+            : !["succeeded", "failed", "declined"].includes(c.status) || c.applied !== true ||
+              !positive(c.completedMonth) || c.completedMonth < c.month || typeof c.seen !== "boolean")) return false;
+      if (c.kind === "patent") return c.status !== "active" && c.rival !== save.PM && !!COMPANY_MAP[c.rival] &&
+        positive(c.transfer) && c.transfer <= CONTRACT_CONFIG.patentLimit &&
+        c.fee === clampContractFee(c.transfer);
+      const cfg = CONTRACT_CONFIG.types[c.kind];
+      return typeof c.client === "string" && cfg.clients.includes(c.client) &&
+        Number.isInteger(c.slot) && c.slot >= 0 && c.slot < MAX_PRODUCT_SLOTS &&
+        typeof c.key === "string" && typeof c.name === "string" &&
+        (c.generation === null || positive(c.generation) && c.generation <= s.generation) &&
+        [8, 16, 32, 64].includes(c.bits) && MARKET_SEGMENT_IDS.includes(c.segment) &&
+        (!cfg.preset || c.segment === cfg.preset) &&
+        Number.isFinite(c.min?.minCpu) && c.min.minCpu > 0 && Number.isFinite(c.min.minQualityQ) && c.min.minQualityQ > 0 &&
+        positive(c.quantity) && c.quantity >= cfg.min && c.quantity <= cfg.max && c.quantity % CONTRACT_CONFIG.step === 0 &&
+        Number.isFinite(c.unitCost) && c.unitCost > 0 && positive(c.unitPrice) &&
+        c.unitPrice === Math.ceil(c.unitCost * cfg.pricePercent / 100) && c.deadline === c.month + cfg.term;
+    };
+    return (s.current === null || !s.stopped && valid(s.current, true)) &&
+      s.history.every((c, i) => valid(c, false) && (i === 0 || s.history[i - 1].id < c.id)) &&
+      (!s.current || s.history.every(c => c.id < s.current.id)) &&
+      (save.savePhase !== "settlement" || save.BE === 0 && Number.isInteger(save.lastSettlement?.fiscalYear));
+  }
+
+  function clampContractFee(transfer) {
+    return Math.max(CONTRACT_CONFIG.patentMinFee, Math.min(CONTRACT_CONFIG.patentMaxFee, transfer * CONTRACT_CONFIG.patentFeePerPoint));
+  }
+
+  function contractAmounts(contract, year, month) {
+    const gross = contract.unitPrice * contract.quantity / 10000;
+    const tax = gross * salesTaxRate(year, month);
+    return { gross, tax, net: gross - tax, margin: gross - tax - contract.unitCost * contract.quantity / 10000 };
+  }
+
+  function contractProduct(engine, c) {
+    const p = engine.products[engine.PM]?.[c.slot];
+    const preset = CONTRACT_CONFIG.types[c.kind].preset;
+    return p?.developed && p.bits === c.bits && (!preset || p.presetId === preset) &&
+      (p.contractGeneration ?? null) === c.generation && annualProductKey(engine.PM, p) === c.key &&
+      checkProductMinimumRequirements(p, c.segment, c.min).ok ? p : null;
+  }
+
+  function contractPatentCandidate(engine, month) {
+    const own = engine.ST[engine.PM][6];
+    const rivals = engine.getAliveCompanyIds().filter(cid => cid !== engine.PM &&
+      own - engine.ST[cid][6] >= CONTRACT_CONFIG.patentMinGap &&
+      month - (engine.contracts.patentMonth[cid] ?? -Infinity) >= CONTRACT_CONFIG.patentCooldown);
+    rivals.sort((a, b) => engine.ST[a][6] - engine.ST[b][6] || a - b);
+    if (!rivals.length) return null;
+    const rival = rivals[0];
+    const transfer = Math.min(CONTRACT_CONFIG.patentLimit, Math.floor((own - engine.ST[rival][6]) * CONTRACT_CONFIG.patentRatio));
+    return { rival, transfer, fee: clampContractFee(transfer) };
+  }
+
+  function contractOptions(engine, kind, min) {
+    const cfg = CONTRACT_CONFIG.types[kind];
+    const capacity = cfg.term ? engine.getMaxProduction(engine.PM, { withEvents: false }) : 0;
+    return engine.products[engine.PM].flatMap(p => {
+      if (!p.developed || !Number.isFinite(p.unitCost) || p.unitCost <= 0 || (cfg.preset && p.presetId !== cfg.preset)) return [];
+      const segment = (cfg.preset ? [cfg.preset] : MARKET_SEGMENT_IDS).find(id => checkProductMinimumRequirements(p, id, min).ok);
+      const quantityLimit = Math.floor(Math.min(cfg.max, Math.floor(p.stock) + capacity) / CONTRACT_CONFIG.step) * CONTRACT_CONFIG.step;
+      const unitPrice = Math.ceil(p.unitCost * cfg.pricePercent / 100);
+      if (!segment || quantityLimit < cfg.min || !Number.isSafeInteger(unitPrice)) return [];
+      return [{ slot: p.id, name: p.name, generation: p.contractGeneration ?? null, bits: p.bits,
+        key: annualProductKey(engine.PM, p), segment, min, unitCost: p.unitCost, unitPrice, quantityLimit }];
+    });
+  }
+
+  function drawContract(engine, month, year, calendarMonth) {
+    const cfg = CONTRACT_CONFIG;
+    const random = () => {
+      const step = nextDevPrngStep(engine.contracts.rng);
+      engine.contracts.rng = step.state;
+      return step.value;
+    };
+    const pick = values => values.length === 1 ? values[0] : values[Math.floor(random() * values.length)];
+    const seasonal = calendarMonth === cfg.schoolMonth;
+    const min = computeDateMinimumRequirements(year, calendarMonth);
+    const options = (seasonal ? ["school", "public"] : ["immediate", "bulk"])
+      .map(kind => ({ kind, rows: contractOptions(engine, kind, min) })).filter(group => group.rows.length);
+    const patent = seasonal ? null : contractPatentCandidate(engine, month);
+    if (!options.length && !patent) return null;
+    const roll = random();
+    if (roll < (seasonal ? cfg.publicChance : cfg.bulkChance) && options.length) {
+      const { kind, rows } = pick(options);
+      const { quantityLimit, ...p } = pick(rows);
+      const spec = cfg.types[kind];
+      const quantity = spec.min + cfg.step * Math.floor(random() * (1 + (quantityLimit - spec.min) / cfg.step));
+      return { ...p, kind, client: pick(spec.clients), quantity, deadline: month + spec.term };
+    }
+    if (patent && roll >= cfg.bulkChance && roll < cfg.bulkChance + cfg.patentChance) return { kind: "patent", ...patent };
+    return null;
+  }
+
+  // Presentation data is separate from the committed economy, including during replay.
+  function captureAnnualDisplay(engine) {
+    return Object.fromEntries(COMPANY_IDS.map(cid => [cid, {
+      cash: engine.ST[cid][0], reputation: engine.getCompanyReputation(cid),
+      awareness: engine.products[cid].map(p => p.awareness)
+    }]));
+  }
+
+  function recoverAnnualDisplay(save) {
+    const notice = save.annual?.notice;
+    if (notice?.stage !== "results") return null;
+    const display = Object.fromEntries(COMPANY_IDS.map(cid => [cid, {
+      cash: save.ST[cid][0], reputation: save.companyMeta[cid].reputation,
+      awareness: save.products[cid].map(p => p.awareness)
+    }]));
+    if (notice.kind === "awards") {
+      for (const row of notice.rows) {
+        if (row.winner) display[row.winner.cid].cash -= row.prize;
+      }
+      for (const [cid, rep] of Object.entries(notice.reputationByCompany ?? {})) display[cid].reputation = rep.before;
+    } else {
+      for (const row of notice.rows) {
+        display[row.cid].awareness[row.slot] = row.awareness;
+        if (row.reputationChange) display[row.cid].reputation = row.reputationChange.before;
+      }
+    }
+    return display;
+  }
+
+  function annualDisplayProducts(products, display) {
+    if (!display) return products;
+    return products.map(p => ({
+      ...p,
+      reputation: display[p.companyId].reputation,
+      awareness: display[p.companyId].awareness[p.slot]
+    }));
+  }
 
   class HardMakerEngine {
     constructor(rng = () => Math.random(), { cpuThinker = null, devPrngSeed = null, demandPrngSeed = null, annualProgramEnabled = true, reputationNeutralTestMode = false } = {}) {
@@ -11617,6 +11827,7 @@
         : (Math.floor((Number(this.rng()) || 0.5) * 0xffffffff) ^ 0x5f3759df);
       this.devPrngState = normalizeDevPrngState(seedRaw);
       this.eventState = createEventState(this.devPrngState);
+      this.contracts = createContractState(this.devPrngState);
       const demandSeedRaw = this._initialDemandPrngSeed !== null && this._initialDemandPrngSeed !== undefined
         ? this._initialDemandPrngSeed
         : (Math.floor((Number(this.rng()) || 0.37) * 0xffffffff) ^ 0x85ebca6b);
@@ -11850,7 +12061,7 @@
     }
 
     // 改修C：共通の買収可否判定・必要資金・合併後給与算出関数（コマンド・CPU・UIすべてがこれを参照）
-    getAcquisitionAssessment(buyerId, targetId) {
+    getAcquisitionAssessment(buyerId, targetId, displayBefore = null) {
       const buyerSt = this.ST[buyerId];
       const targetSt = this.ST[targetId];
       const validBuyer = !!(buyerSt && buyerSt[9] !== 0);
@@ -11878,7 +12089,7 @@
 
       const targetShare = Math.max(0, Number(targetSt[7]) || 0);
       const buyPrice = this.getCompanyBuyPrice(targetId);
-      const buyerCash = buyerSt[0];
+      const buyerCash = displayBefore?.[buyerId]?.cash ?? buyerSt[0];
       const mergedStaff = buyerSt[4] + targetSt[4];
       // 改修C：社員数による加重平均で合併後月給を算出（既存の整数・下限1万円制約と整合）
       const mergedSalary = mergedStaff > 0
@@ -11921,7 +12132,7 @@
     // GAMEPLAY-03 改修A・B・C：買収アラート＆企業勢力図（相関マトリクス）共通評価
     //   ※判定には必ず getAcquisitionAssessment(buyerId, targetId) のみを使用
     // =======================================================================
-    evaluateAcquisitionAlerts({ playerId = this.PM, updateHistory = false, config = ALERT_CONFIG } = {}) {
+    evaluateAcquisitionAlerts({ playerId = this.PM, updateHistory = false, config = ALERT_CONFIG, displayBefore = null } = {}) {
       const pm = COMPANY_MAP[playerId] ? playerId : 0;
       const approachRatio = Number(config && config.acquisitionApproachRatio) || 0.8;
       const showIndApproach = !config || config.showIndustryApproachAlerts !== false;
@@ -11961,7 +12172,7 @@
           }
 
           // 必ず共通関数 getAcquisitionAssessment のみで判定・算出
-          const assess = this.getAcquisitionAssessment(buyerId, targetId);
+          const assess = this.getAcquisitionAssessment(buyerId, targetId, displayBefore);
           const reachRatio = assess.totalRequiredFunds > 0
             ? (assess.buyerCash / assess.totalRequiredFunds)
             : 0;
@@ -12168,9 +12379,9 @@
       return this.ST[cid][5] * 256 * bits;
     }
 
-    getMaxProduction(companyId = this.PM) {
+    getMaxProduction(companyId = this.PM, { withEvents = true } = {}) {
       if (!this.ST[companyId]) return 0;
-      return Math.max(0, Math.floor(this.ST[companyId][4] * this.ST[companyId][5] * this.getEventMultiplier("capacity", companyId)));
+      return Math.max(0, Math.floor(this.ST[companyId][4] * this.ST[companyId][5] * (withEvents ? this.getEventMultiplier("capacity", companyId) : 1)));
     }
 
     beginMonthlyEvents(year, month) {
@@ -12642,6 +12853,7 @@
           monthsActive: 0,
           lastPriceChangeTurn: this.turnIndex
         };
+        if (isPlayer) prods[U].contractGeneration = ++this.contracts.generation;
         meta.modelSeq = (meta.modelSeq || 0) + 1;
         this.usedProductNames.add(canonicalProductName(name));
         const repChange = this.changeReputation(companyId, REPUTATION_CONFIG.actions.develop, "develop", { year, month });
@@ -13021,6 +13233,103 @@
     }
 
 
+    _prepareContractTurn() {
+      const s = this.contracts;
+      if (this.allCpuMode || s.stopped || this.phase !== "player_turn" || this.annualPending()) return;
+      const calendarMonth = calcDisplayMonth(this.BE);
+      const month = calcAbsMonth(this.BC, calendarMonth);
+      if (s.month === month) return;
+      s.month = month;
+      if (s.current) {
+        this._deliverContract(false);
+        return;
+      }
+      if (month === calcAbsMonth(1989, 4) || this.getAliveCompanyIds().length < 2) return;
+      const offer = drawContract(this, month, this.BC, calendarMonth);
+      if (offer) s.current = { ...offer, id: s.nextId++, month, status: "offer", applied: false };
+    }
+
+    contractDisruption(cmd, slot) {
+      const c = this.contracts.current;
+      return (cmd === 3 || cmd === 2) && c?.status === "active" && c.slot === Number(slot);
+    }
+
+    _finishContract(status, result = {}) {
+      const s = this.contracts;
+      const c = s.current;
+      if (!c || c.applied) return;
+      s.current = null;
+      s.history.push({ ...c, status, applied: true, result, seen: false,
+        completedMonth: calcAbsMonth(this.BC, calcDisplayMonth(this.BE)) });
+      if (s.history.length > CONTRACT_CONFIG.historyLimit) s.history.shift();
+    }
+
+    _failContract(reason, penalize = true) {
+      const c = this.contracts.current;
+      if (c?.status !== "active") return;
+      const reputation = penalize ? this.applyRequestReputationOutcome(this.PM, CONTRACT_CONFIG.types[c.kind].failure, "contract_failed") : null;
+      this._finishContract("failed", { reason, reputation });
+    }
+
+    _deliverContract(afterAction) {
+      const c = this.contracts.current;
+      if (this.allCpuMode || c?.status !== "active") return;
+      const p = contractProduct(this, c);
+      const month = calcDisplayMonth(this.BE);
+      const deadline = calcAbsMonth(this.BC, month);
+      if (deadline > c.deadline) {
+        this._failContract("納期を過ぎました。");
+      } else if (p && p.stock >= c.quantity) {
+        const amount = contractAmounts(c, this.BC, month);
+        p.stock -= c.quantity;
+        postExtraordinaryCash(this, this.PM, amount.net);
+        const reputation = this.applyRequestReputationOutcome(this.PM, CONTRACT_CONFIG.types[c.kind].success, "contract_succeeded");
+        this._finishContract("succeeded", { ...amount, reputation });
+      } else if (afterAction && deadline === c.deadline) {
+        this._failContract(p ? "期限までに必要台数がそろいませんでした。" : "期限までに指定機種が条件を満たせませんでした。");
+      }
+    }
+
+    respondToContract(id, action) {
+      if (this.allCpuMode || this.phase !== "player_turn" || this.annualPending()) return false;
+      const s = this.contracts;
+      const c = s.current;
+      if (action === "read") {
+        const result = s.history.find(entry => entry.id === id && !entry.seen);
+        if (!result) return false;
+        result.seen = true;
+      } else {
+        if (!c || c.id !== id || c.applied || s.stopped) return false;
+        if (c.status === "offer" && action === "decline") {
+          this._finishContract("declined");
+        } else if (c.status === "active" && action === "cancel") {
+          this._failContract("受注後に契約を解除しました。");
+        } else if (c.status === "offer" && action === "accept") {
+          if (c.kind === "patent") {
+            const rival = this.ST[c.rival];
+            const gap = this.ST[this.PM][6] - (rival?.[6] ?? Infinity);
+            if (!rival?.[9] || gap < CONTRACT_CONFIG.patentMinGap ||
+                gap * CONTRACT_CONFIG.patentRatio < c.transfer ||
+                c.month - (s.patentMonth[c.rival] ?? -Infinity) < CONTRACT_CONFIG.patentCooldown) return false;
+            rival[6] += c.transfer;
+            postExtraordinaryCash(this, this.PM, c.fee);
+            s.patentMonth[c.rival] = c.month;
+            this._finishContract("succeeded", { net: c.fee, transfer: c.transfer });
+          } else {
+            const p = contractProduct(this, c);
+            if (!p || (c.kind === "immediate" && p.stock < c.quantity)) return false;
+            c.status = "active";
+            this._deliverContract(false);
+          }
+        } else {
+          return false;
+        }
+      }
+      this._syncPlayerLegacyArrays();
+      this.lastTurnSnapshot = this.captureSnapshot();
+      return true;
+    }
+
     annualPending() {
       return this.annual.notice && this.annual.notice.stage !== "done";
     }
@@ -13032,6 +13341,7 @@
       if (state.month === absMonth) return;
       state.month = absMonth;
       state.notice = null;
+      delete state.displayBefore;
       const live = this.getAliveCompanyIds();
       const human = this.allCpuMode ? 0 : this.PM;
       if (month === ANNUAL_CONFIG.registrationMonth) {
@@ -13049,9 +13359,11 @@
         const cpuKeys = live.filter(cid => cid !== human && Object.hasOwn(entrants, cid)).map(cid => chooseCpuExhibit(pool, cid)).filter(Boolean);
         const options = Object.hasOwn(entrants, human) ? pool.filter(p => p.cid === human) : [];
         const notice = { kind: "exhibition", stage: "select", year, pool, cpuKeys, options };
+        if (human && !options.length) state.displayBefore = captureAnnualDisplay(this);
         const results = options.length ? notice : settleExhibition(this, notice, null);
         if (human) state.notice = results;
       } else if (month === ANNUAL_CONFIG.awardsMonth) {
+        if (human) state.displayBefore = captureAnnualDisplay(this);
         const notice = scorePcAwards(this, year);
         const repAgg = {};
         for (const row of notice.rows) {
@@ -13089,6 +13401,7 @@
         this._applyMonthlyFixedStep(this.PM);
         this.evaluateAcquisitionAlerts({ playerId: this.PM, updateHistory: true });
       } else if (notice.stage === "select" && action === "exhibit" && notice.options.some(p => p.key === value)) {
+        this.annual.displayBefore = captureAnnualDisplay(this);
         this.annual.notice = settleExhibition(this, notice, value);
       } else if (notice.stage === "results" && notice.kind === "awards" &&
                  (action === "reveal" || action === "revealAll") && notice.revealed < notice.rows.length &&
@@ -13097,9 +13410,11 @@
       } else if (notice.stage === "results" && action === "close" &&
                  (notice.kind === "exhibition" || notice.revealed === notice.rows.length)) {
         notice.stage = "done";
+        delete this.annual.displayBefore;
       } else {
         return false;
       }
+      this._prepareContractTurn();
       this._syncPlayerLegacyArrays();
       this.lastTurnSnapshot = this.captureSnapshot();
       return true;
@@ -13108,10 +13423,14 @@
 
     // プレイヤー向けコマンド実行エントリポイント
     executeCommand(cmd, params = {}) {
-      if (this.phase !== "player_turn" || this.annualPending()) {
+      if (this.phase !== "player_turn" || this.annualPending() || (!this.allCpuMode && cmd !== 10 && cmd !== 11 && this.contracts.current?.status === "offer")) {
         return { ok: false, turnConsumed: false, message: "現在はコマンドを実行できません。", events: [] };
       }
       const events = [];
+      const disruptsContract = !this.allCpuMode && this.contractDisruption(cmd, params.slot);
+      if (disruptsContract && params.confirmContractFailure !== this.contracts.current.id) {
+        return { ok: false, turnConsumed: false, message: "契約の失敗を確認してください。", events };
+      }
       const res = this.executeCompanyCommand(this.PM, cmd, params, events);
       if (!res.ok || !res.turnConsumed) {
         this._syncPlayerLegacyArrays();
@@ -13119,6 +13438,8 @@
       }
 
       if (res.allConquered) {
+        this._failContract("全社制覇に伴い未履行の契約を終了しました。", false);
+        this.contracts.stopped = true;
         this.phase = "ending";
         events.push({ type: "ending" });
         this.lastReportEvents = [];
@@ -13126,10 +13447,13 @@
         return res;
       }
 
+      if (disruptsContract) this._failContract("指定製品の製造を中止しました。");
+      else this._deliverContract(true);
       this._advanceFromState("LINE_70", events);
       // 直近ターンの他社行動報告イベントを保持（セーブ/ロード復元用）
       this.lastReportEvents = events.filter((e) => e.type === "company_action" && !e.isPlayer);
       this._syncPlayerLegacyArrays();
+      if (this.phase === "settlement") this.lastTurnSnapshot = this.captureSnapshot();
       return res;
     }
 
@@ -13498,7 +13822,7 @@
     }
 
     // 読み取り専用市場予測API（UI／CPU共通・状態変更なし・乱数消費なし・将来他社行動を予知しない）
-    predictMonthlyMarket({ companyId = this.PM, overrides = null, fiscalMonthK = null, year: optYear = null, month: optMonth = null, segDemandsOverride = null, demandPlanOverride = null, reqMultipliersOverride = null } = {}) {
+    predictMonthlyMarket({ companyId = this.PM, overrides = null, fiscalMonthK = null, year: optYear = null, month: optMonth = null, segDemandsOverride = null, demandPlanOverride = null, reqMultipliersOverride = null, displayBefore = null } = {}) {
       const k = fiscalMonthK !== null ? fiscalMonthK : (this.BE > 0 ? this.BE : 1);
       const year = optYear !== null ? optYear : this.BC;
       const month = optMonth !== null ? optMonth : calcDisplayMonth(k);
@@ -13542,7 +13866,7 @@
         }
       }
 
-      const products = this.buildMarketSnapshotProducts({ companyId, overrides, withEvents: curAbs === reqAbs });
+      const products = annualDisplayProducts(this.buildMarketSnapshotProducts({ companyId, overrides, withEvents: curAbs === reqAbs }), displayBefore);
       return calculateSegmentedMarketAllocation(segDemands, products, MARKET_SEGMENTS_CONFIG, {
         year,
         month,
@@ -13566,7 +13890,7 @@
     }
 
     // GAMEPLAY-04B2 / 04B2A: 翌暦月の問屋需給見込みを純粋算出（未来乱数非参照・所有状態コピー使用・翌月最低性能ゲート適用・無副作用）
-    getNextMonthWholesaleGauge() {
+    getNextMonthWholesaleGauge(displayBefore = null) {
       let targetYear, targetMonth, projectedProducts, estCarry, nextBase, nextDemand, nextDemandPlan = null, nextReqMult = null;
       const ownClone = cloneMarketOwnership(this.marketOwnership);
 
@@ -13580,8 +13904,8 @@
         const nextAbs = calcAbsMonth(targetYear, targetMonth);
 
         // 現在の製品・価格・在庫だけで今月の販売を純粋計算（今後の生産・将来他社行動は含まない）
-        const curPred = this.predictMonthlyMarket({ companyId: this.PM });
-        const curProducts = this.buildMarketSnapshotProducts({ companyId: this.PM, withEvents: false });
+        const curPred = this.predictMonthlyMarket({ companyId: this.PM, displayBefore });
+        const curProducts = annualDisplayProducts(this.buildMarketSnapshotProducts({ companyId: this.PM, withEvents: false }), displayBefore);
         projectedProducts = curProducts.map((p) => {
           const it = curPred.byKey[`${p.companyId}-${p.slot}`];
           const sold = it ? Math.max(0, Math.floor(it.sold)) : 0;
@@ -14055,12 +14379,15 @@
 
           // 全生存企業共通：手番開始時の月次固定処理
           const awaitingRegistration = !this.allCpuMode && cid === this.PM && this.annual.notice?.stage === "register";
+          const payroll = this.annual.displayBefore && !awaitingRegistration ? this.ST[cid][4] * this.ST[cid][5] : 0;
           if (!awaitingRegistration) this._applyMonthlyFixedStep(cid);
 
           if (this.allCpuMode || cid !== this.PM) {
             // CPU企業の手番：思考ルーチンがコマンド決定 → 共通エンジンが実行（個別販売は行わず月末一斉確定）
             const cpuRes = this._runCpuTurnCommon(cid, events);
             if (cpuRes.playerBought) {
+              this._failContract("自社の買収に伴い未履行の契約を終了しました。", false);
+              this.contracts.stopped = true;
               this.phase = "game_over";
               this.gameOverBuyerId = cid;
               events.push({ type: "game_over", buyerId: cid });
@@ -14078,6 +14405,8 @@
 
           // プレイヤー手番到達（毎月必ず先頭で到達する）
           this.phase = "player_turn";
+          if (this.annual.displayBefore) this.annual.displayBefore[cid].cash -= payroll;
+          this._prepareContractTurn();
           this._syncPlayerLegacyArrays();
           // ロード時に直近CPU報告ログも含めて復元できるよう一時反映してスナップショット作成
           const cpuActsInTurn = events.filter((e) => e.type === "company_action" && !e.isPlayer);
@@ -14231,6 +14560,8 @@
         devPrngState: normalizeDevPrngState(this.devPrngState),
         eventState: JSON.parse(JSON.stringify(this.eventState)),
         annual: JSON.parse(JSON.stringify(this.annual)),
+        contracts: JSON.parse(JSON.stringify(this.contracts)),
+        ...(this.phase === "settlement" ? { savePhase: "settlement", lastSettlement: JSON.parse(JSON.stringify(this.lastSettlement)) } : {}),
         demandPrngState: normalizeDemandPrngState(this.demandPrngState),
         currentMonthInitializedAbs: this.currentMonthInitializedAbs,
         reputationDecayMonth: this.reputationDecayMonth,
@@ -14267,8 +14598,8 @@
     }
 
     importSnapshot(snap) {
-      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
-      if (snap.version === SAVE_VERSION && !validReputationSnapshot(snap)) return false;
+      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && !isV11Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
+      if ((snap.version === SAVE_VERSION || isV11Save(snap)) && !validReputationSnapshot(snap)) return false;
       if (typeof snap.PM !== "number" || !COMPANY_MAP[snap.PM]) return false;
       if (!snap.monthlySalesHistory || typeof snap.monthlySalesHistory !== "object") return false;
       const prngVal = Number(snap.devPrngState);
@@ -14316,7 +14647,9 @@
       snap = migrateLegacySave(snap);
       const eventState = snap.eventState;
       if (!validEventSnapshot(snap) || !validAnnualState(snap) || !validReputationSnapshot(snap)) return false;
+      if (!validContractState(snap)) return false;
       this.annual = JSON.parse(JSON.stringify(snap.annual));
+      this.contracts = JSON.parse(JSON.stringify(snap.contracts));
       this.eventState = JSON.parse(JSON.stringify(eventState));
       this.allCpuMode = false;
       this.BC = snap.BC;
@@ -14403,8 +14736,8 @@
         ? { ...snap.prevAlertStates }
         : {};
       this.cpuDecisionLogs = [];
-      this.phase = "player_turn";
-      this.lastSettlement = null;
+      this.phase = snap.savePhase === "settlement" ? "settlement" : "player_turn";
+      this.lastSettlement = this.phase === "settlement" ? JSON.parse(JSON.stringify(snap.lastSettlement)) : null;
       this.lastTechUnlocks = null;
       this.gameOverBuyerId = 0;
       this.winnerId = 0;
@@ -17739,7 +18072,7 @@
   const PRODUCT_INFO_UNAVAILABLE = "現在この製品の情報はありません";
 
   function canOpenReportDetails() {
-    return engine.phase === "player_turn" && !stateUI.isReporting && !stateUI.isExecutingTurn;
+    return engine.phase === "player_turn" && !engine.annualPending() && !stateUI.isReporting && !stateUI.isExecutingTurn;
   }
 
   function hasProductDate(year, month) {
@@ -17832,6 +18165,7 @@
     renderMonthEventButton();
     syncAdvisorPanel();
     syncReportDetailButtons();
+    renderContractButton();
     const rail = $("leftCmdRail");
     const dock = $("pcDockPanel");
     if (rail) rail.classList.toggle("locked", stateUI.isReporting);
@@ -18425,7 +18759,7 @@
       return;
     }
 
-    const gauge = engine.getNextMonthWholesaleGauge();
+    const gauge = engine.getNextMonthWholesaleGauge(engine.annualPending() ? engine.annual.displayBefore : null);
     if (!gauge) return;
     const totalMan = Math.round(gauge.totalDemand / 10000);
     if (totEl) {
@@ -18523,13 +18857,15 @@
     // 右側：原作準拠8項目 自社ステータス常時表示ウィンドウの更新（桃鉄風「兆・億・万」表記）
     if (engine.PM >= 1 && engine.PM <= 5) {
       const st = engine.ST[engine.PM];
+      const display = engine.annualPending() ? engine.annual.displayBefore?.[engine.PM] : null;
+      const cash = display?.cash ?? st[0];
       drawDotLogo($("hudLogoCanvas"), engine.PM);
       $("rspCompanyTitle").textContent = COMPANY_NAMES[engine.PM];
 
       const cashEl = $("stCash");
-      cashEl.textContent = formatManYen(st[0]);
-      cashEl.classList.toggle("rsp-val-neg", st[0] < 0);
-      cashEl.classList.toggle("rsp-val-cash", st[0] >= 0);
+      cashEl.textContent = formatManYen(cash);
+      cashEl.classList.toggle("rsp-val-neg", cash < 0);
+      cashEl.classList.toggle("rsp-val-cash", cash >= 0);
 
       $("stSales").textContent = formatManYen(st[1]);
       $("stExpense").textContent = formatManYen(st[2]);
@@ -18543,7 +18879,7 @@
       $("stTech").textContent = Math.round(st[6]).toLocaleString("ja-JP");
       $("stShare").textContent = formatShare(st[7], { decimals: 1 });
       const repEl = $("stReputation");
-      if (repEl) repEl.textContent = String(engine.getCompanyReputation(engine.PM));
+      if (repEl) repEl.textContent = String(display?.reputation ?? engine.getCompanyReputation(engine.PM));
     } else {
       drawDotLogo($("hudLogoCanvas"), 0);
       $("rspCompanyTitle").textContent = "自社ステータス";
@@ -18901,6 +19237,7 @@
   }
 
   function openPublicProductModal(companyId, productId, { onBack, fromReport = false, unavailable = false } = {}) {
+    if (engine.annualPending()) return;
     if (!canOpenReportDetails()) return;
     const company = engine.getPublicCompanyInfo(companyId);
     const products = company?.alive ? company.publicProducts : [];
@@ -18956,6 +19293,7 @@
   }
 
   function openCompanyStatusModal(companyId, opts = {}) {
+    if (engine.annualPending()) return;
     const cid = companyId || engine.PM;
     const st = engine.ST[cid];
     if (!st) return;
@@ -19267,7 +19605,8 @@
     chip.classList.toggle("hidden", !inPlay);
     if (!inPlay) return;
 
-    const report = engine.evaluateAcquisitionAlerts({ playerId: engine.PM, updateHistory: false });
+    const report = engine.evaluateAcquisitionAlerts({ playerId: engine.PM, updateHistory: false,
+      displayBefore: engine.annualPending() ? engine.annual.displayBefore : null });
     const c = report.counts;
     chip.classList.remove("level-crisis", "level-opportunity", "level-watch", "level-calm");
 
@@ -20272,6 +20611,7 @@
 
   // 3タブ統合 企業勢力図モーダル本体
   function openPowerMapModal(initialTab = null, options = {}) {
+    if (engine.annualPending()) return;
     if (engine.phase !== "player_turn" || stateUI.isReporting) return;
     if (initialTab && ["map", "share", "list"].includes(initialTab)) {
       powerMapUIState.tab = initialTab;
@@ -20727,6 +21067,7 @@
   }
 
   function openMarketInfoModal({ tab = null, range = null, showAllRanking = null, _internal = false, scroll = null } = {}) {
+    if (engine.annualPending()) return;
     if (engine.phase !== "player_turn" || stateUI.isReporting) return;
     if (tab && (tab === "overview" || tab === "history")) marketInfoUIState.tab = tab;
     if (range && ["12m", "36m", "all"].includes(range)) marketInfoUIState.range = range;
@@ -21175,7 +21516,9 @@
           const details = improvement
             ? `廃棄予定 ${Math.floor(product.stock).toLocaleString()}台（返金なし） ／ 評判 +${REPUTATION_CONFIG.actions.improve_product}`
             : `認知度 ${Math.round(product.awareness)} → ${Math.round(normalizeAwareness(product.awareness + option.gain))}（当月販売時） ／ 評判 +${getAdvertisingReputationGain(medium.value)}`;
-          info.textContent = `費用 ${costText} ／ ${details}${canAfford ? "" : " ／ 資金不足"}`;
+          const contractNotice = improvement && engine.contracts.current?.status === "active" &&
+            engine.contracts.current.slot === product.id ? " ／ 契約用の在庫も廃棄されます。納期は変わりません。" : "";
+          info.textContent = `費用 ${costText} ／ ${details}${canAfford ? "" : " ／ 資金不足"}${contractNotice}`;
         };
         selector.addEventListener("change", refresh);
         medium?.addEventListener("change", refresh);
@@ -21191,7 +21534,9 @@
           openModal("在庫廃棄の確認", `
             <p>在庫全てが廃棄になりますがよろしいですか？</p>
             <div class="hint-box">NO.${selectedSlot} ${escapeHtml(product.name)}<br>
-              廃棄台数 ${stock.toLocaleString()}台（返金なし）</div>
+              廃棄台数 ${stock.toLocaleString()}台（返金なし）
+              ${engine.contracts.current?.status === "active" && engine.contracts.current.slot === selectedSlot
+                ? "<br>契約用の在庫も廃棄されます。納期は変わりません。" : ""}</div>
             <button id="mConfirmDiscard" class="ui-btn primary" type="button">廃棄して改良する</button>
             <button id="mCancelDiscard" class="ui-btn" type="button">キャンセル</button>
           `, {
@@ -21213,6 +21558,7 @@
   }
 
   function openCommandForm(cmdId, opts = {}) {
+    if (engine.annualPending()) return;
     // フォームを開いた瞬間に担当キャラクター立ち絵へ切り替え
 
     if (cmdId === 13 || cmdId === 14) {
@@ -22611,6 +22957,133 @@
     setDialogue(CHARACTER_META[role].name, msg, role, mood);
   }
 
+  function renderContractButton() {
+    const button = $("btnContracts");
+    const { current, history } = engine.contracts;
+    button.hidden = engine.phase !== "player_turn" || !(current || history.length);
+    button.disabled = stateUI.isReporting || stateUI.isExecutingTurn || engine.annualPending();
+    button.textContent = current?.status === "offer" ? "依頼 新着"
+      : current?.status === "active" ? "依頼 受注中"
+      : history.some(entry => !entry.seen) ? "依頼 結果" : "依頼履歴";
+  }
+
+  function persistContractUi() {
+    saveAutosave();
+    renderStatusDock();
+    renderContractButton();
+  }
+
+  function presentContracts() {
+    renderContractButton();
+    if ($("btnContracts").hidden || $("btnContracts").disabled || $("ovModal").classList.contains("active")) return;
+    const unseen = engine.contracts.history.find(entry => !entry.seen);
+    const offer = engine.contracts.current;
+    if (unseen) openContractModal(unseen.id);
+    else if (offer?.status === "offer") openContractModal(offer.id);
+  }
+
+  const contractNumber = value => Number(value).toLocaleString("ja-JP", { maximumFractionDigits: 4 });
+  const contractDate = month => Math.floor(month / 12) + "年" + (month % 12 + 1) + "月";
+  const contractMoney = amount => formatManYen(Math.round(amount));
+  const CONTRACT_STATUS_LABELS = { offer: "未回答", active: "受注中", succeeded: "成功", failed: "失敗", declined: "辞退" };
+
+  function openContractModal(id = engine.contracts.current?.id, confirmCancel = false) {
+    if (engine.phase !== "player_turn" || stateUI.isReporting || stateUI.isExecutingTurn || engine.annualPending()) return;
+    const s = engine.contracts;
+    const c = s.current?.id === id ? s.current : s.history.find(entry => entry.id === id);
+    const button = (name, label, style = "") => '<button type="button" id="' + name + '" class="ui-btn ' + style + '">' + label + '</button>';
+    if (!c) {
+      openModal("特別依頼履歴", '<div class="contract-actions">' +
+        (s.current ? button("contractCurrent", "進行中の依頼") : "") +
+        s.history.slice().reverse().map(entry => button("contractHistory" + entry.id,
+          contractDate(entry.month) + " " + CONTRACT_CONFIG.types[entry.kind].label + " ／ " + CONTRACT_STATUS_LABELS[entry.status])).join("") +
+        '</div>', {
+        role: "sales", dialogue: { message: "これまでの依頼と結果を確認できます。" },
+        onReady: () => {
+          $("contractCurrent")?.addEventListener("click", () => openContractModal(s.current?.id));
+          for (const entry of s.history) $("contractHistory" + entry.id).onclick = () => openContractModal(entry.id);
+        }
+      });
+      return;
+    }
+    const spec = CONTRACT_CONFIG.types[c.kind];
+    const patent = c.kind === "patent";
+    const pending = c.status === "offer" || c.status === "active";
+    const role = patent ? "engineer" : "sales";
+    const date = calcAbsMonth(engine.BC, calcDisplayMonth(engine.BE));
+    const p = pending && !patent ? contractProduct(engine, c) : null;
+    const shortage = Math.max(0, c.quantity - Math.floor(p?.stock || 0));
+    const productionNeeded = pending && !patent && shortage > 0;
+    const fundsWarning = productionNeeded && engine.getProductionUnitCostMan(c.slot, engine.PM) * shortage > engine.ST[engine.PM][0];
+    const gate = pending && !patent
+      ? checkProductMinimumRequirements(p, c.segment, c.min) : null;
+    const amount = !patent && pending ? contractAmounts(c, engine.BC, calcDisplayMonth(engine.BE)) : c.result;
+    const dt = (label, value) => "<dt>" + label + "</dt><dd>" + escapeHtml(String(value)) + "</dd>";
+    const moneyRows = amount && Number.isFinite(amount.gross)
+      ? dt("契約総額", contractMoney(amount.gross)) + dt("売上税", contractMoney(amount.tax)) +
+        dt(pending ? "入金見込み" : "実入金額", contractMoney(amount.net)) +
+        dt("参考粗利（税引後）", contractMoney(amount.margin))
+      : "";
+    const detail = dt("状態", CONTRACT_STATUS_LABELS[c.status]) + dt("提示月", contractDate(c.month)) +
+      (patent ? dt("許諾先", COMPANY_NAMES[c.rival]) + dt("技術移転", contractNumber(c.transfer) + "点") +
+        dt("許諾料", contractMoney(c.fee)) + dt("評判", "変動なし")
+      : dt("依頼元（架空）", c.client) + dt("指定機種", "NO." + c.slot + "「" + c.name + "」") +
+        dt("数量", contractNumber(c.quantity) + "台") + dt("固定単価（提示時原価基準）", contractNumber(c.unitPrice) + "円") +
+        dt("納期", c.kind === "immediate" ? "受注時に即納" : contractDate(c.deadline) + "の自社手番終了時") +
+        (pending ? dt("必要条件", MARKET_SEGMENTS_CONFIG.segments[c.segment].label + " ／ " + c.bits + "BIT ／ CPU " +
+          contractNumber(gate.minCpu) + "以上・部門性能 " + contractNumber(gate.minQualityQ) + "以上" +
+          (spec.preset ? "（指定設計タイプのみ）" : "")) +
+          dt("不足", contractNumber(shortage) + "台" + (c.status === "active" ? " ／ 期限まで " + Math.max(0, c.deadline - date) + "か月" : "")) +
+          dt("評判", "成功 +" + spec.success + (spec.failure ? " ／ 失敗 " + spec.failure : "")) : "") + moneyRows +
+        (c.result?.reputation ? dt("評判の実変動", formatReputationChangeText(c.result.reputation)) : ""));
+    const explanation = patent
+      ? "自社の技術力や製品性能は維持されます。許諾先は今後、より高性能な製品を開発しやすくなります。"
+      : pending ? "必要台数がそろうと一括納入します。それまでは在庫が通常市場で販売されます。入金と参考粗利は今月の税率で試算しています。" : "";
+    const notice = confirmCancel ? "この契約を解除すると失敗扱いになり、評判が下がります。解除しますか？"
+      : c.status === "offer" ? "社長、特別依頼が届きました。条件をご確認ください。"
+      : c.status === "active" ? "契約は受注済みです。納期と不足台数をご確認ください。"
+      : c.status === "succeeded" ? "社長、契約が成立し、代金が運営金に入りました。"
+      : c.status === "failed" ? "社長、依頼を完了できませんでした。結果をご報告します。"
+      : "この依頼は辞退しました。";
+    const resolve = action => {
+      if (!engine.respondToContract(c.id, action)) {
+        showToast("条件が変わり、この操作は実行できません。");
+        return;
+      }
+      persistContractUi();
+      if (s.current?.id === c.id || s.history.some(entry => entry.id === c.id)) openContractModal(c.id);
+    };
+    const acknowledge = () => {
+      if (engine.respondToContract(c.id, "read")) {
+        saveAutosave();
+        presentContracts();
+      }
+    };
+    openModal(spec.label, '<div class="hint-box contract-card"><dl>' + detail + '</dl>' +
+      (explanation ? '<p>' + explanation + '</p>' : '') +
+      (fundsWarning ? '<p class="hint-box warn">現在の資金では不足分を生産できない可能性があります。将来の資金・生産能力は保証されません。</p>' : '') +
+      (c.result?.reason ? '<p>' + escapeHtml(c.result.reason) + '</p>' : '') +
+      (confirmCancel ? '<p class="hint-box danger">' + notice + '</p>' : '') + '</div><div class="contract-actions">' +
+      (c.status === "offer" ? button("contractAccept", patent ? "許諾する" : "受注する", "primary") + button("contractDecline", "辞退する")
+        : confirmCancel ? button("contractCancelYes", "契約を解除する", "danger") + button("contractCancelNo", "戻る")
+        : c.status === "active" ? button("contractCancel", "契約の解除を検討") + button("contractClose", "閉じる")
+        : button("contractClose", "確認", "primary")) +
+      (!confirmCancel && s.history.length && (pending || c.seen) ? button("contractHistoryList", "依頼履歴") : "") + '</div>', {
+      role, dialogue: { message: notice, mood: c.status === "succeeded" ? "happy" : c.status === "failed" ? "worried" : "normal" },
+      onClose: !pending && !c.seen ? acknowledge : null,
+      onReady: () => {
+        const bind = (name, fn) => { const el = $(name); if (el) el.onclick = fn; };
+        bind("contractAccept", () => resolve("accept"));
+        bind("contractDecline", () => resolve("decline"));
+        bind("contractCancel", () => openContractModal(c.id, true));
+        bind("contractCancelYes", () => resolve("cancel"));
+        bind("contractCancelNo", () => openContractModal(c.id));
+        bind("contractClose", () => closeModal());
+        bind("contractHistoryList", () => openContractModal(0));
+      }
+    });
+  }
+
   function playerMonthEvents() {
     return engine.eventState.current.filter(item =>
       item.companyId === null || item.companyId === engine.PM || item.actual?.destination === engine.PM);
@@ -22671,9 +23144,12 @@
     return escape(fields[item.effect]?.() ?? item.detail) + repLine;
   }
 
-  function openMonthEvents() {
+  function openMonthEvents(onDone = null) {
     const items = playerMonthEvents();
-    if (!items.length || engine.phase !== "player_turn" || stateUI.isReporting || stateUI.isExecutingTurn) return;
+    if (!items.length || engine.phase !== "player_turn" || stateUI.isReporting || stateUI.isExecutingTurn) {
+      onDone?.();
+      return;
+    }
     let index = 0;
     const show = () => {
       const item = items[index];
@@ -22698,6 +23174,7 @@
         <button type="button" id="btnMonthEventConfirm" class="ui-btn primary">${index < items.length-1 ? "次の報告へ" : "確認"}</button>
       `, {
         role: item.role,
+        onClose: onDone,
         eventPresentation: { tone, mood, message: speech },
         onReady: () => {
           $("btnMonthEventPrev")?.addEventListener("click", () => { index--; show(); });
@@ -22745,6 +23222,7 @@
       return;
     }
     const awards = annualView?.notice.kind === "awards";
+    renderStatusDock();
     resetAnnualPresentation();
     if (awards) {
       audio.setAnnualFade(0, 0);
@@ -23056,7 +23534,10 @@
   function presentMonthEvents() {
     if (showAnnualProgram()) return;
     renderMonthEventButton();
-    if (presentMonthEvents.lastMonth === engine.eventState.month) return;
+    if (presentMonthEvents.lastMonth === engine.eventState.month) {
+      presentContracts();
+      return;
+    }
     presentMonthEvents.lastMonth = engine.eventState.month;
     for (const ev of engine.lastReportEvents.filter(e => e.action === "random_event" &&
       e.year === engine.BC && e.month === calcDisplayMonth(engine.BE))) {
@@ -23065,7 +23546,7 @@
       }
     }
     syncMobileReportUI();
-    openMonthEvents();
+    openMonthEvents(presentContracts);
   }
 
 
@@ -23217,6 +23698,25 @@
 
   function runEngineCommand(cmdId, params) {
     if (stateUI.isReporting || stateUI.isExecutingTurn || engine.annualPending()) return;
+    if (engine.contracts.current?.status === "offer") {
+      openContractModal(engine.contracts.current.id);
+      return;
+    }
+    if (engine.contractDisruption(cmdId, params?.slot) && params.confirmContractFailure !== engine.contracts.current.id) {
+      const id = engine.contracts.current.id;
+      openModal("契約対象の製造中止", '<p class="hint-box danger">この製品を製造中止にすると、受注中の契約は失敗扱いとなり評判が下がります。</p>' +
+        '<button id="contractStop" class="ui-btn danger" type="button">契約失敗を承知して製造中止</button> <button id="contractKeep" class="ui-btn" type="button">戻る</button>', {
+        role: "sales", dialogue: { message: "この機種には未納入の契約があります。製造を中止しますか？", mood: "worried" },
+        onReady: () => {
+          $("contractStop").onclick = event => {
+            event.currentTarget.disabled = true;
+            runEngineCommand(cmdId, { ...params, confirmContractFailure: id });
+          };
+          $("contractKeep").onclick = () => openCommandForm(cmdId, { slot: params.slot });
+        }
+      });
+      return;
+    }
     audio.unlock();
     audio.primeBGM();
     stateUI.isExecutingTurn = true;
@@ -23248,6 +23748,7 @@
     } else if (engine.phase === "ending") {
       audio.playSE("fanfare");
     } else {
+      if (engine.phase === "settlement") saveAutosave();
       audio.playSE("confirm");
     }
 
@@ -23283,7 +23784,7 @@
         clearStackedReportLog();
         if (engine.phase === "player_turn") {
           if (!mainRendered) renderAll();
-          collectAdvisorReports();
+          if (!engine.annualPending()) collectAdvisorReports();
           setDialogue(speakerName, `${playerSummaryText} ／ あなたの番です、コマンドをどうぞ`, resultRole, moodCtx);
           presentMonthEvents();
         } else {
@@ -23516,9 +24017,13 @@
     resetAdvisorReports();
     restoreStackedReportLogs(engine.lastReportEvents);
     renderAll();
-    collectAdvisorReports({ resumed: true });
+    if (engine.phase !== "player_turn") {
+      showToast(toastMsg);
+      return true;
+    }
+    if (!engine.annualPending()) collectAdvisorReports({ resumed: true });
     showPlayerTurnPrompt({ prefix: `セーブデータ（Format v${SAVE_VERSION}）から再開しました！` });
-    showAnnualProgram();
+    if (!showAnnualProgram()) presentContracts();
     showToast(toastMsg);
     if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
     return true;
@@ -23552,6 +24057,7 @@
     syncMobileReportUI();
     syncAdvisorPanel();
     renderMonthEventButton();
+    renderContractButton();
     syncDialogueExpandUI();
     syncMobileLayoutMetrics();
     if (!$("ovModal").classList.contains("active")) {
@@ -23831,7 +24337,8 @@
     modalDialogue.expanded = !modalDialogue.expanded;
     updateModalDialogue();
   });
-  $("btnMonthEvents").addEventListener("click", openMonthEvents);
+  $("btnMonthEvents").addEventListener("click", () => openMonthEvents());
+  $("btnContracts").addEventListener("click", () => openContractModal());
 
   const rciWidgetBtn = $("rciMarketWidget");
   if (rciWidgetBtn) {

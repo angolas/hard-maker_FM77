@@ -4117,7 +4117,7 @@
   #annualProductDetail { overflow-wrap: anywhere; }
   #annualProductDetail h3 { margin: 8px 0 2px; }
   .annual-form #annualProductDetail .annual-model { color: #243047; }
-  .annual-venue { --annual-width: min(840px, 100%, max(170px, (100dvh - 174px) * 1.77778)); padding: 0; }
+  .annual-venue { padding: 0; }
   .annual-venue #ovModal.annual-mounted.active {
     position: absolute; inset: 0; display: grid; place-items: center;
     padding: 7px; background: transparent; overflow: hidden; box-sizing: border-box;
@@ -4187,6 +4187,134 @@
   @media (prefers-reduced-motion: reduce) {
     .annual-darkening, .annual-darkening::backdrop, .annual-enter #modalUnit,
     .annual-exit #modalUnit, .annual-venue .annual-board { animation: none; }
+  }
+
+
+  /* Use viewport lengths here: a percentage width in a centered auto grid track
+     makes the track and its child depend on each other's intrinsic size. */
+  .annual-venue {
+    --annual-dialogue-height: 106px;
+    --annual-action-height: 42px;
+    --annual-pad: 12px;
+    --annual-gap: 8px;
+    --annual-reserved: calc(var(--annual-dialogue-height) + var(--annual-action-height) +
+      2 * var(--annual-gap) + 2 * var(--annual-pad) + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+    --annual-width: min(1200px, calc(100dvw - 2 * var(--annual-pad) - env(safe-area-inset-left) - env(safe-area-inset-right)),
+      max(220px, calc((100dvh - var(--annual-reserved)) * 16 / 9)));
+  }
+  .annual-venue #ovModal.annual-mounted.active {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: calc(var(--annual-pad) + env(safe-area-inset-top))
+      calc(var(--annual-pad) + env(safe-area-inset-right))
+      calc(var(--annual-pad) + env(safe-area-inset-bottom))
+      calc(var(--annual-pad) + env(safe-area-inset-left));
+    overflow: auto; overscroll-behavior: contain;
+  }
+  .annual-venue #modalUnit {
+    flex: 0 0 auto; inline-size: var(--annual-width); max-width: none; margin: auto 0;
+    grid-template-rows: auto var(--annual-dialogue-height) var(--annual-action-height);
+    row-gap: var(--annual-gap);
+  }
+  .annual-venue #modalSdStage { height: var(--annual-dialogue-height); }
+  .annual-venue #modalDialogueBox {
+    height: var(--annual-dialogue-height); justify-content: flex-start;
+    padding-top: 13px;
+  }
+  .annual-venue #modalMsgMain, .annual-venue #modalDialogueBox.expanded #modalMsgMain {
+    min-height: 0; max-height: none; flex: 1 1 auto; scrollbar-gutter: stable;
+  }
+  .annual-venue .annual-actions {
+    display: grid; align-items: stretch; grid-template-columns: repeat(3, minmax(0, 118px)); gap: 6px;
+  }
+  .annual-venue #annualNext { grid-column: 2; grid-row: 1; }
+  .annual-venue #annualAll { grid-column: 3; grid-row: 1; }
+  .annual-venue .annual-actions #annualAll[hidden] { display: block; visibility: hidden; }
+  .annual-venue .annual-actions .ui-btn { min-width: 0; min-height: 0; height: 100%; padding: 0 4px; white-space: nowrap; box-sizing: border-box; }
+  .annual-venue .annual-total { min-height: 1.45em; }
+  @media (max-width: 680px) {
+    .annual-venue {
+      --annual-pad: 7px; --annual-gap: 6px; --annual-dialogue-height: 88px; --annual-action-height: 38px;
+      --annual-width: calc(100dvw - 2 * var(--annual-pad) - env(safe-area-inset-left) - env(safe-area-inset-right));
+    }
+    .annual-venue.annual-results-visible .annual-stage { aspect-ratio: auto; min-height: 0; }
+    .annual-venue.annual-results-visible .annual-artwork {
+      position: absolute; inset: 0; object-fit: cover; object-position: center;
+    }
+    .annual-venue .annual-board {
+      position: relative; inset: auto; width: auto; margin: 5px;
+      padding: 5px 6px; overflow: visible; scrollbar-gutter: auto;
+    }
+    .annual-venue .annual-period, .annual-venue .annual-total, .annual-venue .annual-coverage {
+      font-size: 11px; line-height: 1.25;
+    }
+    .annual-venue .annual-awards { gap: 2px; }
+    .annual-venue .annual-awards li, .annual-venue .annual-awards li.annual-grand-prix {
+      min-height: 36px; height: 36px; padding: 1px 4px; font-size: 11px; line-height: 1.15;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 2fr) auto;
+    }
+    .annual-venue .annual-winner { grid-template-columns: minmax(58px, .65fr) minmax(0, 1.6fr); }
+    .annual-venue .annual-prize { font-variant-numeric: tabular-nums; }
+    .annual-venue .annual-exhibits, .annual-venue .annual-show-leads { font-size: 12px; line-height: 1.3; }
+    .annual-venue .annual-exhibits li { gap: 2px 5px; padding: 3px 0; }
+    .annual-venue .annual-show-leads { margin: 6px 0 2px; column-gap: 5px; }
+    /* One entry per company is listed immediately above, including the product's full name. */
+    .annual-venue .annual-lead-model { display: none; }
+    .annual-venue .annual-lead-entry { white-space: nowrap; }
+  }
+
+  @media (max-width: 350px) {
+    .annual-venue { --annual-width: calc(100dvw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+    .annual-venue .annual-awards li, .annual-venue .annual-awards li.annual-grand-prix { height: 43px; }
+  }
+
+  .annual-exhibit-heading { display: none; }
+  @media (min-width: 681px) {
+    .annual-venue {
+      --annual-dialogue-height: 127px;
+      --annual-copy-size: clamp(16px, 2.05dvh, 21px);
+      --annual-exhibit-size: clamp(16px, 2.05dvh, 21px);
+      --annual-award-size: clamp(14px, 2.04dvh, 18px);
+      --annual-award-row: clamp(46px, 6.25dvh, 56px);
+    }
+    .annual-venue #modalUnit { grid-template-columns: 88px 36px minmax(0, 1fr); }
+    .annual-venue #modalSdStage { width: 124px; }
+    .annual-venue #modalDialogueBox { padding: 16px 18px 6px 41px; }
+    .annual-venue #modalDialogueBox .speaker-badge { left: 41px; font-size: 15px; }
+    .annual-venue #modalMsgMain { font-size: var(--annual-copy-size); line-height: 1.48; }
+    .annual-venue .annual-board { padding: clamp(6px, 1.1dvh, 12px) 15px; }
+    .annual-venue .annual-board:has(.annual-exhibits):not([hidden]) {
+      display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+      grid-template-rows: auto 1fr; gap: 5px 16px; align-content: start;
+    }
+    .annual-venue .annual-exhibits { grid-area: 2 / 1; }
+    .annual-venue .annual-show-leads { grid-area: 2 / 2; align-content: start; }
+    .annual-venue .annual-exhibit-heading + .annual-show-leads { align-self: start; }
+    .annual-venue .annual-show-leads dd:has(.annual-lead-entry:nth-of-type(3)) .annual-lead-model {
+      display: none;
+    }
+    .annual-venue .annual-exhibit-heading {
+      display: block; margin: .1em 0 .22em; font-size: calc(var(--annual-exhibit-size) * 1.1);
+      color: #dbeafe; line-height: 1.24;
+    }
+    .annual-venue .annual-exhibits, .annual-venue .annual-show-leads {
+      font-size: var(--annual-exhibit-size); line-height: 1.4;
+    }
+    .annual-venue .annual-exhibits li { padding-block: clamp(3px, .7dvh, 8px); }
+    .annual-venue .annual-show-leads { margin: 0; gap: clamp(2px, .42dvh, 5px) 14px; }
+    .annual-venue .annual-show-leads dt { font-weight: 700; }
+    .annual-venue .annual-exhibits + .annual-exhibit-heading { grid-area: 1 / 2; }
+    .annual-venue .annual-awards li, .annual-venue .annual-awards li.annual-grand-prix {
+      height: var(--annual-award-row); min-height: 0; font-size: var(--annual-award-size);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.35fr) max-content;
+      padding: 2px 8px; line-height: 1.2;
+    }
+    .annual-venue .annual-awards li.annual-grand-prix { font-size: calc(var(--annual-award-size) * 1.14); }
+    .annual-venue .annual-winner { grid-template-columns: minmax(10ch, .8fr) minmax(0, 1.7fr); gap: 8px; }
+    .annual-venue .annual-period { font-size: clamp(12px, 1.7dvh, 16px); }
+    .annual-venue .annual-total {
+      font-size: clamp(16px, 2.5dvh, 24px); font-weight: 750;
+      color: #ffe5a4; line-height: 1.35; min-height: 1.35em; margin-top: 4px;
+    }
   }
 
 </style>
@@ -4590,7 +4718,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D3-PRESENTATION-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d3_v10 (Format v10)</span>
+    <span style="font-size:10px;color:#94a3b8;">UI: GAMEPLAY-04D3-PRESENTATION-UI-POLISH-CANDIDATE-1 / Key: sfc_hard_maker_full_remake_saves_04d3_v10 (Format v10)</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -4705,7 +4833,7 @@
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
   const RULES_SIGNATURE = "GAMEPLAY-04D3-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D3-PRESENTATION-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D3-PRESENTATION-UI-POLISH-CANDIDATE-1";
 
   // 市場シェア設定（GAMEPLAY-04A：直近12か月移動集計・仮想年間市場400万台基準）
   const MARKET_SHARE_CONFIG = {
@@ -9385,28 +9513,54 @@
 
   // 統合サウンドファサード（リメイク季節アレンジ ⇔ 原作 FM-77風 ⇔ 原作 生PSG を一元管理）
   const ORCH_CHORDS = {
-    Dm:{name:"Dm",root:38,notes:[53,57,62]}, Am:{name:"Am",root:45,notes:[52,57,60]},
-    Bb:{name:"Bb",root:46,notes:[50,53,58]}, C:{name:"C",root:48,notes:[52,55,60]},
-    F:{name:"F",root:41,notes:[53,57,60]}, Gm:{name:"Gm",root:43,notes:[50,55,58]},
-    C7:{name:"C7",root:48,notes:[52,55,58]}
+    Dm: { name: "Dm", root: 38, fifth: 45, notes: [50, 53, 57], wide: [50, 57, 62] },
+    Am: { name: "Am", root: 45, fifth: 40, notes: [52, 57, 60], wide: [52, 57, 64] },
+    Bb: { name: "Bb", root: 46, fifth: 41, notes: [50, 53, 58], wide: [50, 58, 62] },
+    C:  { name: "C",  root: 48, fifth: 43, notes: [52, 55, 60], wide: [52, 55, 64] },
+    F:  { name: "F",  root: 41, fifth: 48, notes: [53, 57, 60], wide: [53, 57, 65] },
+    Gm: { name: "Gm", root: 43, fifth: 38, notes: [50, 55, 58], wide: [50, 55, 62] },
+    G:  { name: "G",  root: 43, fifth: 38, notes: [50, 55, 59], wide: [50, 55, 62] },
+    C7: { name: "C7", root: 48, fifth: 43, notes: [52, 55, 58], wide: [52, 58, 60] }
   };
+  // beats配列は [beat0, beat1, beat2, beat3]（4拍それぞれのコード）
   const ORCH_BARS = [
-    ["Dm","Dm"],["Bb","C"],["Dm","F"],["Dm","Am"],["F","Dm"],["C7","F"],
-    ["C","Am"],["C","C"],["Am","Dm"],["Gm","C"],["F","F"],["C","C"],
-    ["Dm","Dm"],["Bb","C"],["Dm","F"],["Dm","Am"],["F","Dm"],["C7","F"]
-  ].map(pair=>({label:pair.join(" → "), chords:pair.map(k=>ORCH_CHORDS[k])}));
+    { label: "Dm → C",       beats: ["Dm", "Dm", "Dm", "C"]  }, // Bar 1
+    { label: "Bb → C",       beats: ["Bb", "Bb", "C",  "C"]  }, // Bar 2
+    { label: "Dm/C → F",     beats: ["Dm", "C",  "F",  "F"]  }, // Bar 3
+    { label: "Dm → Am/C",    beats: ["Dm", "Dm", "Dm", "C"]  }, // Bar 4
+    { label: "F → Dm",       beats: ["F",  "F",  "Dm", "Dm"] }, // Bar 5
+    { label: "Bb/C → F",     beats: ["Bb", "C",  "F",  "F"]  }, // Bar 6
+    { label: "F/C → C/F",    beats: ["F",  "C",  "C",  "F"]  }, // Bar 7
+    { label: "C → F/C",      beats: ["C",  "C",  "F",  "C"]  }, // Bar 8
+    { label: "C/F → G/Dm",   beats: ["C",  "F",  "G",  "Dm"] }, // Bar 9
+    { label: "Gm/F → Am/Bb", beats: ["Gm", "F",  "Am", "Bb"] }, // Bar 10
+    { label: "F → Dm",       beats: ["F",  "F",  "Dm", "Dm"] }, // Bar 11
+    { label: "C → C7",       beats: ["C",  "C",  "C",  "C7"] }, // Bar 12
+    { label: "Dm → C",       beats: ["Dm", "Dm", "Dm", "C"]  }, // Bar 13
+    { label: "Bb → C",       beats: ["Bb", "Bb", "C",  "C"]  }, // Bar 14
+    { label: "Dm/C → F",     beats: ["Dm", "C",  "F",  "F"]  }, // Bar 15
+    { label: "Dm → Am/C",    beats: ["Dm", "Dm", "Dm", "C"]  }, // Bar 16
+    { label: "F → Dm",       beats: ["F",  "F",  "Dm", "Dm"] }, // Bar 17
+    { label: "Bb/C → F",     beats: ["Bb", "C",  "F",  "F"]  }  // Bar 18
+  ].map(b => ({
+    label: b.label,
+    beats: b.beats.map(k => ORCH_CHORDS[k]),
+    chords: [ORCH_CHORDS[b.beats[0]], ORCH_CHORDS[b.beats[2]]]
+  }));
 
-  // Dedicated V3 playback. It shares the unlocked context and keeps normal playback buses independent.
+  // Dedicated ceremony playback on the unlocked shared context.
   class CeremonyAudio extends JupiterArrangeAudio {
     constructor(ctx, volume) {
       super();
       this.ctx = ctx;
       this.style = "orchestra";
-      this.bpm = 80;
+      this.bpm = 74;
+      this.orchLeadPreset = "pipe_organ_chorale";
+      this.orchRegister = "heavy";
       this.swing = 0.50;
       this.masterVolume = volume;
       this.partSettings = Object.fromEntries(Object.entries({
-        melody: .72, chords: .62, bass: .56, drums: .32
+        melody: .53, chords: .53, bass: .56, drums: .34
       }).map(([part, level]) => [part, { enabled: true, volume: level }]));
     }
 
@@ -9425,27 +9579,6 @@
         this.bgmBus = this.ctx.createGain();
         this.bgmBus.gain.value = 1.0;
 
-        // ほのかなカフェ／ラウンジ空間リバーブ
-        this.reverbSend = this.ctx.createGain();
-        this.reverbSend.gain.value = 0.22;
-        const d1 = this.ctx.createDelay(0.2);
-        d1.delayTime.value = 0.047;
-        const d2 = this.ctx.createDelay(0.2);
-        d2.delayTime.value = 0.089;
-        const rvLp = this.ctx.createBiquadFilter();
-        rvLp.type = "lowpass";
-        rvLp.frequency.value = 2100;
-        const rvFb = this.ctx.createGain();
-        rvFb.gain.value = 0.24;
-
-        this.reverbSend.connect(d1);
-        d1.connect(rvLp);
-        rvLp.connect(d2);
-        d2.connect(rvFb);
-        rvFb.connect(d1);
-        rvLp.connect(comp);
-        d2.connect(comp);
-
         this.bgmBus.connect(comp);
 
         comp.connect(this.masterGain);
@@ -9458,14 +9591,15 @@
           const g = this.ctx.createGain();
           g.gain.value = this.partSettings[p].enabled ? this.partSettings[p].volume : 0;
           g.connect(this.bgmBus);
-          if (p !== "bass") {
-            const send = this.ctx.createGain();
-            send.gain.value = p === "melody" ? 0.55 : (p === "chords" ? 0.42 : 0.20);
-            g.connect(send);
-            send.connect(this.reverbSend);
-          }
           this.partGains[p] = g;
         }
+
+        // The ceremony's audio-only noise does not advance the game's random stream.
+        const length = Math.floor(this.ctx.sampleRate * 1.5);
+        this.noiseBuffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+        const samples = this.noiseBuffer.getChannelData(0);
+        this.orchNoiseSeed = 20261205;
+        for (let i = 0; i < length; i++) samples[i] = this._orchNoise() * 2 - 1;
       }
       return this.ctx;
     }
@@ -9473,156 +9607,377 @@
     _notifyPart() {}
 
     _scheduleStep(step, time) {
-      this._scheduleOrchestraStep(Math.floor(step / 16), step, step % 16, time);
+      this._scheduleOrchestraStep(Math.floor(step / 16), step, step % 16, Math.floor(step / 4) % 4, time);
     }
 
-    _orchWave(kind) {
-      if (!this.orchWaves) this.orchWaves = {};
-      if (!this.orchWaves[kind]) {
-        const harmonics = {
-          strings:[1,.63,.43,.32,.23,.16,.13,.09,.07,.05],
-          // 主旋律専用: 弦の胴鳴り・豊かな中域を優先し、高域は穏やかに。
-          leadStrings:[1,.84,.61,.43,.31,.24,.20,.15,.11,.09,.06,.045],
-          leadCello:[1,.91,.73,.42,.30,.21,.15,.10,.07],
-          leadHorn:[1,.85,.44,.24,.12,.07,.035],
-          horn:[1,.52,.30,.14,.07,.035,.018],
-          wood:[1,.09,.16,.035,.055,.018],
-          low:[1,.45,.25,.14,.08,.04]
-        }[kind];
-        this.orchWaves[kind] = this.ctx.createPeriodicWave(new Float32Array(harmonics.length+1),new Float32Array([0,...harmonics]));
-      }
-      return this.orchWaves[kind];
+    _orchNoise() {
+      this.orchNoiseSeed = (Math.imul(this.orchNoiseSeed, 1664525) + 1013904223) >>> 0;
+      return this.orchNoiseSeed / 4294967296;
     }
-    _orchVoice(part, kind, midi, time, duration, peak, pan=0) {
-      if (!this.partSettings[part].enabled || !this.ctx) return;
-      const c=this.ctx, f=midiToFreq(midi), out=this.partGains[part];
-      const env=c.createGain(), lp=c.createBiquadFilter();
-      lp.type="lowpass"; lp.Q.value=.55;
-      const lead = kind.startsWith("lead");
-      const cut={strings:Math.min(5400,Math.max(1500,f*8)),horn:Math.min(3000,Math.max(850,f*4.5)),wood:Math.min(4700,f*5),low:Math.min(1400,Math.max(300,f*6)),
-        leadStrings:Math.min(3800,Math.max(1250,f*6)),leadCello:Math.min(2300,Math.max(680,f*8)),leadHorn:Math.min(2600,Math.max(750,f*5))}[kind];
-      lp.frequency.setValueAtTime(cut*.7,time);
-      const attack=Math.min(duration*(lead?.21:.28),lead?.070:kind==="strings"?.105:kind==="low"?.065:.055);
-      const release=lead?.24:kind==="strings"?.20:.15, end=time+duration+release;
-      lp.frequency.linearRampToValueAtTime(cut,time+attack);
-      env.gain.setValueAtTime(.0001,time);
-      env.gain.linearRampToValueAtTime(peak,time+attack);
-      env.gain.linearRampToValueAtTime(peak*(lead?.96:.85),time+Math.max(attack+.002,duration*.82));
-      env.gain.setValueAtTime(peak*(lead?.96:.85),time+duration);
-      env.gain.exponentialRampToValueAtTime(.0001,end);
-      lp.connect(env);
-      const nodes=[lp,env];
-      if (c.createStereoPanner) { const p=c.createStereoPanner(); p.pan.value=pan; env.connect(p); p.connect(out); nodes.push(p); } else env.connect(out);
-      const detunes=kind==="leadStrings"?[-11,-5,0,6,12]:kind==="leadCello"?[-7,1,8]:kind==="leadHorn"?[-4,3]:kind==="strings"?[-8,0,7]:kind==="horn"?[-3,4]:[0];
-      const sources=[];
-      for(const d of detunes){
-        const o=c.createOscillator(), g=c.createGain(); o.setPeriodicWave(this._orchWave(kind));
-        o.frequency.value=f; o.detune.value=d; g.gain.value=1/detunes.length; o.connect(g); g.connect(lp);
-        // 各奏者に異なる揺れを持たせ、単一の電子音のような同期を避ける。
-        if (lead && kind!=="leadHorn") {
-          const v=c.createOscillator(), vg=c.createGain();
-          v.frequency.value=4.3+(d+12)*.071;
-          vg.gain.setValueAtTime(0,time);
-          vg.gain.linearRampToValueAtTime(kind==="leadCello"?5:8,time+Math.min(.24,duration*.7));
-          v.connect(vg); vg.connect(o.detune);
-          v.start(time); v.stop(end+.02); sources.push(v); nodes.push(v,vg);
-        }
-        o.start(time); o.stop(end+.02); sources.push(o); nodes.push(o,g);
+
+    _getHeavyWave(kind) {
+      if (!this.heavyWaves) this.heavyWaves = {};
+      if (!this.heavyWaves[kind]) {
+        // 全て高域のキンキン感を抑えた豊かな基本波・低次倍音重視の波形
+        const table = {
+          // 6本フレンチホルン斉奏：1〜3倍音中心の丸く暗い銅管胴鳴り
+          frenchHorn:  [1.00, 0.80, 0.44, 0.21, 0.088, 0.034, 0.012],
+          // チェロ＆ヴィオラ：木質の豊かな低中次倍音
+          celloViola:  [1.00, 0.78, 0.54, 0.34, 0.20, 0.11, 0.058, 0.028, 0.014],
+          // G線ヴァイオリン：深みのある中低弦の歌い回し
+          violinG:     [1.00, 0.70, 0.50, 0.32, 0.21, 0.13, 0.078, 0.045, 0.024, 0.012],
+          // 重低金管（トロンボーン＋ホルン）：力強い中低域倍音
+          lowBrass:    [1.00, 0.86, 0.58, 0.34, 0.18, 0.088, 0.038, 0.016],
+          // パイプオルガン Principal 8'：完全固定・荘厳な和声倍音
+          organ8:      [1.00, 0.54, 0.30, 0.15, 0.07, 0.028, 0.010],
+          // パイプオルガン Bourdon 16' / コントラバス芯：超重厚な基本波＋2次倍音
+          subCore:     [1.00, 0.44, 0.16, 0.05, 0.015],
+          // 伴奏用クラリネット／ファゴット系：木管の温かな奇数・低次倍音
+          woodBack:    [1.00, 0.22, 0.34, 0.08, 0.10, 0.025],
+          // 伴奏用ダークストリングス：柔らかく馴染む和声パッド
+          darkPad:     [1.00, 0.62, 0.36, 0.19, 0.095, 0.045, 0.020]
+        };
+        const h = table[kind] || table.frenchHorn;
+        const re = new Float32Array(h.length + 1);
+        const im = new Float32Array(h.length + 1);
+        for (let i = 0; i < h.length; i++) im[i + 1] = h[i];
+        this.heavyWaves[kind] = this.ctx.createPeriodicWave(re, im);
       }
-      if(kind==="strings" || kind==="wood") {
-        const v=c.createOscillator(), vg=c.createGain(); v.frequency.value=kind==="strings"?5.1:4.7;
-        vg.gain.setValueAtTime(0,time); vg.gain.linearRampToValueAtTime(kind==="strings"?7:4,time+Math.min(.28,duration*.65));
-        v.connect(vg); sources.forEach(o=>vg.connect(o.detune)); v.start(time); v.stop(end+.02); sources.push(v); nodes.push(v,vg);
-      }
-      sources.forEach((o,i)=>{ if(i===sources.length-1) this._trackNode(o,nodes); else { this.activeNodes.add(o); o.onended=()=>this.activeNodes.delete(o); } });
+      return this.heavyWaves[kind];
     }
-    // 主旋律専用：固定音程・固定フィルター・短い弓の立ち上がり。
-    // 発音直後のフィルタースイープ、ピッチ変調、ホルンの重ねを避ける。
-    _orchStraightViolin(midi,time,duration,peak) {
+
+    // 24dB/oct 静的カスケードLPF＋固定胴鳴りフォルマントの1レイヤー発音（デチューン0・揺れゼロ）
+    _playStaticOrchLayer(part, { wave, midi, time, duration, peak, attack, release, lpFreq, bodyFreq = 0, bodyGain = 0, bodyQ = 0.85, body2Freq = 0, body2Gain = 0, pan = 0, breathLevel = 0, breathFreq = 500 }) {
+      const c = this.ctx;
+      const out = this.partGains[part];
+      if (!c || !out) return;
+
+      const freq = midiToFreq(midi);
+      const osc = c.createOscillator();
+      osc.setPeriodicWave(this._getHeavyWave(wave));
+      osc.frequency.setValueAtTime(freq, time);
+      // 重要：detune = 0 固定（位相差うねり・みょん完全防止）
+
+      // 24dB/oct 静的ローパス（2段直列、周波数スイープ一切なし）
+      const lp1 = c.createBiquadFilter();
+      lp1.type = "lowpass";
+      lp1.frequency.setValueAtTime(lpFreq, time);
+      lp1.Q.value = 0.58;
+
+      const lp2 = c.createBiquadFilter();
+      lp2.type = "lowpass";
+      lp2.frequency.setValueAtTime(lpFreq * 1.12, time);
+      lp2.Q.value = 0.55;
+
+      const nodes = [osc, lp1, lp2];
+      let tail = osc;
+
+      // 楽器固有の固定ボディ共鳴（ホルンベル / チェロ木胴など）
+      if (bodyFreq > 0 && bodyGain !== 0) {
+        const b1 = c.createBiquadFilter();
+        b1.type = "peaking";
+        b1.frequency.setValueAtTime(bodyFreq, time);
+        b1.Q.value = bodyQ;
+        b1.gain.setValueAtTime(bodyGain, time);
+        tail.connect(b1);
+        tail = b1;
+        nodes.push(b1);
+      }
+      if (body2Freq > 0 && body2Gain !== 0) {
+        const b2 = c.createBiquadFilter();
+        b2.type = "peaking";
+        b2.frequency.setValueAtTime(body2Freq, time);
+        b2.Q.value = 0.9;
+        b2.gain.setValueAtTime(body2Gain, time);
+        tail.connect(b2);
+        tail = b2;
+        nodes.push(b2);
+      }
+
+      tail.connect(lp1);
+      lp1.connect(lp2);
+
+      // 滑らかなレガート・エンベロープ（急峻なクリックや不自然な減衰を避ける）
+      const env = c.createGain();
+      const att = Math.min(attack, Math.max(0.018, duration * 0.28));
+      const rel = Math.max(0.08, release);
+      const end = time + duration + rel;
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(peak, time + att);
+      env.gain.setValueAtTime(peak * 0.96, time + Math.max(att + 0.004, duration));
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+
+      lp2.connect(env);
+      nodes.push(env);
+
+      if (c.createStereoPanner) {
+        const p = c.createStereoPanner();
+        p.pan.setValueAtTime(pan, time);
+        env.connect(p);
+        p.connect(out);
+        nodes.push(p);
+      } else {
+        env.connect(out);
+      }
+
+      // 楽器の息／弓の自然な立ち上がりニュアンス（ごく控えめ・低域中心で薄っぺらさゼロ）
+      if (breathLevel > 0 && this.noiseBuffer) {
+        const nSrc = c.createBufferSource();
+        nSrc.buffer = this.noiseBuffer;
+        const bp = c.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(breathFreq, time);
+        bp.Q.value = 1.6;
+        const ng = c.createGain();
+        const bDur = Math.min(0.055, att * 1.1);
+        ng.gain.setValueAtTime(0.0001, time);
+        ng.gain.linearRampToValueAtTime(breathLevel * peak, time + bDur * 0.4);
+        ng.gain.exponentialRampToValueAtTime(0.0001, time + bDur);
+        nSrc.connect(bp); bp.connect(ng); ng.connect(lp1);
+        nSrc.start(time, this._orchNoise() * 0.5, bDur + 0.015);
+        nodes.push(nSrc, bp, ng);
+      }
+
+      osc.start(time);
+      osc.stop(end + 0.02);
+      this._trackNode(osc, nodes);
+    }
+
+    _orchHeavyLead(midi, time, duration, strength, barIdx) {
       if (!this.partSettings.melody.enabled || !this.ctx) return;
-      const c=this.ctx, out=this.partGains.melody;
-      const env=c.createGain(), body=c.createBiquadFilter(), lp=c.createBiquadFilter();
-      body.type="peaking"; body.frequency.value=610; body.Q.value=.75; body.gain.value=2.5;
-      lp.type="lowpass"; lp.Q.value=.55; lp.frequency.value=4600;
-      body.connect(lp); lp.connect(env); env.connect(out);
-      const attack=Math.min(.038,duration*.24), release=Math.min(.075,duration*.28), end=time+duration+release;
-      env.gain.setValueAtTime(0,time);
-      env.gain.linearRampToValueAtTime(peak,time+attack);
-      env.gain.setValueAtTime(peak,time+duration);
-      env.gain.linearRampToValueAtTime(0,end);
-      if (!this.straightViolinWaves) {
-        const amps=[1,.48,.38,.26,.22,.16,.14,.12,.095,.075,.06,.045,.035,.027,.02,.015];
-        // 個々の奏者の波形位相を固定して、同時発音時のうなりの立ち上がりを緩和。
-        this.straightViolinWaves=[0,.87,2.1,1.45].map(phase=>{
-          const re=new Float32Array(amps.length+1), im=new Float32Array(amps.length+1);
-          amps.forEach((a,i)=>{ const h=i+1; re[h]=a*Math.sin(h*phase); im[h]=a*Math.cos(h*phase); });
-          return c.createPeriodicWave(re,im);
-        });
-      }
-      const nodes=[env,body,lp], sources=[];
-      // 基本音域の3声 + 控えめな低弦。全て固定ピッチで開始。
-      const voices=[[0,-3,.36,-.26],[0,0,.32,0],[0,3,.36,.26],[-12,0,.22,.10]];
-      voices.forEach(([oct,det,level,pan],i)=>{
-        const o=c.createOscillator(),g=c.createGain();
-        o.setPeriodicWave(this.straightViolinWaves[i]); o.frequency.value=midiToFreq(midi+oct); o.detune.value=det;
-        g.gain.value=level; o.connect(g);
-        if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(body);nodes.push(p);}else g.connect(body);
-        o.start(time);o.stop(end+.012);nodes.push(o,g);sources.push(o);
+
+      // 音域モード：heavy の場合は planets4_jupiter.mid 3分付近の重厚中低域（A3〜A4主体）へ据える
+      const isHeavyReg = (this.orchRegister !== "original");
+      const mainMidi = (isHeavyReg && midi >= 70) ? (midi - 12) : midi;
+      const subMidi = mainMidi - 12;
+      // 同音連打（D4→D4等）時の位相差干渉を防ぐため、直接音は軽く切りつつホール残響で自然に繋ぐ
+      const dur = duration * 0.96;
+      this._playStaticOrchLayer("melody", {
+        wave: "organ8", midi: mainMidi, time, duration: dur, peak: 0.22 * strength,
+        attack: 0.038, release: 0.13, lpFreq: 1850, bodyFreq: 350, bodyGain: 2.4, pan: 0
       });
-      sources.forEach((o,i)=>{if(i===sources.length-1)this._trackNode(o,nodes);else{this.activeNodes.add(o);o.onended=()=>this.activeNodes.delete(o);}});
+      this._playStaticOrchLayer("melody", {
+        wave: "subCore", midi: subMidi, time, duration: dur, peak: 0.20 * strength,
+        attack: 0.044, release: 0.14, lpFreq: 680, bodyFreq: 160, bodyGain: 3.2, pan: -0.18
+      });
+      this._playStaticOrchLayer("melody", {
+        wave: "celloViola", midi: mainMidi, time, duration: dur, peak: 0.11 * strength,
+        attack: 0.062, release: 0.14, lpFreq: 1400, bodyFreq: 250, bodyGain: 2.2, pan: 0.22
+      });
+      this._playStaticOrchLayer("melody", {
+        wave: "organ8", midi: mainMidi + 12, time, duration: dur, peak: 0.045 * strength,
+        attack: 0.044, release: 0.13, lpFreq: 2200, pan: 0.10
+      });
+      this._notifyPart("melody", time);
     }
-    _orchTimpani(midi,time,accent) {
-      if(!this.partSettings.drums.enabled || !this.ctx) return;
-      const c=this.ctx, env=c.createGain(), f=midiToFreq(midi), end=time+.68;
-      env.gain.setValueAtTime(.0001,time); env.gain.linearRampToValueAtTime(.19*accent,time+.012); env.gain.exponentialRampToValueAtTime(.0001,end);
+
+    // 伴奏用ハープの優しい爪弾き（planets4_jupiter.mid 3分付近の Harp I & II を参考）
+    _orchHarpPluck(midi, time, peak, pan = 0) {
+      if (!this.partSettings.chords.enabled || !this.ctx) return;
+      const c = this.ctx, out = this.partGains.chords;
+      const osc = c.createOscillator();
+      osc.setPeriodicWave(this._getHeavyWave("organ8"));
+      osc.frequency.setValueAtTime(midiToFreq(midi), time);
+
+      const lp = c.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(Math.min(2600, midiToFreq(midi) * 4.2), time);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(480, midiToFreq(midi) * 1.6), time + 0.75);
+      lp.Q.value = 0.6;
+
+      const env = c.createGain();
+      const end = time + 1.15;
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(peak, time + 0.009);
+      env.gain.exponentialRampToValueAtTime(peak * 0.28, time + 0.28);
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+
+      osc.connect(lp); lp.connect(env);
+      const nodes = [osc, lp, env];
+      if (c.createStereoPanner) {
+        const p = c.createStereoPanner(); p.pan.setValueAtTime(pan, time);
+        env.connect(p); p.connect(out); nodes.push(p);
+      } else {
+        env.connect(out);
+      }
+      osc.start(time); osc.stop(end + 0.02);
+      this._trackNode(osc, nodes);
+    }
+
+    _orchTimpani(midi, time, accent) {
+      if (!this.partSettings.drums.enabled || !this.ctx) return;
+      const c = this.ctx, env = c.createGain(), f = midiToFreq(midi), end = time + 0.78;
+      const lp = c.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(440, time);
+      lp.Q.value = 0.7;
+
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.24 * accent, time + 0.014);
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+      lp.connect(env);
       env.connect(this.partGains.drums);
-      const nodes=[env], src=[];
-      for(const [ratio,amp] of [[1,1],[1.5,.27],[2,.17],[2.44,.09]]){
-        const o=c.createOscillator(),g=c.createGain(); o.type="sine"; o.frequency.setValueAtTime(f*ratio*1.045,time); o.frequency.exponentialRampToValueAtTime(f*ratio,time+.12); g.gain.value=amp; o.connect(g);g.connect(env);o.start(time);o.stop(end+.02);nodes.push(o,g);src.push(o);
+
+      const nodes = [lp, env], src = [];
+      for (const [ratio, amp] of [[1, 1], [1.5, 0.24], [2, 0.14], [2.44, 0.06]]) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(f * ratio * 1.035, time);
+        o.frequency.exponentialRampToValueAtTime(f * ratio, time + 0.10);
+        g.gain.value = amp;
+        o.connect(g); g.connect(lp);
+        o.start(time); o.stop(end + 0.02);
+        nodes.push(o, g); src.push(o);
       }
-      src.forEach((o,i)=>{if(i===src.length-1)this._trackNode(o,nodes);else{this.activeNodes.add(o);o.onended=()=>this.activeNodes.delete(o);}});
-      this._notifyPart("drums",time);
+      src.forEach((o, i) => {
+        if (i === src.length - 1) this._trackNode(o, nodes);
+        else { this.activeNodes.add(o); o.onended = () => this.activeNodes.delete(o); }
+      });
+      this._notifyPart("drums", time);
     }
-    _scheduleOrchestraStep(barIdx,stepIdx,stepInBar,time) {
-      const bar=ORCH_BARS[barIdx], climax=barIdx>=12, mid=barIdx>=6 && barIdx<12;
-      const strength=climax?1.14:mid?1.02:.87;
-      for(const n of this.melodyByStep.get(stepIdx)||[]){
-        const dur=this.getSpanDuration(stepIdx,Math.max(1,Math.round(n.durBeats*4)))*.98;
-        // V3: GM Violinを参考にした素直な固定音程の弦合奏。
-        this._orchStraightViolin(n.midi,time,dur,.30*strength);
-        this._notifyPart("melody",time);
+
+    _scheduleOrchestraStep(barIdx, stepIdx, stepInBar, beatInBar, time) {
+      const bar = ORCH_BARS[barIdx];
+      const climax = barIdx >= 12;
+      const mid = barIdx >= 6 && barIdx < 12;
+      const strength = climax ? 1.12 : (mid ? 1.0 : 0.90);
+
+      // 1. 主旋律（6種切替・重厚非揺れ）
+      for (const n of this.melodyByStep.get(stepIdx) || []) {
+        const dur = this.getSpanDuration(stepIdx, Math.max(1, Math.round(n.durBeats * 4)));
+        this._orchHeavyLead(n.midi, time, dur, strength, barIdx);
       }
-      if(stepInBar===0||stepInBar===8){
-        const ch=bar.chords[stepInBar===0?0:1], dur=this.getSpanDuration(stepIdx,8)*.99;
-        ch.notes.forEach((m,i)=>this._orchVoice("chords","strings",m,time+i*.008,dur,.067*strength,[-.45,.12,.38][i]));
-        if(mid||climax) this._orchVoice("chords","horn",ch.notes[1],time,dur,.048*strength,.3);
-        this._orchVoice("bass","low",ch.root,time,dur,.14*strength,.15);
-        this._orchVoice("bass","strings",ch.root+12,time,dur,.065*strength,-.12);
-        this._notifyPart("chords",time); this._notifyPart("bass",time);
-        if((stepInBar===0 && [0,3,6,8,10,12,15,17].includes(barIdx)) || (stepInBar===8&&[5,11,17].includes(barIdx))) this._orchTimpani(ch.root,time,climax?1:.65);
+
+      // 2. 和声伴奏（クラリネット＆ファゴット＆暗めの弦パッド＋ハープ、拍ごとのコード変化に正確追従）
+      if (stepInBar % 4 === 0) {
+        const ch = bar.beats[beatInBar];
+        const prevCh = beatInBar > 0 ? bar.beats[beatInBar - 1] : null;
+        // 1拍目、またはコードが変わった拍（あるいは3拍目）で発音し、次の変化拍まで綺麗に持続
+        const isChange = (beatInBar === 0 || beatInBar === 2 || ch !== prevCh);
+        if (isChange) {
+          let spanBeats = 1;
+          for (let b = beatInBar + 1; b < 4; b++) {
+            if (b === 2 && beatInBar === 0) break;
+            if (bar.beats[b] === ch) spanBeats++; else break;
+          }
+          const dur = this.getSpanDuration(stepIdx, spanBeats * 4) * 1.02;
+
+          // 和声パッド（揺れゼロ・木管＋暗めの弦で主旋律を下支え）
+          if (this.partSettings.chords.enabled) {
+            ch.notes.forEach((m, i) => {
+              this._playStaticOrchLayer("chords", {
+                wave: i === 1 ? "woodBack" : "darkPad",
+                midi: m, time: time + i * 0.008, duration: dur,
+                peak: 0.068 * strength, attack: 0.095, release: 0.24,
+                lpFreq: i === 1 ? 1080 : 1220, bodyFreq: 280, bodyGain: 1.8,
+                pan: [-0.42, 0.08, 0.40][i]
+              });
+            });
+            // 1拍目・3拍目に木星3分風の上品なハープ・ロールを薄く添える
+            if (beatInBar === 0 || beatInBar === 2) {
+              [ch.root + 12, ...ch.notes].forEach((hm, hi) => {
+                this._orchHarpPluck(hm, time + hi * 0.024, 0.042 * strength, -0.30 + hi * 0.18);
+              });
+            }
+            this._notifyPart("chords", time);
+          }
+
+          // 3. 低弦＆コントラファゴット（揺れゼロの重低音土台）
+          if (this.partSettings.bass.enabled) {
+            this._playStaticOrchLayer("bass", {
+              wave: "subCore", midi: ch.root, time, duration: dur,
+              peak: 0.195 * strength, attack: 0.075, release: 0.22,
+              lpFreq: 480, bodyFreq: 130, bodyGain: 3.0, pan: 0.10
+            });
+            this._playStaticOrchLayer("bass", {
+              wave: "celloViola", midi: ch.root + 12, time, duration: dur,
+              peak: 0.078 * strength, attack: 0.085, release: 0.22,
+              lpFreq: 760, bodyFreq: 220, bodyGain: 2.0, pan: -0.14
+            });
+            this._notifyPart("bass", time);
+          }
+        }
+
+        // 4. ティンパニ（式典的な重厚アクセント）
+        if ((beatInBar === 0 && [0, 3, 6, 8, 10, 12, 15, 17].includes(barIdx)) ||
+            (beatInBar === 2 && [5, 11, 17].includes(barIdx))) {
+          this._orchTimpani(bar.beats[beatInBar].root, time, climax ? 1.0 : 0.68);
+        }
       }
     }
-    _enableOrchestraHall() {
-      if(this.style!=="orchestra" || !this.ctx) return;
-      const c=this.ctx;
-      if(!this.orchHallGate){
-        const conv=c.createConvolver(), send=c.createGain(), gate=c.createGain();
-        const len=Math.floor(c.sampleRate*1.45), ir=c.createBuffer(2,len,c.sampleRate);
-        let rng=1707;
-        for(let k=0;k<2;k++){const a=ir.getChannelData(k); for(let i=0;i<len;i++){rng=(Math.imul(rng,1664525)+1013904223)>>>0; a[i]=(rng/4294967296*2-1)*Math.pow(1-i/len,3)*Math.min(1,i/(c.sampleRate*.025));}}
-        conv.buffer=ir; send.gain.value=.34; gate.gain.value=0;
-        for(const p of Object.values(this.partGains)) p.connect(send);
-        send.connect(conv);conv.connect(gate);gate.connect(this.bgmBus);this.orchHallGate=gate;this.orchHallSend=send;
+
+    _updateSpaceRouting() {
+      const c = this.ctx;
+      const now = c.currentTime;
+      if (!this.orchHallGate) {
+        // 周波数依存減衰（時間経過とともに高域が丸く暗くなる）＋プリディレイ22ms付きステレオホールIR
+        const conv = c.createConvolver();
+        const send = c.createGain();
+        const gate = c.createGain();
+        const hallHp = c.createBiquadFilter();
+        hallHp.type = "highpass";
+        hallHp.frequency.value = 135;
+        hallHp.Q.value = 0.6;
+
+        const sr = c.sampleRate;
+        const durSec = 1.85;
+        const len = Math.floor(sr * durSec);
+        const preDelay = Math.floor(sr * 0.022); // 22ms：直接音のアタックを一切濁さない
+        const ir = c.createBuffer(2, len, sr);
+        let rng = 20261205;
+        const nextRand = () => {
+          rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+          return (rng / 4294967296) * 2 - 1;
+        };
+
+        for (let k = 0; k < 2; k++) {
+          const ch = ir.getChannelData(k);
+          let lpState = 0;
+          // 初期反射（温かく控えめな左右非対称タップ）
+          const earlyMs = k === 0 ? [24, 37, 53, 71, 88] : [29, 43, 61, 79, 94];
+          earlyMs.forEach((ms, idx) => {
+            const pos = Math.floor(sr * (ms / 1000));
+            if (pos < len) ch[pos] += (idx % 2 === 0 ? 1 : -1) * (0.28 / (idx + 1));
+          });
+          // 拡散残響尾：時間経過で1次ローパス係数alphaを 0.40 → 0.06 へ下げ、紙っぽい高域シャリ感を完全除去
+          for (let i = preDelay; i < len; i++) {
+            const norm = (i - preDelay) / (len - preDelay);
+            const env = Math.pow(1 - norm, 2.75) * Math.min(1, (i - preDelay) / (sr * 0.035));
+            const alpha = 0.40 * Math.pow(1 - norm, 1.4) + 0.06;
+            const raw = nextRand();
+            lpState = lpState + alpha * (raw - lpState);
+            ch[i] += lpState * env * 0.62;
+          }
+        }
+
+        conv.buffer = ir;
+        send.gain.value = 0.0001;
+        gate.gain.value = 0.0001;
+        // バス（低音）は残響少なめ、主旋律・和声は豊かなホール感
+        for (const [p, g] of Object.entries(this.partGains)) {
+          const partSend = c.createGain();
+          partSend.gain.value = (p === "bass") ? 0.28 : 1.0;
+          g.connect(partSend);
+          partSend.connect(send);
+        }
+        send.connect(hallHp);
+        hallHp.connect(conv);
+        conv.connect(gate);
+        gate.connect(this.bgmBus);
+        this.orchHallGate = gate;
+        this.orchHallSend = send;
       }
-      this.orchHallSend.gain.setValueAtTime(.34,c.currentTime);
-      this.orchHallGate.gain.setValueAtTime(1,c.currentTime);
+
+      this.orchHallSend.gain.setTargetAtTime(0.34, now, 0.02);
+      this.orchHallGate.gain.setTargetAtTime(1.0, now, 0.02);
     }
+
     startBGM() {
       if (this.isPlaying) return;
       this.initContext();
       if (!this.ctx) return;
 
-      this._enableOrchestraHall();
+      this._updateSpaceRouting();
       this.isPlaying = true;
       this.currentStep = 0;
       this.nextStepTime = this.ctx.currentTime + 0.06;
@@ -9654,7 +10009,12 @@
 
     stopBGM() {
       this.isPlaying = false;
-      if(this.orchHallGate && this.ctx) { this.orchHallGate.gain.setValueAtTime(0,this.ctx.currentTime); this.orchHallSend.gain.setValueAtTime(0,this.ctx.currentTime); }
+      const now = this.ctx?.currentTime ?? 0;
+      for (const node of [this.orchHallGate, this.orchHallSend]) {
+        if (!node) continue;
+        node.gain.cancelScheduledValues(now);
+        node.gain.setValueAtTime(0, now);
+      }
       if (this.schedulerTimer) {
         clearInterval(this.schedulerTimer);
         this.schedulerTimer = null;
@@ -22134,16 +22494,16 @@
         '<li' + (i === 0 ? ' class="annual-grand-prix"' : '') + '><strong>' + escapeHtml(row.title) +
         '</strong><span class="annual-winner"><span class="annual-company"></span><span class="annual-model">―</span></span>' +
         '<span class="annual-prize">' + (row.planned / 10000).toLocaleString() + '億円</span></li>').join("") +
-      '</ol><p class="annual-period">賞金は予定額。該当なしは支給なし。</p><p class="annual-total"></p>';
+      '</ol><p class="annual-total"></p>';
   }
 
   function annualExhibitionBoard(notice) {
     if (!notice.rows.length) return "<p>出展機種はありませんでした。</p>";
-    return '<ul class="annual-exhibits">' + notice.rows.map(p => '<li>' + annualCompany(p.cid) + ' ' + annualModel(p) +
+    return '<h3 class="annual-exhibit-heading">出展機種と認知度</h3><ul class="annual-exhibits">' + notice.rows.map(p => '<li>' + annualCompany(p.cid) + ' ' + annualModel(p) +
       '<span>認知度 ' + annualScore(p.awareness) + ' → ' + annualScore(p.after) + '</span></li>').join("") +
-      '</ul><dl class="annual-show-leads">' + SHOW_FIELDS.map(([key, title]) => {
+      '</ul><h3 class="annual-exhibit-heading">5部門の首位</h3><dl class="annual-show-leads">' + SHOW_FIELDS.map(([key, title]) => {
         const leaders = notice.rows.filter(p => p.wins.includes(key));
-        return '<dt>' + title + '</dt><dd>' + (leaders.map(p => annualCompany(p.cid) + ' ' + annualModel(p)).join(" ／ ") || "該当なし") +
+        return '<dt>' + title + '</dt><dd>' + (leaders.map(p => '<span class="annual-lead-entry">' + annualCompany(p.cid) + '<span class="annual-lead-model"> ' + annualModel(p) + '</span></span>').join(" ／ ") || "該当なし") +
           (leaders.length ? "（" + annualScore(leaders[0].scores[key], key === "value" ? 2 : 0) + "）" : "") + "</dd>";
       }).join("") + '</dl>';
   }
@@ -22159,6 +22519,7 @@
     const awards = notice.kind === "awards";
     const board = $("annualResults");
     const visible = phase === "board" || phase === "summary";
+    annualDialog.classList.toggle("annual-results-visible", visible);
     board.hidden = !visible;
     let message, mood = "normal";
     const own = notice.rows.find(p => p.cid === engine.PM);

@@ -4701,9 +4701,10 @@
               5社から1社の社長となり、他4社をすべて買収せよ！
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
-              <button id="btnStartNew" class="ui-btn primary" type="button">ゲームスタート (SPACE)</button>
+              <button id="btnStartNew" class="ui-btn primary" type="button" disabled>ゲームスタート (SPACE)</button>
               <button id="btnContinueAuto" class="ui-btn success" type="button" style="display:none;">AUTOSAVEから再開</button>
             </div>
+            <p id="titleSaveStatus" role="status" style="font-size:12px;color:#fef08a;margin:0;" hidden></p>
           </div>
         </div>
       </div>
@@ -4778,7 +4779,7 @@
           <div class="card-body" style="text-align:center;">
             <div id="staffRollBox" style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:#fef08a;padding:6px 0;"></div>
             <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-              <button id="btnEndingContinue" class="ui-btn primary" type="button">原作通り経営を続ける</button>
+              <button id="btnEndingContinue" class="ui-btn primary" type="button">経営を続ける</button>
               <button id="btnEndingTitle" class="ui-btn" type="button">タイトルへ戻る</button>
             </div>
           </div>
@@ -4888,6 +4889,8 @@
         </div>
       </div>
       <p class="save-load-instructions">セーブするときは保存先を、ロードするときは再開するデータを選んでください。</p>
+      <p id="saveStorageStatus" class="save-load-instructions" role="status" hidden></p>
+      <button id="btnRetrySaveStorage" class="ui-btn sm" type="button" style="display:none;">保存先を再確認</button>
       <div id="slotGrid" class="slot-grid"></div>
     </div>
   </div>
@@ -4932,6 +4935,10 @@
         sd:      "assets/characters/general_affairs_sd.webp"
       }
     },
+    endingSd: {
+      ovEnding: "assets/characters/secretary_sd_victory.webp",
+      ovGameOver: "assets/characters/secretary_sd_gameover.webp"
+    },
     products: {
       8:  "", // 例: "assets/products/pc_8bit.png"
       16: "", // 例: "assets/products/pc_16bit.png"
@@ -4971,8 +4978,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04D4E-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D4E-UI-POLISH-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04D5A-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D5A-FIX1-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -10510,15 +10517,20 @@
   const LEGACY_04D4A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4a_v11";
   const LEGACY_04D4B_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4b_v12";
   const LEGACY_04D4C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4c_v13";
-  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4d_v14";
+  const LEGACY_04D4D_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4d_v14";
+  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d5a_v15";
   const LEGACY_04C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
   const LEGACY_04B2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2_v6";
   const LEGACY_04B1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b1_v5";
   const LEGACY_04B0_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b0_v4";
   const LEGACY_04A2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_v4";
   const LEGACY_04B2A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
-  const SAVE_FORMAT = "hard_maker_full_remake_v14";
-  const SAVE_VERSION = 14;
+  const SAVE_FORMAT = "hard_maker_full_remake_v15";
+  const SAVE_VERSION = 15;
+
+  function isV14Save(snapshot) {
+    return snapshot?.version === 14 && snapshot.format === "hard_maker_full_remake_v14";
+  }
 
   function isV13Save(snapshot) {
     return snapshot?.version === 13 && snapshot.format === "hard_maker_full_remake_v13";
@@ -10619,6 +10631,70 @@
 
   function migrateLegacySave(snapshot) {
     if (snapshot.version === SAVE_VERSION && snapshot.format === SAVE_FORMAT) return snapshot;
+    const migrated = migrateLegacyContractSave(snapshot);
+    const postClear = isSoloPlayerSave(snapshot) ? {
+      achievedMonth: legacyConquestMonth(snapshot), refundReported: false
+    } : null;
+    const report = migrated.savePhase === "settlement" && migrated.lastSettlement;
+    return {
+      ...migrated, postClear,
+      companyMeta: Object.fromEntries(COMPANY_IDS.map(cid => [cid,
+        { ...migrated.companyMeta[cid], fiscalExportRefund: 0 }
+      ])),
+      ...(postClear ? { contracts: { ...migrated.contracts, stopped: false } } : {}),
+      ...(report ? { lastSettlement: {
+        ...report, exportRefund: 0,
+        byCompany: Object.fromEntries(Object.entries(report.byCompany || {}).map(([cid, row]) =>
+          [cid, { ...row, exportRefund: 0 }]))
+      } } : {})
+    };
+  }
+
+  function isSoloPlayerSave(snapshot) {
+    return !!COMPANY_MAP[snapshot.PM] && COMPANY_IDS.every(cid =>
+      Array.isArray(snapshot.ST?.[cid]) && (cid === snapshot.PM ? snapshot.ST[cid][9] !== 0 : snapshot.ST[cid][9] === 0));
+  }
+
+  function legacyConquestMonth(snapshot) {
+    if (!Array.isArray(snapshot.shareHistory)) return null;
+    const latest = calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) - (snapshot.savePhase === "settlement" ? 1 : 0);
+    const row = snapshot.shareHistory.find(row =>
+      row?.isVirtualBase === false && Number.isSafeInteger(row.year) && Number.isInteger(row.month) &&
+      row.month >= 1 && row.month <= 12 &&
+      COMPANY_IDS.every(cid => row.alive?.[cid] === (cid === snapshot.PM)) &&
+      Array.isArray(row.acquisitions) && row.acquisitions.some(acq => acq?.buyerId === snapshot.PM &&
+        acq.targetId !== snapshot.PM && COMPANY_MAP[acq.targetId] && acq.year === row.year && acq.month === row.month) &&
+      calcAbsMonth(row.year, row.month) >= calcAbsMonth(1989, 4) && calcAbsMonth(row.year, row.month) <= latest);
+    return row ? calcAbsMonth(row.year, row.month) : null;
+  }
+
+  function validPostClearSnapshot(snapshot) {
+    const clear = snapshot.postClear;
+    const solo = isSoloPlayerSave(snapshot);
+    if (clear === null) {
+      if (solo) return false;
+    } else {
+      const latest = calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) - (snapshot.savePhase === "settlement" ? 1 : 0);
+      if (!solo || !clear || Array.isArray(clear) || typeof clear.refundReported !== "boolean" ||
+          !(clear.achievedMonth === null || Number.isSafeInteger(clear.achievedMonth) &&
+            clear.achievedMonth >= calcAbsMonth(1989, 4) && clear.achievedMonth <= latest) ||
+          snapshot.contracts?.stopped !== false) return false;
+    }
+    const validRefund = (amount, allowed) => Number.isFinite(amount) && amount >= 0 && (allowed || amount === 0);
+    if (!COMPANY_IDS.every(cid => validRefund(snapshot.companyMeta?.[cid]?.fiscalExportRefund,
+      !!clear && cid === snapshot.PM && snapshot.savePhase !== "settlement"))) return false;
+    if (snapshot.savePhase !== "settlement") return true;
+    const report = snapshot.lastSettlement;
+    if (!validRefund(report?.exportRefund, !!clear)) return false;
+    return Object.entries(report.byCompany || {}).every(([cid, row]) =>
+      validRefund(row?.exportRefund, !!clear && Number(cid) === snapshot.PM) &&
+      (Number(cid) !== snapshot.PM || row.exportRefund === report.exportRefund));
+  }
+
+  function migrateLegacyContractSave(snapshot) {
+    if (isV14Save(snapshot)) return {
+      ...snapshot, version: SAVE_VERSION, format: SAVE_FORMAT, rulesSignature: RULES_SIGNATURE
+    };
     if (isV13Save(snapshot)) {
       const saved = snapshot.contracts;
       const loadedMonth = snapshot.BE > 0 ? calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)) : null;
@@ -10653,39 +10729,265 @@
     return (Number(year) || 1989) * 12 + ((Number(month) || 4) - 1);
   }
 
+  const SAVE_SLOT_KEYS = ["auto", "autoPrev", "slot1", "slot2", "slot3"];
+  const SAVE_DATABASE = "hard_maker_full_remake";
+  const SAVE_RECORDS = "saves";
+  const SAVE_MIGRATION = "migrationComplete";
+  const SAVE_FALLBACK_KEY = "hard_maker_full_remake_save_fallback";
+  const SAVE_BACKEND_KEY = "hard_maker_full_remake_save_backend";
+
   class SaveManager {
     constructor() {
-      this.slots = { auto: null, autoPrev: null, slot1: null, slot2: null, slot3: null };
-      this.loadAllFromStorage();
+      this.slots = this.emptySlots();
+      this.pending = 0;
+      this.queue = Promise.resolve();
+      this.start();
     }
 
-    loadAllFromStorage() {
-      try {
-        if (typeof localStorage === "undefined") return;
-        const raw = localStorage.getItem(SAVE_STORAGE_KEY) ??
-          localStorage.getItem(LEGACY_04D4C_SAVE_STORAGE_KEY) ??
-          localStorage.getItem(LEGACY_04D4B_SAVE_STORAGE_KEY) ??
-          localStorage.getItem(LEGACY_04D4A_SAVE_STORAGE_KEY) ??
-          localStorage.getItem(LEGACY_04D3_SAVE_STORAGE_KEY) ??
-          localStorage.getItem(LEGACY_04D1_SAVE_STORAGE_KEY) ??
-          localStorage.getItem(LEGACY_04C_SAVE_STORAGE_KEY) ??
-          localStorage.getItem(LEGACY_04B2A_SAVE_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
-          for (const k of ["auto", "autoPrev", "slot1", "slot2", "slot3"]) {
-            if (this.validateSave(parsed[k])) this.slots[k] = migrateLegacySave(parsed[k]);
-          }
+    emptySlots() {
+      return Object.fromEntries(SAVE_SLOT_KEYS.map(key => [key, null]));
+    }
+
+    start() {
+      if (this.state === "loading" || this.state === "ready") return this.ready;
+      this.state = "loading";
+      this.backend = "indexedDB";
+      this.ready = this.loadAllFromStorage().then(() => {
+        this.state = "ready";
+        return true;
+      }).catch(error => {
+        this.db?.close();
+        this.db = null;
+        this.state = "error";
+        this.logFailure(error, "initialization");
+        return false;
+      });
+      return this.ready;
+    }
+
+    logFailure(error, stage, bytes = null) {
+      console.warn("[HARD MAKER 保存]", {
+        name: error?.name || "Error", stage, backend: this.backend, bytes
+      });
+    }
+
+    openDatabase() {
+      return new Promise((resolve, reject) => {
+        if (!globalThis.indexedDB) {
+          reject(new DOMException("IndexedDB unavailable", "NotSupportedError"));
+          return;
         }
-      } catch (_) {}
+        const request = indexedDB.open(SAVE_DATABASE, 1);
+        let blocked = false;
+        request.onupgradeneeded = () => {
+          if (blocked) request.transaction.abort();
+          else request.result.createObjectStore(SAVE_RECORDS);
+        };
+        request.onblocked = () => {
+          blocked = true;
+          reject(new DOMException("IndexedDB upgrade blocked", "InvalidStateError"));
+        };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          if (blocked) request.result.close();
+          else resolve(request.result);
+        };
+      });
     }
 
-    persist() {
+    async loadAllFromStorage() {
       try {
-        if (typeof localStorage === "undefined") return;
-        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(this.slots));
-      } catch (_) {}
+        this.db = await this.openDatabase();
+      } catch (error) {
+        if (!["SecurityError", "NotSupportedError"].includes(error?.name) ||
+            globalThis.localStorage?.getItem(SAVE_BACKEND_KEY) === "indexedDB") throw error;
+        this.logFailure(error, "open; trying compatibility storage");
+        this.backend = "localStorage";
+        this.slots = this.readLegacySlots();
+        try { localStorage.setItem(SAVE_BACKEND_KEY, "localStorage"); }
+        catch (error) { this.logFailure(error, "remember compatibility backend"); }
+        return;
+      }
+
+      let stage = "read records";
+      let bytes = 0;
+      try {
+        const entries = await this.transaction("readwrite", (store, setResult, abort) => {
+          const marker = store.get(SAVE_MIGRATION);
+          marker.onsuccess = () => {
+            try {
+              if (marker.result !== undefined) {
+                if (marker.result !== 1) throw new DOMException("Invalid migration marker", "DataError");
+                const slots = this.emptySlots();
+                for (const key of SAVE_SLOT_KEYS) {
+                  const request = store.get(key);
+                  request.onsuccess = () => {
+                    try {
+                      if (request.result === undefined) throw new DOMException("Missing save record", "DataError");
+                      if (typeof request.result === "string") bytes += this.byteSize(request.result);
+                      slots[key] = this.decodeSlot(request.result);
+                    } catch (error) { abort(error); }
+                  };
+                }
+                setResult(slots);
+                return;
+              }
+
+              const count = store.count();
+              count.onsuccess = () => {
+                try {
+                  if (count.result !== 0) throw new DOMException("Save records without migration marker", "DataError");
+                  stage = "validate legacy data";
+                  const slots = this.readLegacySlots(raw => { bytes = this.byteSize(raw); });
+                  stage = "migrate and verify";
+                  let verified = 0;
+                  for (const key of SAVE_SLOT_KEYS) {
+                    const expected = slots[key] === null ? null : JSON.stringify(slots[key]);
+                    store.put(expected, key);
+                    const readback = store.get(key);
+                    readback.onsuccess = () => {
+                      try {
+                        if (readback.result !== expected) throw new DOMException("Save verification mismatch", "DataError");
+                        if (++verified === SAVE_SLOT_KEYS.length) store.put(1, SAVE_MIGRATION);
+                      } catch (error) { abort(error); }
+                    };
+                  }
+                  setResult(slots);
+                } catch (error) { abort(error); }
+              };
+            } catch (error) { abort(error); }
+          };
+        });
+        this.slots = entries;
+      } catch (error) {
+        this.logFailure(error, stage, bytes);
+        throw error;
+      }
+
+      // 既存DBへの一時的なアクセス拒否時に旧ストレージへ戻らないための印。
+      try { globalThis.localStorage?.setItem(SAVE_BACKEND_KEY, "indexedDB"); }
+      catch (error) { this.logFailure(error, "remember backend"); }
+      this.db.onversionchange = () => {
+        this.db.close();
+        this.state = "error";
+        this.ready = Promise.resolve(false);
+      };
     }
+
+    readLegacySlots(onRead = () => {}) {
+      const storage = globalThis.localStorage;
+      if (!storage) throw new DOMException("localStorage unavailable", "NotSupportedError");
+      const keys = [SAVE_FALLBACK_KEY, SAVE_STORAGE_KEY, LEGACY_04D4D_SAVE_STORAGE_KEY,
+        LEGACY_04D4C_SAVE_STORAGE_KEY, LEGACY_04D4B_SAVE_STORAGE_KEY, LEGACY_04D4A_SAVE_STORAGE_KEY,
+        LEGACY_04D3_SAVE_STORAGE_KEY, LEGACY_04D1_SAVE_STORAGE_KEY, LEGACY_04C_SAVE_STORAGE_KEY,
+        LEGACY_04B2A_SAVE_STORAGE_KEY];
+      for (const key of keys) {
+        const raw = storage.getItem(key);
+        if (raw === null) continue;
+        onRead(raw);
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+            !SAVE_SLOT_KEYS.some(slot => Object.hasOwn(parsed, slot))) {
+          throw new DOMException("Invalid save slot container", "DataError");
+        }
+        return Object.fromEntries(SAVE_SLOT_KEYS.map(slot => [slot, this.prepareSlot(parsed[slot] ?? null)]));
+      }
+      return this.emptySlots();
+    }
+
+    prepareSlot(snapshot) {
+      if (snapshot === null) return null;
+      if (!this.validateSave(snapshot)) throw new DOMException("Invalid or unsupported save", "DataError");
+      const converted = migrateLegacySave(snapshot);
+      if (converted !== snapshot && !this.validateSave(converted)) throw new DOMException("Invalid migrated save", "DataError");
+      return converted;
+    }
+
+    decodeSlot(encoded) {
+      if (encoded === null) return null;
+      if (typeof encoded !== "string") throw new DOMException("Invalid save record", "DataError");
+      return this.prepareSlot(JSON.parse(encoded));
+    }
+
+    byteSize(text) {
+      return new TextEncoder().encode(text).byteLength;
+    }
+
+    transaction(mode, work) {
+      return new Promise((resolve, reject) => {
+        const tx = this.db.transaction(SAVE_RECORDS, mode, { durability: "strict" });
+        let result, failure;
+        const abort = error => {
+          failure = error;
+          tx.abort();
+        };
+        tx.oncomplete = () => resolve(result);
+        tx.onabort = () => reject(failure || tx.error || new DOMException("Save transaction aborted", "AbortError"));
+        try { work(tx.objectStore(SAVE_RECORDS), value => { result = value; }, abort); }
+        catch (error) { abort(error); }
+      });
+    }
+
+    enqueueSave(stage, key, snapshot, { rotate = false, resetPrev = false } = {}) {
+      this.pending++;
+      const commit = this.queue.then(async () => {
+        let bytes = null;
+        try {
+          if (!await this.ready) return false;
+          const value = this.prepareSlot(snapshot);
+          const encoded = value === null ? null : JSON.stringify(value);
+          bytes = encoded === null ? 0 : this.byteSize(encoded);
+          const changes = { [key]: encoded };
+          const rotateFrom = previous => {
+            if (resetPrev) changes.autoPrev = null;
+            else if (previous !== null) {
+              const current = this.decodeSlot(previous);
+              if ((current.savePhase !== "settlement" || current.PM !== value.PM) &&
+                  (current.BC !== value.BC || current.BE !== value.BE || current.PM !== value.PM)) {
+                changes.autoPrev = previous;
+              }
+            }
+          };
+          const committed = () => Object.fromEntries(Object.entries(changes).map(([slot, data]) =>
+            [slot, data === null ? null : JSON.parse(data)]));
+          if (this.backend === "indexedDB") {
+            await this.transaction("readwrite", (store, setResult, abort) => {
+              const write = () => {
+                for (const [slot, data] of Object.entries(changes)) store.put(data, slot);
+              };
+              if (!rotate || resetPrev) {
+                if (rotate) rotateFrom(null);
+                write();
+                return;
+              }
+              const prev = store.get("auto");
+              prev.onsuccess = () => {
+                try { rotateFrom(prev.result); write(); }
+                catch (error) { abort(error); }
+              };
+            });
+            Object.assign(this.slots, committed());
+          } else {
+            const current = this.readLegacySlots();
+            if (rotate) rotateFrom(current.auto === null ? null : JSON.stringify(current.auto));
+            const next = { ...current, ...committed() };
+            const payload = JSON.stringify(next);
+            bytes = this.byteSize(payload);
+            localStorage.setItem(SAVE_FALLBACK_KEY, payload);
+            this.slots = next;
+          }
+          return true;
+        } catch (error) {
+          this.logFailure(error, stage, bytes);
+          return false;
+        } finally {
+          this.pending--;
+        }
+      });
+      this.queue = commit;
+      return commit;
+    }
+
 
     // セーブ互換性チェック（旧v1〜v6形式を明示的に拒否・旧データは一切破壊しない）
     checkSaveCompatibility(data) {
@@ -10734,16 +11036,16 @@
           reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
-      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && !isV11Save(data) && !isV12Save(data) && !isV13Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
-        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v14に対応）。" };
+      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && !isV11Save(data) && !isV12Save(data) && !isV13Save(data) && !isV14Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
+        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v15に対応）。" };
       }
-      if ((data.version === SAVE_VERSION || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
         return { ok: false, legacy: false, reason: "当月イベントまたは年度内税額の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data)) && !validAnnualState(data)) {
+      if ((data.version === SAVE_VERSION || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data)) && !validAnnualState(data)) {
         return { ok: false, legacy: false, reason: "年間行事の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV13Save(data) || isV12Save(data) || isV11Save(data)) && !validReputationSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data)) && !validReputationSnapshot(data)) {
         return { ok: false, legacy: false, reason: "企業評判データ（0〜100の整数および月次減衰状態）が不正または欠落しています。" };
       }
       if (typeof data.PM !== "number" || !COMPANY_MAP[data.PM]) {
@@ -10826,7 +11128,10 @@
           return { ok: false, legacy: false, reason: `企業ID:${cid} の月別販売履歴が不正です。` };
         }
       }
-      if ((data.version === SAVE_VERSION || isV13Save(data) || isV12Save(data)) && !validContractState(migrateLegacySave(data))) {
+      if (data.version === SAVE_VERSION && !validPostClearSnapshot(data)) {
+        return { ok: false, legacy: false, reason: "クリア状態または輸出還付金の保存データが不正です。" };
+      }
+      if ((data.version === SAVE_VERSION || isV14Save(data) || isV13Save(data) || isV12Save(data)) && !validContractState(migrateLegacySave(data))) {
         return { ok: false, legacy: false, reason: "特別依頼の保存データが不正です。" };
       }
       return {
@@ -10843,34 +11148,20 @@
     }
 
     saveToSlot(slotKey, snapshot) {
-      if (!this.validateSave(snapshot)) return false;
-      this.slots[slotKey] = JSON.parse(JSON.stringify(migrateLegacySave(snapshot)));
-      this.persist();
-      return true;
+      if (!SAVE_SLOT_KEYS.includes(slotKey) || !snapshot) return Promise.resolve(false);
+      return this.enqueueSave("manual save", slotKey, snapshot);
     }
 
-    // 2世代オートセーブ（auto: 最新 / autoPrev: 前月）ローテーション保存
     saveAutosaveRotated(snapshot, { resetPrev = false } = {}) {
-      if (!this.validateSave(snapshot)) return false;
-      const next = JSON.parse(JSON.stringify(migrateLegacySave(snapshot)));
-      if (resetPrev) {
-        this.slots.autoPrev = null;
-      } else {
-        const cur = this.slots.auto;
-        if (cur && (cur.savePhase !== "settlement" || cur.PM !== next.PM) && (cur.BC !== next.BC || cur.BE !== next.BE || cur.PM !== next.PM)) {
-          this.slots.autoPrev = JSON.parse(JSON.stringify(cur));
-        }
-      }
-      this.slots.auto = next;
-      this.persist();
-      return true;
+      if (!snapshot) return Promise.resolve(false);
+      return this.enqueueSave("autosave", "auto", snapshot, { rotate: true, resetPrev });
     }
 
     getSlot(slotKey) { return this.slots[slotKey] || null; }
 
     deleteSlot(slotKey) {
-      this.slots[slotKey] = null;
-      this.persist();
+      if (!SAVE_SLOT_KEYS.includes(slotKey)) return Promise.resolve(false);
+      return this.enqueueSave("delete", slotKey, null);
     }
   }
 
@@ -10944,6 +11235,7 @@
       lastMonthSold: 0,
       lastMonthRevenue: 0,
       fiscalSalesTax: 0,
+      fiscalExportRefund: 0,
       extraordinaryIncome: 0,
       extraordinaryExpense: 0,
       lastSalaryChangeTurn: -999,
@@ -12144,6 +12436,7 @@
 
     resetToTitle() {
       this.phase = "title";
+      this.postClear = null;
       this.annual = createAnnualState();
       this.SS = 20000000;
       this.BC = 1989;
@@ -13577,7 +13870,7 @@
         this._deliverContract(false);
         return;
       }
-      if (month === calcAbsMonth(1989, 4) || this.getAliveCompanyIds().length < 2) return;
+      if (month === calcAbsMonth(1989, 4) || (!this.postClear && this.getAliveCompanyIds().length < 2)) return;
       const offer = drawContract(this, month, this.BC, calendarMonth);
       if (offer) {
         s.current = { ...offer, id: s.nextId++, month, status: "offer", applied: false };
@@ -13813,9 +14106,11 @@
         return res;
       }
 
-      if (res.allConquered) {
-        this._failContract("全社制覇に伴い未履行の契約を終了しました。", false);
-        this.contracts.stopped = true;
+      if (res.allConquered && !this.postClear) {
+        this.postClear = {
+          achievedMonth: calcAbsMonth(this.BC, calcDisplayMonth(this.BE)),
+          refundReported: false
+        };
         this.phase = "ending";
         events.push({ type: "ending" });
         this.lastReportEvents = [];
@@ -13838,9 +14133,13 @@
 
     confirmEnding() {
       if (this.phase !== "ending") return { ok: false, events: [] };
+      this.phase = "player_turn";
+      // 最終買収はその月の行動。通常どおり月末販売より先に納入・期限を判定する。
+      this._deliverContract(true);
       const events = [];
       this._advanceFromState("LINE_70", events);
       this._syncPlayerLegacyArrays();
+      if (this.phase === "settlement") this.lastTurnSnapshot = this.captureSnapshot();
       return { ok: true, events };
     }
 
@@ -14444,7 +14743,12 @@
         st[3] = st[1] - st[2];
         this.companyMeta[cid].lastMonthSold = soldByCompany[cid];
         this.companyMeta[cid].lastMonthRevenue = revByCompany[cid];
-        this.companyMeta[cid].fiscalSalesTax += revByCompany[cid] * salesTaxRate(year, month);
+        const salesTax = revByCompany[cid] * salesTaxRate(year, month);
+        if (this.postClear && this.phase !== "ending" && cid === this.PM) {
+          this.companyMeta[cid].fiscalExportRefund += salesTax;
+        } else {
+          this.companyMeta[cid].fiscalSalesTax += salesTax;
+        }
         let cStock = 0;
         for (const p of this.products[cid]) {
           if (p.developed) {
@@ -14859,7 +15163,8 @@
       const pmExpense = pm && this.ST[pm] ? this.ST[pm][2] : 0;
       const pmProfit = pm && this.ST[pm] ? this.ST[pm][3] : 0;
       const pmTax = this.companyMeta[pm]?.fiscalSalesTax ?? 0;
-      const pmAfterTax = pmSales - pmTax;
+      const pmRefund = this.companyMeta[pm]?.fiscalExportRefund ?? 0;
+      const pmAfterTax = pmSales - pmTax + pmRefund;
       const pmPrevCash = pm && this.ST[pm] ? this.ST[pm][0] : 0;
 
       const byCompany = {};
@@ -14869,7 +15174,8 @@
           const expense = this.ST[cid][2];
           const profit = this.ST[cid][3];
           const tax = this.companyMeta[cid].fiscalSalesTax;
-          const afterTaxSales = sales - tax;
+          const exportRefund = this.companyMeta[cid].fiscalExportRefund;
+          const afterTaxSales = sales - tax + exportRefund;
           const prevCash = this.ST[cid][0];
           this.ST[cid][0] += afterTaxSales;
           this.ST[cid][1] = 0;
@@ -14878,9 +15184,10 @@
           const meta = this.companyMeta[cid];
           const { extraordinaryIncome, extraordinaryExpense } = meta;
           meta.fiscalSalesTax = 0;
+          meta.fiscalExportRefund = 0;
           meta.extraordinaryIncome = 0;
           meta.extraordinaryExpense = 0;
-          byCompany[cid] = { sales, expense, profit, tax, afterTaxSales, prevCash, newCash: this.ST[cid][0], extraordinaryIncome, extraordinaryExpense };
+          byCompany[cid] = { sales, expense, profit, tax, exportRefund, afterTaxSales, prevCash, newCash: this.ST[cid][0], extraordinaryIncome, extraordinaryExpense };
         }
       }
 
@@ -14891,6 +15198,7 @@
         expense: pmExpense,
         profit: pmProfit,
         tax: pmTax,
+        exportRefund: pmRefund,
         extraordinaryIncome: byCompany[pm]?.extraordinaryIncome ?? 0,
         extraordinaryExpense: byCompany[pm]?.extraordinaryExpense ?? 0,
         afterTaxSales: pmAfterTax,
@@ -14940,6 +15248,7 @@
         eventState: JSON.parse(JSON.stringify(this.eventState)),
         annual: JSON.parse(JSON.stringify(this.annual)),
         contracts: JSON.parse(JSON.stringify(this.contracts)),
+        postClear: this.postClear ? { ...this.postClear } : null,
         ...(this.phase === "settlement" ? { savePhase: "settlement", lastSettlement: JSON.parse(JSON.stringify(this.lastSettlement)) } : {}),
         demandPrngState: normalizeDemandPrngState(this.demandPrngState),
         currentMonthInitializedAbs: this.currentMonthInitializedAbs,
@@ -14977,8 +15286,8 @@
     }
 
     importSnapshot(snap) {
-      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && !isV11Save(snap) && !isV12Save(snap) && !isV13Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
-      if ((snap.version === SAVE_VERSION || isV13Save(snap) || isV12Save(snap) || isV11Save(snap)) && !validReputationSnapshot(snap)) return false;
+      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && !isV11Save(snap) && !isV12Save(snap) && !isV13Save(snap) && !isV14Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
+      if ((snap.version === SAVE_VERSION || isV14Save(snap) || isV13Save(snap) || isV12Save(snap) || isV11Save(snap)) && !validReputationSnapshot(snap)) return false;
       if (typeof snap.PM !== "number" || !COMPANY_MAP[snap.PM]) return false;
       if (!snap.monthlySalesHistory || typeof snap.monthlySalesHistory !== "object") return false;
       const prngVal = Number(snap.devPrngState);
@@ -15026,7 +15335,8 @@
       snap = migrateLegacySave(snap);
       const eventState = snap.eventState;
       if (!validEventSnapshot(snap) || !validAnnualState(snap) || !validReputationSnapshot(snap)) return false;
-      if (!validContractState(snap)) return false;
+      if (!validContractState(snap) || !validPostClearSnapshot(snap)) return false;
+      this.postClear = snap.postClear ? { ...snap.postClear } : null;
       this.annual = JSON.parse(JSON.stringify(snap.annual));
       this.contracts = JSON.parse(JSON.stringify(snap.contracts));
       this.eventState = JSON.parse(JSON.stringify(eventState));
@@ -17845,7 +18155,7 @@
   const sdMissingUrls = new Set();
 
   // 指定ステージにSDキャラを描画（sd → normal → 内蔵SVG の3段階フォールバック）
-  function renderSdIntoStage(stage, img, host, role, mood) {
+  function renderSdIntoStage(stage, img, host, role, mood, preferredSd = "") {
     const r = normalizeRoleId(role);
     const m = (mood === "happy" || mood === "worried") ? mood : "normal";
     if (stage && stage.setAttribute) {
@@ -17888,7 +18198,12 @@
       img.style.display = "block";
     };
 
-    if (sdUrl && !sdMissingUrls.has(sdUrl)) {
+    if (preferredSd && !sdMissingUrls.has(preferredSd)) {
+      loadImgUrl(preferredSd, "sd", () => {
+        sdMissingUrls.add(preferredSd);
+        renderSdIntoStage(stage, img, host, role, mood);
+      });
+    } else if (sdUrl && !sdMissingUrls.has(sdUrl)) {
       loadImgUrl(sdUrl, "sd", () => {
         sdMissingUrls.add(sdUrl);
         if (normalUrl) {
@@ -17922,7 +18237,7 @@
     const overlay = $(overlayId);
     const stage = overlay.querySelector(".phase-sd-stage");
     renderSdIntoStage(stage, stage.querySelector(".modal-sd-img"),
-      stage.querySelector(".modal-sd-svg-host"), "secretary", mood);
+      stage.querySelector(".modal-sd-svg-host"), "secretary", mood, ASSET_MANIFEST.endingSd[overlayId]);
     overlay.querySelector(".phase-dialogue-text").textContent = text;
   }
 
@@ -22100,6 +22415,10 @@
 
     // 1: 企業買う（企業買収・PC事業買収：共通買収判定関数 getAcquisitionAssessment による一覧・詳細確認）
     if (cmdId === 1) {
+      if (engine.postClear) {
+        openModal("企業買う（PC事業買収）", '<div class="hint-box">買収対象となる企業はありません。</div>');
+        return;
+      }
       const showBuyList = () => {
         openModal("企業買う（PC事業買収） — 買収対象を選択", `
           <div class="hint-box" style="font-size:11px;padding:6px 9px;">
@@ -23763,7 +24082,13 @@
     }
     let index = 0;
     const show = () => {
-      const item = items[index];
+      const recorded = items[index];
+      const item = engine.postClear && recorded.effect === "tax" ? {
+        ...recorded,
+        name: "輸出還付率 " + Math.round(salesTaxRate(recorded.year, recorded.month) * 100) + "%へ",
+        report: "社長、税率改定に合わせ、通常市場販売への輸出還付率も変わります。",
+        detail: "通常市場販売への還付率を改定しました。特別依頼には改定後の売上税率を適用します。"
+      } : recorded;
       const subject = item.companyId === null ? "業界全体" : COMPANY_NAMES[item.companyId];
       const personnel = item.actual?.destination === engine.PM;
       const speech = personnel ? "社長、新しい仲間が加わりました。力を発揮できるよう受け入れを進めます。" : item.report;
@@ -24149,8 +24474,25 @@
     if (event.target.closest("#modalMsgMain")) advanceAnnualBeat(event);
   });
 
+  function presentExportRefundNotice() {
+    if (engine.phase !== "player_turn" || !engine.postClear || engine.postClear.refundReported) return false;
+    engine.postClear.refundReported = true;
+    engine.lastTurnSnapshot = engine.captureSnapshot();
+    saveAutosave();
+    openModal("輸出還付金", '<article class="hint-box month-event-card">' +
+      '<strong>全社制覇特典</strong><p>継続後の通常市場販売に、販売月の消費税率と同率の還付金がつきます。</p>' +
+      '<p>還付金は年度決算で加算します。クリア前の売上税額と特別依頼の税処理は従来どおりです。</p></article>' +
+      '<button type="button" id="btnRefundConfirm" class="ui-btn primary">確認</button>', {
+      role: "secretary",
+      eventPresentation: { tone: "favorable", mood: "happy", message: "社長、全社制覇の特典として、輸出還付金が適用されます。" },
+      onClose: presentMonthEvents,
+      onReady: () => $("btnRefundConfirm").addEventListener("click", () => closeModal())
+    });
+    return true;
+  }
+
   function presentMonthEvents() {
-    if (showAnnualProgram()) return;
+    if (showAnnualProgram() || presentExportRefundNotice()) return;
     renderMonthEventButton();
     if (presentMonthEvents.lastMonth === engine.eventState.month) {
       presentContracts();
@@ -24503,7 +24845,11 @@
           <tr><th>臨時収支差額</th><td>${formatManYen(r.extraordinaryIncome - r.extraordinaryExpense, { signed: true })}</td></tr>
         </tbody>
       </table>` : ""}
-      <div class="tax-banner">売上税額 ${formatManYen(r.tax)} ／ 税引後売上金 ${formatManYen(r.afterTaxSales)}</div>
+      ${engine.postClear ? '<div class="tax-banner">' +
+        (r.tax > 0 ? '売上税額 ' + formatManYen(r.tax) + ' ／ ' : '') +
+        (r.exportRefund > 0 || r.tax === 0 ? '輸出還付金 ' + formatManYen(r.exportRefund) + ' ／ ' : '') +
+        '売上からの繰越加算額 ' + formatManYen(r.afterTaxSales) + '</div>'
+        : `<div class="tax-banner">売上税額 ${formatManYen(r.tax)} ／ 税引後売上金 ${formatManYen(r.afterTaxSales)}</div>`}
       <table class="info-table">
         <tbody>
           <tr><th>${r.fiscalYear}年度 繰越運営金</th><td class="num ${r.prevCash < 0 ? "val-neg" : "val-pos"}">${formatManYen(Math.floor(r.prevCash))}</td></tr>
@@ -24536,12 +24882,19 @@
     $("btnGameOverLoadPrev").style.display = saveManager.getSlot("autoPrev") ? "inline-flex" : "none";
   }
 
-  function saveAutosave({ isNewGame = false } = {}) {
+  const SAVE_RESCUE = "現在の状態をJSONファイルに保存してください。";
+  let autosaveFailed = false;
+
+  async function saveAutosave({ isNewGame = false } = {}) {
     const snap = engine.exportSnapshot();
-    if (snap) {
-      saveManager.saveAutosaveRotated(snap, { resetPrev: isNewGame });
-      renderSaveSlots();
-    }
+    if (!snap) return false;
+    const saving = saveManager.saveAutosaveRotated(snap, { resetPrev: isNewGame });
+    renderSaveSlots();
+    const ok = await saving;
+    if (!ok && !autosaveFailed) showToast("オートセーブできませんでした。" + SAVE_RESCUE);
+    autosaveFailed = !ok;
+    renderSaveSlots();
+    return ok;
   }
 
   function renderSaveSlots() {
@@ -24553,9 +24906,31 @@
       { key: "slot2",    label: "スロット 2",                 isAuto: false, isPrev: false, loadLabel: "ロード" },
       { key: "slot3",    label: "スロット 3",                 isAuto: false, isPrev: false, loadLabel: "ロード" }
     ];
-    const canSave = !!engine.exportSnapshot();
-    grid.innerHTML = "";
+    const loading = saveManager.state === "loading";
+    const busy = saveManager.pending > 0;
+    const available = saveManager.state === "ready";
+    const canSave = available && !busy && !!engine.lastTurnSnapshot;
+    const canLoad = available && !busy;
+    const storageMessage = loading ? "保存データを確認しています…" :
+      busy ? "保存先を更新しています…" :
+      !available ? "保存先を利用できません。JSONで保存・読込できます。" :
+      autosaveFailed ? "オートセーブできませんでした。" + SAVE_RESCUE : "";
+    for (const id of ["saveStorageStatus", "titleSaveStatus"]) {
+      const status = $(id);
+      status.textContent = storageMessage;
+      status.hidden = !storageMessage;
+    }
+    $("btnRetrySaveStorage").style.display = loading || available || busy ? "none" : "inline-flex";
+    $("btnStartNew").disabled = loading || busy;
+    $("btnImportSave").disabled = loading || busy;
+    $("btnContinueAuto").disabled = !canLoad;
     $("btnContinueAuto").style.display = saveManager.getSlot("auto") ? "inline-flex" : "none";
+    for (const [id, key] of [["btnGameOverLoadAuto", "auto"], ["btnGameOverLoadPrev", "autoPrev"]]) {
+      $(id).disabled = !canLoad;
+      $(id).style.display = saveManager.getSlot(key) ? "inline-flex" : "none";
+    }
+    grid.innerHTML = "";
+    if (loading) return;
 
     for (const def of defs) {
       const data = saveManager.getSlot(def.key);
@@ -24568,7 +24943,7 @@
         const mo = calcDisplayMonth(data.BE);
         const shareTxt = data.ST[data.PM] ? formatShare(data.ST[data.PM][7], { decimals: 1 }) : "0.0%";
         const vTag = `v${data.version || SAVE_VERSION}`;
-        metaHtml = `<strong>${comp}</strong> ${data.BC}年${mo}月 / ${shareTxt} [${vTag}]<br>${data.savedAt || ""}`;
+        metaHtml = `<strong>${comp}</strong> ${data.BC}年${mo}月 / ${shareTxt} [${vTag}]<br>${escapeHtml(data.savedAt || "")}`;
       }
 
       card.innerHTML = `
@@ -24576,19 +24951,22 @@
         <div class="slot-meta">${metaHtml}</div>
         <div class="slot-actions">
           ${def.isAuto ? "" : `<button type="button" class="ui-btn sm primary save-btn" ${canSave ? "" : "disabled"}>セーブ</button>`}
-          <button type="button" class="ui-btn sm ${def.isPrev ? "warn" : "success"} load-btn" ${data ? "" : "disabled"}>${def.loadLabel}</button>
-          <button type="button" class="ui-btn sm danger del del-btn" ${data ? "" : "disabled"} title="削除">×</button>
+          <button type="button" class="ui-btn sm ${def.isPrev ? "warn" : "success"} load-btn" ${canLoad && data ? "" : "disabled"}>${def.loadLabel}</button>
+          <button type="button" class="ui-btn sm danger del del-btn" ${canLoad && data ? "" : "disabled"} title="削除">×</button>
         </div>
       `;
 
       const saveBtn = card.querySelector(".save-btn");
       if (saveBtn) {
-        saveBtn.addEventListener("click", () => {
+        saveBtn.addEventListener("click", async () => {
+          if (saveManager.state !== "ready" || saveManager.pending) return;
           const snap = engine.exportSnapshot();
           if (!snap) return;
-          saveManager.saveToSlot(def.key, snap);
+          const saving = saveManager.saveToSlot(def.key, snap);
           renderSaveSlots();
-          showToast(`${def.label} にセーブしました`);
+          const ok = await saving;
+          renderSaveSlots();
+          showToast(ok ? `${def.label} にセーブしました` : "セーブできませんでした。" + SAVE_RESCUE);
         });
       }
       const loadBtn = card.querySelector(".load-btn");
@@ -24600,10 +24978,13 @@
       }
       const delBtn = card.querySelector(".del-btn");
       if (delBtn) {
-        delBtn.addEventListener("click", () => {
-          saveManager.deleteSlot(def.key);
+        delBtn.addEventListener("click", async () => {
+          if (saveManager.state !== "ready" || saveManager.pending) return;
+          const deleting = saveManager.deleteSlot(def.key);
           renderSaveSlots();
-          showToast(`${def.label} を削除しました`);
+          const ok = await deleting;
+          renderSaveSlots();
+          showToast(ok ? `${def.label} を削除しました` : "削除できませんでした。保存済みデータは残っています。");
         });
       }
       grid.appendChild(card);
@@ -24641,7 +25022,7 @@
     }
     if (!engine.annualPending()) collectAdvisorReports({ resumed: true });
     showPlayerTurnPrompt({ prefix: `セーブデータ（Format v${SAVE_VERSION}）から再開しました！` });
-    if (!showAnnualProgram()) presentContracts();
+    if (!showAnnualProgram() && !presentExportRefundNotice()) presentContracts();
     showToast(toastMsg);
     if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
     return true;
@@ -24775,12 +25156,10 @@
   });
 
   $("btnEndingContinue").addEventListener("click", () => {
-    engine.confirmEnding();
-    if (engine.phase === "player_turn") saveAutosave();
-    renderAll();
-    collectAdvisorReports();
-    setDialogue("秘書", "全社制覇おめでとうございます！引き続き経営を続けられます。あなたの番です、コマンドをどうぞ。", "secretary", { overrideMood: "happy" });
-    presentMonthEvents();
+    if (!engine.confirmEnding().ok) return;
+    audio.syncSeasonMonth(calcDisplayMonth(engine.BE));
+    saveAutosave();
+    finalizePhasePresentation({ afterNote: "全社制覇おめでとうございます！引き続き経営を続けられます。" });
   });
   $("btnEndingTitle").addEventListener("click", () => {
     cancelReportTimers({ runCallback: false });
@@ -25001,6 +25380,13 @@
     renderAll();
   });
 
+  $("btnRetrySaveStorage").addEventListener("click", async () => {
+    const ready = saveManager.start();
+    renderSaveSlots();
+    await ready;
+    renderSaveSlots();
+  });
+
   // JSON セーブ / ロード
   $("btnExportSave").addEventListener("click", () => {
     const snap = engine.exportSnapshot();
@@ -25138,6 +25524,7 @@
   applyManifestBackground();
   stateUI.lastDialogueText = "HARD MAKER へようこそ！ゲームスタートを押してください。";
   renderAll();
+  saveManager.ready.then(renderSaveSlots);
 })();
 </script>
 </body>

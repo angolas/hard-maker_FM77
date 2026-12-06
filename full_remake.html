@@ -356,7 +356,7 @@
     flex: 1;
     display: grid;
     grid-template-columns: auto 1fr;
-    grid-template-rows: repeat(8, 1fr);
+    grid-template-rows: repeat(var(--rsp-rows, 6), 1fr);
     align-items: center;
     gap: 0 12px;
     font-size: 16px;
@@ -390,6 +390,25 @@
   .rsp-list dd:last-of-type {
     border-bottom: none;
   }
+  .right-status-panel.profit-expanded { --rsp-rows: 8; }
+  .rsp-list [hidden] { display: none; }
+  .rsp-profit-toggle {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    min-height: 26px;
+    margin-inline-start: 4px;
+    padding: 0;
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    border-radius: 6px;
+    background: rgba(30, 58, 138, 0.65);
+    color: #e0f2fe;
+    font: inherit;
+    cursor: pointer;
+    flex: none;
+  }
+  .rsp-profit-toggle:focus-visible { outline: 2px solid #e0f2fe; outline-offset: -3px; }
   .rsp-val-cash  { color: #7dd3fc !important; font-size: 18.5px !important; }
   .rsp-val-neg   { color: #fca5a5 !important; }
   .rsp-val-share { color: #fde047 !important; font-size: 18.5px !important; }
@@ -621,17 +640,20 @@
       padding: 2.5px 0;
       height: auto;
     }
-    .rsp-list dd:nth-of-type(odd) {
+    .right-status-panel.mobile-expanded .rsp-list > dd:nth-child(4n+2 of :not([hidden])),
+    .right-status-panel:not(.mobile-expanded) .rsp-list > dd:nth-child(4n+2 of :not([hidden], .rsp-detail-only)) {
       padding-right: 6px;
       border-right: 1px solid rgba(148, 163, 184, 0.24);
     }
-    .rsp-list dt:nth-of-type(even) {
+    .right-status-panel.mobile-expanded .rsp-list > dt:nth-child(4n+3 of :not([hidden])),
+    .right-status-panel:not(.mobile-expanded) .rsp-list > dt:nth-child(4n+3 of :not([hidden], .rsp-detail-only)) {
       padding-left: 2px;
     }
-    .rsp-list dt:nth-last-of-type(-n+2),
-    .rsp-list dd:nth-last-of-type(-n+2) {
+    .right-status-panel.mobile-expanded .rsp-list > :nth-last-child(-n+4 of :not([hidden])),
+    .right-status-panel:not(.mobile-expanded) .rsp-list > :nth-last-child(-n+4 of :not([hidden], .rsp-detail-only)) {
       border-bottom: none;
     }
+    .rsp-profit-toggle { min-width: 24px; min-height: 24px; margin-inline-start: 2px; }
     .rsp-val-cash  { font-size: 11.2px !important; }
     .rsp-val-share { font-size: 11.5px !important; }
 
@@ -3683,7 +3705,7 @@
       border-radius: 9px;
       z-index: 7;
     }
-    .right-status-panel.mobile-expanded {
+    .right-status-panel:is(.mobile-expanded, .profit-expanded) {
       max-height: calc(100dvh - var(--mob-hud-bottom, 64px) - var(--mob-bottom-safe, 210px) - 10px);
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -3720,7 +3742,7 @@
     .rsp-list {
       padding: 2px 8px 3px;
       grid-template-columns: auto minmax(0, 1.15fr) auto minmax(0, 1fr);
-      grid-template-rows: auto;
+      grid-template-rows: none;
       gap: 0 5px;
     }
     .right-status-panel:not(.mobile-expanded) .rsp-detail-only {
@@ -4632,9 +4654,9 @@
     </div>
     <dl id="rspListGrid" class="rsp-list num">
       <dt>運営金残高</dt><dd id="stCash" class="rsp-val-cash">---</dd>
-      <dt class="rsp-detail-only">売上</dt><dd id="stSales" class="rsp-detail-only">---</dd>
-      <dt class="rsp-detail-only">支出</dt><dd id="stExpense" class="rsp-detail-only">---</dd>
-      <dt>利益</dt><dd id="stProfit">---</dd>
+      <dt id="stSalesLabel" hidden>売上</dt><dd id="stSales" hidden>---</dd>
+      <dt id="stExpenseLabel" hidden>支出</dt><dd id="stExpense" hidden>---</dd>
+      <dt>利益<button id="btnProfitDetails" class="rsp-profit-toggle" type="button" aria-expanded="false" aria-label="利益の内訳を表示" aria-controls="stSalesLabel stSales stExpenseLabel stExpense">▾</button></dt><dd id="stProfit">---</dd>
       <dt>社員数</dt><dd id="stStaff">---</dd>
       <dt class="rsp-detail-only">給料(月給)</dt><dd id="stSalary" class="rsp-detail-only">---</dd>
       <dt>技術</dt><dd id="stTech">---</dd>
@@ -4978,8 +5000,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04D5A-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D5A-FIX1-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04D5B-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D5B-UI-POLISH-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -10518,15 +10540,20 @@
   const LEGACY_04D4B_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4b_v12";
   const LEGACY_04D4C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4c_v13";
   const LEGACY_04D4D_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4d_v14";
-  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d5a_v15";
+  const LEGACY_04D5A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d5a_v15";
+  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d5b_v16";
   const LEGACY_04C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
   const LEGACY_04B2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2_v6";
   const LEGACY_04B1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b1_v5";
   const LEGACY_04B0_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b0_v4";
   const LEGACY_04A2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_v4";
   const LEGACY_04B2A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
-  const SAVE_FORMAT = "hard_maker_full_remake_v15";
-  const SAVE_VERSION = 15;
+  const SAVE_FORMAT = "hard_maker_full_remake_v16";
+  const SAVE_VERSION = 16;
+
+  function isV15Save(snapshot) {
+    return snapshot?.version === 15 && snapshot.format === "hard_maker_full_remake_v15";
+  }
 
   function isV14Save(snapshot) {
     return snapshot?.version === 14 && snapshot.format === "hard_maker_full_remake_v14";
@@ -10631,6 +10658,10 @@
 
   function migrateLegacySave(snapshot) {
     if (snapshot.version === SAVE_VERSION && snapshot.format === SAVE_FORMAT) return snapshot;
+    if (isV15Save(snapshot)) return {
+      ...snapshot, version: SAVE_VERSION, format: SAVE_FORMAT, rulesSignature: RULES_SIGNATURE,
+      contracts: snapshot.contracts ? { ...snapshot.contracts, eraOfferMonths: {} } : snapshot.contracts
+    };
     const migrated = migrateLegacyContractSave(snapshot);
     const postClear = isSoloPlayerSave(snapshot) ? {
       achievedMonth: legacyConquestMonth(snapshot), refundReported: false
@@ -10641,7 +10672,9 @@
       companyMeta: Object.fromEntries(COMPANY_IDS.map(cid => [cid,
         { ...migrated.companyMeta[cid], fiscalExportRefund: 0 }
       ])),
-      ...(postClear ? { contracts: { ...migrated.contracts, stopped: false } } : {}),
+      contracts: migrated.contracts ? {
+        ...migrated.contracts, eraOfferMonths: {}, stopped: postClear ? false : migrated.contracts.stopped
+      } : migrated.contracts,
       ...(report ? { lastSettlement: {
         ...report, exportRefund: 0,
         byCompany: Object.fromEntries(Object.entries(report.byCompany || {}).map(([cid, row]) =>
@@ -10877,7 +10910,7 @@
     readLegacySlots(onRead = () => {}) {
       const storage = globalThis.localStorage;
       if (!storage) throw new DOMException("localStorage unavailable", "NotSupportedError");
-      const keys = [SAVE_FALLBACK_KEY, SAVE_STORAGE_KEY, LEGACY_04D4D_SAVE_STORAGE_KEY,
+      const keys = [SAVE_FALLBACK_KEY, SAVE_STORAGE_KEY, LEGACY_04D5A_SAVE_STORAGE_KEY, LEGACY_04D4D_SAVE_STORAGE_KEY,
         LEGACY_04D4C_SAVE_STORAGE_KEY, LEGACY_04D4B_SAVE_STORAGE_KEY, LEGACY_04D4A_SAVE_STORAGE_KEY,
         LEGACY_04D3_SAVE_STORAGE_KEY, LEGACY_04D1_SAVE_STORAGE_KEY, LEGACY_04C_SAVE_STORAGE_KEY,
         LEGACY_04B2A_SAVE_STORAGE_KEY];
@@ -11036,16 +11069,16 @@
           reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
-      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && !isV11Save(data) && !isV12Save(data) && !isV13Save(data) && !isV14Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
-        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v15に対応）。" };
+      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && !isV11Save(data) && !isV12Save(data) && !isV13Save(data) && !isV14Save(data) && !isV15Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
+        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v16に対応）。" };
       }
-      if ((data.version === SAVE_VERSION || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
         return { ok: false, legacy: false, reason: "当月イベントまたは年度内税額の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data)) && !validAnnualState(data)) {
+      if ((data.version === SAVE_VERSION || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data)) && !validAnnualState(data)) {
         return { ok: false, legacy: false, reason: "年間行事の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data)) && !validReputationSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data)) && !validReputationSnapshot(data)) {
         return { ok: false, legacy: false, reason: "企業評判データ（0〜100の整数および月次減衰状態）が不正または欠落しています。" };
       }
       if (typeof data.PM !== "number" || !COMPANY_MAP[data.PM]) {
@@ -11128,10 +11161,10 @@
           return { ok: false, legacy: false, reason: `企業ID:${cid} の月別販売履歴が不正です。` };
         }
       }
-      if (data.version === SAVE_VERSION && !validPostClearSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV15Save(data)) && !validPostClearSnapshot(data)) {
         return { ok: false, legacy: false, reason: "クリア状態または輸出還付金の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV14Save(data) || isV13Save(data) || isV12Save(data)) && !validContractState(migrateLegacySave(data))) {
+      if ((data.version === SAVE_VERSION || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data)) && !validContractState(migrateLegacySave(data))) {
         return { ok: false, legacy: false, reason: "特別依頼の保存データが不正です。" };
       }
       return {
@@ -11531,7 +11564,7 @@
 
   const eventProductKey = (p) => JSON.stringify([p.id, p.name, p.developedYear, p.developedMonth]);
   const eventBest = (products, score) => products.reduce((best, p) => !best || score(p) > score(best) ? p : best, null);
-  const EVENT_DEFINITIONS = [
+  const BASE_EVENT_DEFINITIONS = [
     ["MFG-01", "生産ライン絶好調", 1, "capacity", 1.5, "今月の生産能力が50%増えます。"],
     ["MFG-02", "製造工程の改善", 1, "unitCost", 0.95, "製造工程を見直し、製品の原価を5%下げられました。", c => 0.35 + 2.65*c.tech, c => eventBest(c.products, p => p.unitCost)],
     ["MFG-03", "部品の安値調達", 1, "productionCost", 0.8, "今月の生産費が20%下がります。"],
@@ -11598,13 +11631,40 @@
     const temporary = ["capacity","productionCost","typhoon","developmentCost","improvementLuck","research","advertisingCost","purchaseFit","demand","cheapBonus"].includes(effect);
     return Object.freeze({ id, name, category, role: roleOverride || EVENT_ROLES[category], weight, effect, value, report, condition, target, season, date, temporary, cooldown });
   });
-  const EVENT_TAX_SCHEDULE = EVENT_DEFINITIONS.filter(d => d.date);
-  const INDUSTRY_EVENTS = EVENT_DEFINITIONS.filter(def => def.category === "IND");
-  const COMPANY_EVENTS = EVENT_DEFINITIONS.filter(def => def.category !== "IND" && !def.date);
+  const ERA_EVENT_COOLDOWN = 24;
+  const ERA_EVENTS = [
+    ["ERA-E01", 1995, 2002, "インターネットブーム", "demand", { home: 1.40 }, "ネットを使うために、ご家庭でもパソコンを求める方が増えています。"],
+    ["ERA-E02", 1999, null, "格安パソコンブーム", "demand", { home: 1.30 }, "手頃なパソコンが注目され、家庭向けの引き合いが増えています。"],
+    ["ERA-E03", 2003, null, "オンラインゲームの流行", "demand", { game: 1.40 }, "オンラインゲームの流行で、ゲーム向けのパソコンが人気です。"],
+    ["ERA-E04", 2007, null, "動画投稿サイトの流行", "awareness", 20, "動画投稿が盛り上がり、当社で最も映像性能の高い機種が話題です。"],
+    ["ERA-E05", 2010, 2015, "スマートフォンの普及", "demand", { home: 0.70 }, "スマートフォンの普及で、家庭向けパソコンの需要が落ち込んでいます。"],
+    ["ERA-E06", 2015, null, "eスポーツ大会の盛況", "demand", { game: 1.50 }, "大会の盛り上がりで、ゲーム向けパソコンの注文が増えています。"],
+    ["ERA-E07", 2016, null, "VRブーム", "awareness", 20, "VRの話題が広がり、当社で最も映像性能の高い機種にも注目が集まりました。"],
+    ["ERA-E08", 2020, 2022, "テレワーク特需", "demand", { business: 1.50 }, "在宅勤務が広がり、企業からパソコンの引き合いが増えています。"],
+    ["ERA-E09", 2021, 2023, "世界的な半導体不足", "capacity", 0.60, "半導体の調達が難しく、今月の生産能力が落ち込みます。"],
+    ["ERA-E10", 2023, null, "生成AIブーム", "demand", { professional: 1.50 }, "生成AIへの関心が高まり、専門・研究用のパソコンに注文が集まっています。"]
+  ].map(([id, start, end, name, effect, value, report]) => Object.freeze({
+    id, start, end, name, effect, value, report, weight: 1, role: "sales", era: true,
+    category: effect === "awareness" ? "SAL" : "IND", temporary: effect !== "awareness",
+    target: effect === "awareness" ? c => c.products.reduce((best, p) =>
+      !best || p.specs.graphics > best.specs.graphics || p.specs.graphics === best.specs.graphics && p.id < best.id
+        ? p : best, null) : null
+  }));
+
+  function eraEventAvailable(def, year, abs, previous) {
+    return year >= def.start && (def.end === null ? abs - (previous ?? -Infinity) >= ERA_EVENT_COOLDOWN :
+      year <= def.end && previous === undefined);
+  }
+
+
+  const EVENT_DEFINITIONS = [...BASE_EVENT_DEFINITIONS, ...ERA_EVENTS];
+  const EVENT_TAX_SCHEDULE = BASE_EVENT_DEFINITIONS.filter(d => d.date);
+  const INDUSTRY_EVENTS = BASE_EVENT_DEFINITIONS.filter(def => def.category === "IND");
+  const COMPANY_EVENTS = BASE_EVENT_DEFINITIONS.filter(def => def.category !== "IND" && !def.date);
   const ADVERSE_EVENT_IDS = new Set([
     "MFG-04", "MFG-05", "MFG-06", "MFG-07", "HR-04", "HR-05", "HR-06",
     "RND-04", "RND-05", "RND-07", "FIN-01", "SAL-05", "SAL-06", "IND-05", "IND-09",
-    "REP-06", "REP-07", "REP-08", "REP-09", "REP-10"
+    "REP-06", "REP-07", "REP-08", "REP-09", "REP-10", "ERA-E05", "ERA-E09"
   ]);
   const EVENT_PRESENTATION = {
     favorable: { label: "好事", mood: "happy" },
@@ -11629,6 +11689,25 @@
         !Array.isArray(state.current) || !Array.isArray(state.history) || !object(state.cooldown) ||
         !object(state.effects?.industry) || !object(state.effects?.companies) || !object(state.effects?.products)) return false;
     if (snapshot.BE > 0 && (state.applied !== true || state.month !== calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE)))) return false;
+    for (const [key, played] of Object.entries(state.cooldown)) {
+      const [owner, id] = key.split(":");
+      if (!id?.startsWith("ERA-")) continue;
+      const def = ERA_EVENTS.find(entry => entry.id === id);
+      if (!def || !snapshot.postClear || !Number.isSafeInteger(played) || !Number.isSafeInteger(state.month) ||
+          played > state.month || played < (snapshot.postClear.achievedMonth ?? 0) ||
+          owner !== (def.category === "IND" ? "industry" : String(snapshot.PM)) ||
+          !eraEventAvailable(def, Math.floor(played / 12), played, undefined) || key !== owner + ":" + id) return false;
+    }
+    for (const row of [...state.current, ...state.history]) {
+      if (typeof row?.id !== "string" || !row.id.startsWith("ERA-")) continue;
+      const def = ERA_EVENTS.find(entry => entry.id === row.id);
+      if (!def || !Number.isSafeInteger(row.year) || !Number.isInteger(row.month) || row.month < 1 || row.month > 12 ||
+          row.companyId !== (def.category === "IND" ? null : snapshot.PM)) return false;
+      const played = state.cooldown[String(row.companyId ?? "industry") + ":" + row.id];
+      const abs = calcAbsMonth(row.year, row.month);
+      if (!Number.isSafeInteger(played) || played < abs || (def.end !== null && played !== abs) ||
+          !eraEventAvailable(def, row.year, abs, undefined)) return false;
+    }
     return COMPANY_IDS.every(id => {
       const tax = snapshot.companyMeta?.[id]?.fiscalSalesTax;
       return Number.isFinite(tax) && tax >= 0 && ["extraordinaryIncome", "extraordinaryExpense"].every(key => {
@@ -12040,7 +12119,138 @@
     public: { min: 150000, max: 250000, term: 3, pricePercent: 112, success: 12, failure: -12 }
   });
 
+  const ERA_CONTRACT_RULES = Object.freeze({
+    termsVersion: 16, share: 0.5, cooldown: 24, min: 150000, max: 300000,
+    minTurns: 6, maxTurns: 12, reserveTurns: 2, minPrice: 120, maxPrice: 200,
+    minCooperation: 30, maxCooperation: 50, success: 20, failure: -15
+  });
+
+  const ERA_CONTRACTS = Object.freeze({
+    "ERA-C01": [1995, "マルチメディアPC開発依頼", "home", { graphics: 1.05, sound: 1.05 }, false, "光庭メディア企画", "映像と音を楽しめる家庭向けPCを求めています。"],
+    "ERA-C02": [1998, "インターネット入門PC開発依頼", "home", { cpu: 1 }, true, "青凪ネット学習会", "初めてネットを使う家庭にも手が届く機種を、とのご依頼です。"],
+    "ERA-C03": [2000, "デジタル映像編集PC開発依頼", "professional", { cpu: 1.05, graphics: 1.05, memory: 1 }, false, "月白映像工房", "映像編集の現場で使える機種を探しているそうです。"],
+    "ERA-C04": [2003, "オンラインゲームPC開発依頼", "game", { cpu: 1, graphics: 1.05 }, false, "星路ゲーム工房", "オンライン対戦を快適に遊べるPCのご相談です。"],
+    "ERA-C05": [2008, "ゲーミングPC開発依頼", "game", { cpu: 1.05, graphics: 1.08, memory: 1 }, false, "風待ちゲーム企画", "ゲームの描画性能を重視したいそうです。"],
+    "ERA-C06": [2010, "動画クリエイター向けPC開発依頼", "professional", { graphics: 1.05, sound: 1.05 }, false, "空音動画制作室", "動画制作者から、映像と音を扱いやすいPCのご相談です。"],
+    "ERA-C07": [2015, "ライブ配信特化PC開発依頼", "game", { cpu: 1.05, graphics: 1.05, sound: 1, memory: 1 }, false, "波灯配信企画", "ゲームをしながら配信できる性能が必要です。"],
+    "ERA-C08": [2016, "VR対応PC開発依頼", "game", { cpu: 1.05, graphics: 1.08 }, false, "星庭VR研究会", "VR体験用に、描画に強い機種を開発してほしいそうです。"],
+    "ERA-C09": [2020, "テレワーク向けPC開発依頼", "business", { cpu: 1, memory: 1 }, true, "月白オフィス企画", "在宅勤務用に台数をそろえたいので、定価にも条件があります。"],
+    "ERA-C10": [2023, "生成AI向けPC開発依頼", "professional", { cpu: 1.05, graphics: 1, memory: 1.05 }, false, "星見技術研究所", "生成AIの研究に使う機種で、処理性能とメモリを重視しています。"]
+  });
+
+  function isDevelopmentContract(c) {
+    return c?.kind === "custom_development" || c?.kind === "era_development";
+  }
+
+  function eraRequiredSpecs(design, ratios) {
+    return Object.fromEntries(Object.entries(ratios).map(([key, ratio]) =>
+      [key, Math.min(design.maxSpecs[key], Math.max(1, Math.round(design.expectedSpecs[key] * ratio)))]));
+  }
+
+  function eraContractOptions(engine, year, month, min) {
+    if (!engine.postClear || engine.allCpuMode || engine.phase !== "player_turn") return [];
+    const cfg = ERA_CONTRACT_RULES;
+    const current = calcAbsMonth(year, month);
+    const capacity = engine.getMaxProduction(engine.PM, { withEvents: false });
+    const products = engine.products[engine.PM];
+    const preparation = 1 + Number(products.every(p => p.developed)) + cfg.reserveTurns;
+    if (capacity * (cfg.maxTurns - preparation) < cfg.min) return [];
+    const minTurns = Math.max(cfg.minTurns, preparation + Math.ceil(cfg.min / capacity));
+    const bits = Math.max(...getAvailableBitGenerations(year, month, TECHNOLOGY_CONFIG));
+    const tech = engine.ST[engine.PM][6];
+    const designs = new Map();
+    return Object.entries(ERA_CONTRACTS).flatMap(([eraId, [unlock, , segment, ratios, capped, client]]) => {
+      if (year < unlock || current - (engine.contracts.eraOfferMonths[eraId] ?? -Infinity) < cfg.cooldown) return [];
+      if (!designs.has(segment)) designs.set(segment, getExpectedProductDesign({ tech, bits, presetId: segment }));
+      const design = designs.get(segment);
+      if (!design || !checkProductMinimumRequirements({ specs: design.expectedSpecs }, segment, min).ok) return [];
+      return [{ eraId, segment, bits, min, client, capacity, preparation, minTurns,
+        slot: null, key: null, name: null, generation: null, development: null, accepted: null,
+        expectedTech: tech, expectedSpecs: design.expectedSpecs, expectedDevCost: design.devCost,
+        requiredSpecs: eraRequiredSpecs(design, ratios), priceCap: capped ? design.recommendedPriceYen : null,
+        unitCost: design.expectedUnitCost, recommendedPrice: design.recommendedPriceYen }];
+    });
+  }
+
+  function drawEraContract(row, month, integer) {
+    const cfg = ERA_CONTRACT_RULES;
+    const { capacity, preparation, minTurns, ...offer } = row;
+    const turns = integer(minTurns, cfg.maxTurns);
+    const quantity = integer(cfg.min / CONTRACT_CONFIG.step,
+      Math.floor(Math.min(cfg.max, capacity * (turns - preparation)) / CONTRACT_CONFIG.step)) * CONTRACT_CONFIG.step;
+    const multiplier = integer(cfg.minPrice, cfg.maxPrice);
+    const cooperationRate = integer(cfg.minCooperation, cfg.maxCooperation);
+    return { ...offer, kind: "era_development", term: turns - 1, deadline: month + turns - 1,
+      quantity, multiplier, unitPrice: Math.round(offer.recommendedPrice * multiplier / 100),
+      cooperationRate, cooperation: Math.round(offer.expectedDevCost * cooperationRate / 100),
+      termsVersion: cfg.termsVersion, successReputation: null };
+  }
+
+  function meetsEraContract(p, c) {
+    return Object.entries(c.requiredSpecs).every(([key, required]) => p.specs?.[key] >= required) &&
+      (c.priceCap === null || p.price <= c.priceCap);
+  }
+
+  function validEraContract(c, save) {
+    const spec = ERA_CONTRACTS[c.eraId];
+    const cfg = ERA_CONTRACT_RULES;
+    const s = save.contracts;
+    const year = Math.floor(c.month / 12), month = c.month % 12 + 1;
+    const between = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
+    const nonnegative = n => Number.isFinite(n) && n >= 0;
+    const sameSpecs = (a, b) => a && typeof a === "object" && Object.keys(a).length === Object.keys(b).length &&
+      Object.entries(b).every(([key, value]) => a[key] === value);
+    if (!save.postClear || !Object.hasOwn(ERA_CONTRACTS, c.eraId) || year < spec[0] || c.segment !== spec[2] || c.client !== spec[5] ||
+        c.month < (save.postClear.achievedMonth ?? 0) || c.month > s.eraOfferMonths[c.eraId] ||
+        !Object.hasOwn(s.eraOfferMonths, c.eraId) || c.termsVersion !== cfg.termsVersion ||
+        (c.completedMonth !== undefined && c.completedMonth > s.month) ||
+        c.bits !== Math.max(...getAvailableBitGenerations(year, month, TECHNOLOGY_CONFIG)) ||
+        !between(c.quantity, cfg.min, cfg.max) || c.quantity % CONTRACT_CONFIG.step !== 0 ||
+        !between(c.term + 1, cfg.minTurns, cfg.maxTurns) || !Number.isSafeInteger(c.term) || c.deadline !== c.month + c.term ||
+        !between(c.multiplier, cfg.minPrice, cfg.maxPrice) || !between(c.cooperationRate, cfg.minCooperation, cfg.maxCooperation) ||
+        !nonnegative(c.expectedTech)) return false;
+    const design = getExpectedProductDesign({ tech: c.expectedTech, bits: c.bits, presetId: c.segment });
+    const min = computeDateMinimumRequirements(year, month);
+    if (!design || !sameSpecs(c.min, min) ||
+        !checkProductMinimumRequirements({ specs: design.expectedSpecs }, c.segment, min).ok ||
+        !sameSpecs(c.expectedSpecs, design.expectedSpecs) || !sameSpecs(c.requiredSpecs, eraRequiredSpecs(design, spec[3])) ||
+        c.expectedDevCost !== design.devCost || c.unitCost !== design.expectedUnitCost ||
+        c.recommendedPrice !== design.recommendedPriceYen || c.priceCap !== (spec[4] ? c.recommendedPrice : null) ||
+        c.unitPrice !== Math.round(c.recommendedPrice * c.multiplier / 100) ||
+        c.cooperation !== Math.round(c.expectedDevCost * c.cooperationRate / 100)) return false;
+    const unanswered = c.status === "offer" || c.status === "declined";
+    if (unanswered ? c.successReputation !== null || c.accepted !== null :
+        c.successReputation !== cfg.success || !c.accepted || !between(c.accepted.month, c.month, c.deadline) ||
+        !between(c.accepted.generation, 0, s.generation) ||
+        c.accepted.month > (c.completedMonth ?? s.month)) return false;
+    if (c.slot === null) {
+      if (c.generation !== null || c.name !== null || c.key !== null || c.development !== null || c.status === "succeeded") return false;
+    } else if (unanswered || !between(c.slot, 0, MAX_PRODUCT_SLOTS - 1) || typeof c.name !== "string" || !c.name ||
+        !between(c.generation, c.accepted.generation + 1, s.generation) ||
+        !nonnegative(c.development?.cost) || !nonnegative(c.development?.unitCost) || c.development.unitCost === 0 ||
+        !between(c.development?.month, c.accepted.month, Math.min(c.deadline, c.completedMonth ?? s.month)) ||
+        c.key !== JSON.stringify([save.PM, c.slot, canonicalProductName(c.name),
+          Math.floor(c.development.month / 12), c.development.month % 12 + 1])) return false;
+    if (c.status !== "succeeded" && c.status !== "failed") return true;
+    const rep = c.result?.reputation;
+    const delta = c.status === "succeeded" ? cfg.success : cfg.failure;
+    if (!rep || rep.requestedDelta !== delta || !between(rep.before, 0, 100) || !between(rep.after, 0, 100) ||
+        rep.delta !== rep.after - rep.before ||
+        rep.after !== (rep.applied ? Math.max(0, Math.min(100, rep.before + delta)) : rep.before)) return false;
+    if (c.status === "failed") return typeof c.result.reason === "string";
+    const result = c.result;
+    const delivered = { specs: result.deliveredSpecs, price: result.deliveredListPrice };
+    if (!nonnegative(result.deliveredUnitCost) || result.deliveredUnitCost === 0 || !nonnegative(delivered.price) ||
+        !between(c.completedMonth, c.development.month, c.deadline) ||
+        !PRODUCT_DESIGN_CONFIG.specKeys.every(key => nonnegative(delivered.specs?.[key]) && delivered.specs[key] > 0) ||
+        !checkProductMinimumRequirements(delivered, c.segment, c.min).ok || !meetsEraContract(delivered, c)) return false;
+    const amounts = deliveryContractAmounts(c, Math.floor(c.completedMonth / 12), c.completedMonth % 12 + 1, result.deliveredUnitCost);
+    return Object.keys(amounts).every(key => result[key] === amounts[key]);
+  }
+
+
   function contractTerms(c) {
+    if (c.kind === "era_development") return c.termsVersion === ERA_CONTRACT_RULES.termsVersion ? ERA_CONTRACT_RULES : null;
     const table = c.termsVersion === 12 ? CONTRACT_V12_TERMS : c.termsVersion === 13 ? CONTRACT_V13_TERMS
       : c.termsVersion === 14 ? CONTRACT_CONFIG.types : null;
     return table?.[c.kind];
@@ -12098,7 +12308,7 @@
       rng: normalizeDevPrngState(seed ^ 0x344c21e7),
       month, nextId: 1, generation: 0, stopped: false,
       current: null, patentMonth: {}, history: [],
-      lastReputationOfferMonth: null, lastPatentOfferMonth: null, lastCustomOfferMonth: null
+      lastReputationOfferMonth: null, lastPatentOfferMonth: null, lastCustomOfferMonth: null, eraOfferMonths: {}
     };
   }
 
@@ -12112,13 +12322,18 @@
         typeof s.stopped !== "boolean" || !Array.isArray(s.history) || s.history.length > CONTRACT_CONFIG.historyLimit ||
         !s.patentMonth || Array.isArray(s.patentMonth) || typeof s.patentMonth !== "object" ||
         !Object.entries(s.patentMonth).every(([cid, month]) => COMPANY_MAP[cid] && positive(month))) return false;
+    if (!s.eraOfferMonths || typeof s.eraOfferMonths !== "object" || Array.isArray(s.eraOfferMonths) ||
+        !Object.entries(s.eraOfferMonths).every(([id, month]) => save.postClear && Object.hasOwn(ERA_CONTRACTS, id) &&
+          positive(month) && month <= s.lastReputationOfferMonth && month >= (save.postClear.achievedMonth ?? 0) &&
+          Math.floor(month / 12) >= ERA_CONTRACTS[id][0])) return false;
     const valid = (c, pending) => {
-      if (!c || !Object.hasOwn(CONTRACT_CONFIG.types, c.kind) || !positive(c.id) || c.id >= s.nextId ||
+      if (!c || (c.kind !== "era_development" && !Object.hasOwn(CONTRACT_CONFIG.types, c.kind)) || !positive(c.id) || c.id >= s.nextId ||
           !positive(c.month) || c.month > s.month ||
           (pending ? !["offer", "active"].includes(c.status) || c.applied !== false
             : !["succeeded", "failed", "declined"].includes(c.status) || c.applied !== true ||
               !positive(c.completedMonth) || c.completedMonth < c.month || typeof c.seen !== "boolean")) return false;
       if (c.month > (c.kind === "patent" ? s.lastPatentOfferMonth : s.lastReputationOfferMonth)) return false;
+      if (c.kind === "era_development") return validEraContract(c, save);
       if (c.kind === "patent") return c.status !== "active" && c.rival !== save.PM && !!COMPANY_MAP[c.rival] &&
         positive(c.transfer) && c.transfer <= CONTRACT_CONFIG.patentLimit &&
         c.fee === clampContractFee(c.transfer);
@@ -12172,14 +12387,15 @@
 
   function contractProductIdentity(engine, c) {
     const p = engine.products[engine.PM]?.[c.slot];
-    const preset = c.kind === "custom_development" ? c.segment : CONTRACT_CONFIG.types[c.kind].preset;
+    const preset = isDevelopmentContract(c) ? c.segment : CONTRACT_CONFIG.types[c.kind].preset;
     return p?.developed && p.bits === c.bits && (!preset || p.presetId === preset) &&
       (p.contractGeneration ?? null) === c.generation && annualProductKey(engine.PM, p) === c.key ? p : null;
   }
 
   function contractProduct(engine, c) {
     const p = contractProductIdentity(engine, c);
-    return p && checkProductMinimumRequirements(p, c.segment, c.min).ok ? p : null;
+    return p && checkProductMinimumRequirements(p, c.segment, c.min).ok &&
+      (c.kind !== "era_development" || meetsEraContract(p, c)) ? p : null;
   }
 
   function contractPatentCandidate(engine, month) {
@@ -12282,6 +12498,10 @@
     if (!reputationReady || roll >= (seasonal ? cfg.publicChance : cfg.bulkChance)) return null;
 
     const min = computeDateMinimumRequirements(year, calendarMonth);
+    if (engine.postClear && !engine.allCpuMode && engine.phase === "player_turn") {
+      const era = eraContractOptions(engine, year, calendarMonth, min);
+      if (era.length && random() < ERA_CONTRACT_RULES.share) return drawEraContract(pick(era), month, integer);
+    }
     const custom = random() < cfg.customShare;
     let selection, urgent = false;
     if (custom) {
@@ -13022,9 +13242,11 @@
         state.rng = step.state;
         return step.value;
       };
+      const eraEnabled = this.postClear && !this.allCpuMode && this.phase !== "ending";
       const choose = (definitions, context) => {
         const candidates = definitions.filter(def => {
           const key = `${context?.id ?? "industry"}:${def.id}`;
+          if (def.era) return eraEventAvailable(def, year, abs, state.cooldown[key]);
           return abs - (state.cooldown[key] ?? -Infinity) > def.cooldown;
         }).map(def => eventCandidate(def, context, month)).filter(entry => entry.weight > 0);
         if (!candidates.length) return null;
@@ -13033,7 +13255,9 @@
       };
       const fixed = EVENT_TAX_SCHEDULE.filter(def => def.date[0] === year && def.date[1] === month)
         .map(def => ({ def }));
-      const industry = random() < EVENT_RULES.industryChance ? choose(INDUSTRY_EVENTS, null) : null;
+      const industry = random() < EVENT_RULES.industryChance
+        ? choose(eraEnabled ? INDUSTRY_EVENTS.concat(ERA_EVENTS.filter(def => def.category === "IND")) : INDUSTRY_EVENTS, null)
+        : null;
       const companyIds = this.getAliveCompanyIds();
       const companyEventPool = this.reputationNeutralTestMode
         ? COMPANY_EVENTS.filter(def => def.category !== "REP")
@@ -13042,7 +13266,9 @@
       const individual = companyIds.map(id => {
         if (random() >= EVENT_RULES.companyChance) return null;
         contextFor ??= buildEventContexts(this, companyIds);
-        return choose(companyEventPool, contextFor(id));
+        const pool = eraEnabled && id === this.PM
+          ? companyEventPool.concat(ERA_EVENTS.filter(def => def.category !== "IND")) : companyEventPool;
+        return choose(pool, contextFor(id));
       });
       for (const entry of [...fixed, industry, ...individual].filter(Boolean)) {
         const record = applyMonthlyEvent(this, entry, year, month);
@@ -13878,6 +14104,7 @@
         else {
           s.lastReputationOfferMonth = month;
           if (offer.kind === "custom_development") s.lastCustomOfferMonth = month;
+          if (offer.kind === "era_development") s.eraOfferMonths[offer.eraId] = month;
         }
       }
     }
@@ -13906,12 +14133,13 @@
 
     _bindCustomContract(development) {
       const c = this.contracts.current;
-      if (this.allCpuMode || !development || c?.kind !== "custom_development" || c.status !== "active" || c.slot !== null) return;
+      if (this.allCpuMode || !development || !isDevelopmentContract(c) || c.status !== "active" || c.slot !== null) return;
       const p = this.products[this.PM][development.slot];
       const month = calcAbsMonth(development.developedYear, development.developedMonth);
       if (!p?.contractGeneration || p.contractGeneration !== this.contracts.generation || month < c.month || month > c.deadline ||
           month !== calcAbsMonth(this.BC, calcDisplayMonth(this.BE)) || p.bits !== c.bits || p.presetId !== c.segment ||
-          !checkProductMinimumRequirements(p, c.segment, c.min).ok) return;
+          (c.kind === "era_development" ? month < c.accepted.month || p.contractGeneration <= c.accepted.generation :
+            !checkProductMinimumRequirements(p, c.segment, c.min).ok)) return;
       Object.assign(c, {
         slot: p.id, name: p.name, generation: p.contractGeneration, key: annualProductKey(this.PM, p),
         development: { cost: development.devCost, unitCost: development.unitCost, month }
@@ -13927,9 +14155,10 @@
       if (deadline > c.deadline) {
         this._failContract("納期を過ぎました。");
       } else if (p && p.stock >= c.quantity) {
-        const amount = c.termsVersion === 14 ? {
+        const amount = (c.termsVersion === 14 || c.kind === "era_development") ? {
           ...deliveryContractAmounts(c, this.BC, month, p.unitCost),
-          deliveredUnitCost: p.unitCost, deliveredListPrice: p.price
+          deliveredUnitCost: p.unitCost, deliveredListPrice: p.price,
+          ...(c.kind === "era_development" ? { deliveredSpecs: { ...p.specs } } : {})
         } : contractAmounts(c, this.BC, month);
         p.stock -= c.quantity;
         postExtraordinaryCash(this, this.PM, amount.receipt ?? amount.net);
@@ -13937,7 +14166,7 @@
         this._finishContract("succeeded", { ...amount, reputation });
       } else if (afterAction && deadline === c.deadline) {
         this._failContract(p ? "期限までに必要台数がそろいませんでした。" :
-          c.kind === "custom_development" && c.slot === null ? "期限までに条件を満たす製品を開発できませんでした。" :
+          isDevelopmentContract(c) && c.slot === null ? "期限までに条件を満たす製品を開発できませんでした。" :
             "期限までに指定機種が条件を満たせませんでした。");
       }
     }
@@ -13977,7 +14206,10 @@
             postExtraordinaryCash(this, this.PM, c.fee);
             s.patentMonth[c.rival] = c.month;
             this._finishContract("succeeded", { net: c.fee, transfer: c.transfer });
-          } else if (c.kind === "custom_development") {
+          } else if (isDevelopmentContract(c)) {
+            if (c.kind === "era_development") c.accepted = {
+              generation: s.generation, month: calcAbsMonth(this.BC, calcDisplayMonth(this.BE))
+            };
             c.successReputation = contractTerms(c).success;
             c.status = "active";
           } else {
@@ -15286,8 +15518,8 @@
     }
 
     importSnapshot(snap) {
-      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && !isV11Save(snap) && !isV12Save(snap) && !isV13Save(snap) && !isV14Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
-      if ((snap.version === SAVE_VERSION || isV14Save(snap) || isV13Save(snap) || isV12Save(snap) || isV11Save(snap)) && !validReputationSnapshot(snap)) return false;
+      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && !isV11Save(snap) && !isV12Save(snap) && !isV13Save(snap) && !isV14Save(snap) && !isV15Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
+      if ((snap.version === SAVE_VERSION || isV15Save(snap) || isV14Save(snap) || isV13Save(snap) || isV12Save(snap) || isV11Save(snap)) && !validReputationSnapshot(snap)) return false;
       if (typeof snap.PM !== "number" || !COMPANY_MAP[snap.PM]) return false;
       if (!snap.monthlySalesHistory || typeof snap.monthlySalesHistory !== "object") return false;
       const prngVal = Number(snap.devPrngState);
@@ -18340,6 +18572,7 @@
     // GAMEPLAY-04B1-UI: モバイル専用UI状態（セーブデータには一切保存しない）
     mobileReportCollapsed: false,
     mobileStatusExpanded: false,
+    profitDetailsExpanded: false,
     mobileMsgExpanded: false,
     modalScrollLocked: false,
     lockedScrollY: 0,
@@ -18432,6 +18665,17 @@
       btn.setAttribute("aria-expanded", stateUI.mobileStatusExpanded ? "true" : "false");
       btn.textContent = stateUI.mobileStatusExpanded ? "閉じる ▴" : "詳細 ▾";
     }
+    syncMobileLayoutMetrics();
+  }
+
+  function setProfitDetailsExpanded(expanded) {
+    stateUI.profitDetailsExpanded = expanded;
+    $("selfStatusPanel").classList.toggle("profit-expanded", expanded);
+    for (const id of ["stSalesLabel", "stSales", "stExpenseLabel", "stExpense"]) $(id).hidden = !expanded;
+    const button = $("btnProfitDetails");
+    button.setAttribute("aria-expanded", String(expanded));
+    button.setAttribute("aria-label", expanded ? "利益の内訳を閉じる" : "利益の内訳を表示");
+    button.textContent = expanded ? "▴" : "▾";
     syncMobileLayoutMetrics();
   }
 
@@ -23745,7 +23989,8 @@
   const contractMoney = amount => formatManYen(Math.round(amount));
   const CONTRACT_KIND_LABELS = {
     immediate: ["即納", "kind-immediate"], bulk: ["注文", "kind-order"], school: ["注文", "kind-order"],
-    public: ["注文", "kind-order"], custom_development: ["新開発", "kind-custom"], patent: ["技術供与", "kind-patent"]
+    public: ["注文", "kind-order"], custom_development: ["新開発", "kind-custom"],
+    era_development: ["新開発", "kind-custom"], patent: ["技術供与", "kind-patent"]
   };
   const CONTRACT_STATUS_LABELS = {
     active: ["受注中", "status-active"], succeeded: ["完了", "status-succeeded"],
@@ -23756,6 +24001,7 @@
     return status ? [CONTRACT_KIND_LABELS[c.kind], status] : [CONTRACT_KIND_LABELS[c.kind]];
   }
   function contractDisplayTitle(c) {
+    if (c.kind === "era_development") return ERA_CONTRACTS[c.eraId][1];
     return c.kind === "immediate" || c.kind === "bulk" ? "民間企業大口" : CONTRACT_CONFIG.types[c.kind].label;
   }
 
@@ -23797,7 +24043,7 @@
         for (const entry of history) {
           $("contractHistory" + entry.id).onclick = () => openContractModal(entry.id, false, body.scrollTop);
           const button = $("contractDelete" + entry.id);
-          button.setAttribute("aria-label", "完了履歴を削除 " + contractDate(entry.month) + " " + CONTRACT_CONFIG.types[entry.kind].label);
+          button.setAttribute("aria-label", "完了履歴を削除 " + contractDate(entry.month) + " " + (entry.kind === "era_development" ? contractDisplayTitle(entry) : CONTRACT_CONFIG.types[entry.kind].label));
           button.onclick = event => remove(event, entry.id);
         }
       }
@@ -23836,7 +24082,7 @@
     const month = calcDisplayMonth(engine.BE);
     const current = calcAbsMonth(engine.BC, month);
     const stock = item ? Math.floor(item.stock) : 0;
-    const ready = item && stock >= c.quantity && checkProductMinimumRequirements(item, c.segment, c.min).ok;
+    const ready = stock >= c.quantity && !!contractProduct(engine, c);
     const planned = ready ? current : Math.max(current, c.deadline);
     const year = Math.floor(planned / 12), deliveryMonth = planned % 12 + 1;
     const amount = deliveryContractAmounts(c, year, deliveryMonth, item?.unitCost ?? c.unitCost);
@@ -23849,6 +24095,7 @@
     const { amount } = contractPreview(c, item);
     const rush = c.urgent ? " 緊急調達なので納期も確認してください。" : "";
     if (amount.operatingMargin < 0) return "社長、この条件では赤字の見込みです。評判と損益を比べてご判断ください。" + rush;
+    if (c.kind === "era_development") return "社長、" + ERA_CONTRACTS[c.eraId][6];
     if (c.kind === "custom_development") return "社長、新機種の開発依頼です。開発協力金は全数納入時に受け取れます。";
     if (amount.operatingMargin <= amount.receipt * .05) return "社長、利益が薄い商談です。受け取れる金額をご確認ください。" + rush;
     if (c.urgent) return "社長、急ぎの調達です。買取価格と納期をご確認ください。";
@@ -23857,9 +24104,26 @@
   }
 
 
+  function contractEraDetail(c, item) {
+    const labels = { cpu: "CPU", graphics: "映像", sound: "サウンド", memory: "メモリ" };
+    const rows = Object.entries(c.requiredSpecs).map(([key, required]) => {
+      const actual = item?.specs[key];
+      const value = actual == null ? contractNumber(required) + "以上" :
+        contractNumber(actual) + " ／ " + contractNumber(required) + "以上";
+      return contractDetailRow(labels[key], value, actual < required ? "contract-margin-negative" : "");
+    });
+    if (c.priceCap !== null) {
+      const cap = contractNumber(c.priceCap) + "円";
+      rows.push(contractDetailRow("定価上限", item ? contractNumber(item.price) + "円 ／ " + cap : cap,
+        item && item.price > c.priceCap ? "contract-margin-negative" : ""));
+    }
+    return rows.join("");
+  }
+
   function contractPendingDetail(c) {
     const dt = contractDetailRow;
-    const custom = c.kind === "custom_development";
+    const custom = isDevelopmentContract(c);
+    const era = c.kind === "era_development";
     const immediate = c.kind === "immediate";
     const item = contractProductIdentity(engine, c);
     const { amount, current, stock, ready, taxMayChange } = contractPreview(c, item);
@@ -23875,6 +24139,7 @@
     const deadline = immediate ? "受注時に即納" :
       contractDate(c.deadline) + " ／ 残り" + Math.max(0, c.deadline - current + 1) + "ターン";
     const delivery = dt("期限", deadline, "contract-deadline") +
+      (era ? contractEraDetail(c, item) : "") +
       (custom ? dt("指定用途・BIT", MARKET_SEGMENTS_CONFIG.segments[c.segment].label + " ／ " + c.bits + "BIT") : "") +
       dt(missingCustom ? "開発状況" : "対象製品", target) + dt("注文台数", contractNumber(c.quantity) + "台") +
       (item ? dt("現在庫", contractNumber(stock) + "台") +
@@ -23893,9 +24158,13 @@
     const warning = [];
     if (ready && !immediate && c.status === "offer") warning.push({ text: "今すぐ納入可能（評判 ＋" + success + "）" });
     if (missingCustom) {
-      const gate = checkProductMinimumRequirements({ specs: c.expectedSpecs }, c.segment, c.min);
-      warning.push({ text: "最低性能はCPU " + contractNumber(gate.minCpu) + "・部門性能 " +
-        contractNumber(gate.minQualityQ) + "以上。開発結果にはばらつきがあり、未達なら期限内に再開発できます。" });
+      if (era) {
+        warning.push({ text: "受注後に開発した指定機種が対象です。性能や価格の条件は改良・値下げで満たせます。" });
+      } else {
+        const gate = checkProductMinimumRequirements({ specs: c.expectedSpecs }, c.segment, c.min);
+        warning.push({ text: "最低性能はCPU " + contractNumber(gate.minCpu) + "・部門性能 " +
+          contractNumber(gate.minQualityQ) + "以上。開発結果にはばらつきがあり、未達なら期限内に再開発できます。" });
+      }
       if (engine.products[engine.PM].every(p => p.developed)) warning.push({ text: "開発枠が満杯です。製造中止に1ターン必要です。", alert: true });
     } else if (!item) {
       warning.push({ text: "指定製品が見つかりません。", alert: true });
@@ -23911,7 +24180,8 @@
 
     return '<div class="contract-brief"><div class="hint-box contract-card">' + customer + '<dl>' + delivery +
       capacity + '</dl></div><div class="hint-box contract-card">' + comparison +
-      '<dl class="contract-totals">' + totals + '</dl><p class="contract-footnote">受取額は税控除後。利益に固定費は含みません。' +
+      '<dl class="contract-totals">' + totals + '</dl><p class="contract-footnote">受取額は税控除後。' +
+      (era ? "利益に固定費・改良費は含みません。" : "利益に固定費は含みません。") +
       (taxMayChange ? " 納入月により税率が変わる場合があります。" : "") + '</p></div></div>' +
       (warning.length ? '<ul class="contract-notes">' + warning.map(({text, alert}) =>
         '<li' + (alert ? ' class="contract-note-alert"' : '') + '>' + escapeHtml(text) + '</li>').join("") + '</ul>' : "");
@@ -23936,13 +24206,14 @@
         income + '</dl></div>';
     }
     const margin = result?.operatingMargin ?? result?.margin;
-    const custom = c.kind === "custom_development";
+    const custom = isDevelopmentContract(c);
     const customer = '<p class="contract-customer"><strong>' + escapeHtml(c.client.replace(/^架空・/, "")) + '</strong></p>';
     return '<div class="hint-box contract-card">' + customer + '<dl>' +
       (c.name ? dt("納入機種", c.name) : "") + dt("納入台数", contractNumber(c.quantity) + "台") + income +
       (custom && Number.isFinite(result?.cooperation) ? dt("うち開発協力金", contractMoney(result.cooperation)) : "") +
       (Number.isFinite(margin) ? contractMarginRow(custom ? "開発費差引後の参考利益" : "参考粗利益",
-        margin, (result.gross || 0) + (result.cooperation || 0)) : "") + reputation + '</dl></div>';
+        margin, (result.gross || 0) + (result.cooperation || 0)) : "") + reputation + '</dl>' +
+      (c.kind === "era_development" ? '<p class="contract-footnote">参考利益に固定費・改良費は含みません。</p>' : "") + '</div>';
   }
 
   function contractPatentOffer(c) {
@@ -24182,7 +24453,8 @@
     return spec ? MARKET_SEGMENTS_CONFIG.segments[id]?.color ?? "#94a3b8" : "#fff";
   }
 
-  const annualButton = (id, label) => '<button class="ui-btn" type="button" id="' + id + '">' + label + '</button>';
+  const annualButton = (id, label, hidden = false) => '<button class="ui-btn" type="button" id="' + id +
+    '"' + (hidden ? ' hidden disabled' : '') + '>' + label + '</button>';
   const annualCompany = cid => '<strong class="annual-company" style="--company:' + (COMPANY_COLORS[cid] || "#fff") +
     '">' + escapeHtml(COMPANY_NAMES[cid]) + '</strong>';
   const annualModel = row => '<strong class="annual-model" style="--model:' + annualModelColor(row) +
@@ -24309,6 +24581,11 @@
       ? (notice.revealed === notice.rows.length ? "summary" : "board") : "opening");
   }
 
+  function canRevealAnnualAll(view) {
+    return !!view?.ready && view.notice.kind === "awards" && view.notice.stage === "results" &&
+      annualPresentationPhase(view.notice) === "board" && view.notice.revealed < view.notice.rows.length;
+  }
+
   function renderAnnualBeat() {
     const { notice } = annualView;
     const phase = annualPresentationPhase(notice);
@@ -24374,14 +24651,16 @@
         (gain > 0 ? "認知度が" + Number(gain.toFixed(2)) + "ポイント上昇しました。" : "認知度は上限の100です。") + repTalk :
         (notice.rows.length ? "各項目の首位が発表されました。出展機種と結果をご覧ください。" : "今回は出展機種がありませんでした。");
     }
-    $("annualAll").hidden = !(awards && phase === "board" && notice.revealed < notice.rows.length);
+    const all = $("annualAll");
+    all.hidden = all.disabled = !canRevealAnnualAll(annualView);
     $("annualNext").textContent = phase === "close" ? "経営に戻る" : "次へ";
     setModalDialogue({ message, mood, animate: true });
   }
 
   function advanceAnnualBeat(event, all = false) {
     const view = annualView;
-    if (!view?.ready || event.repeat || event.detail > 1 || event.timeStamp - view.lastClick < annualTiming.repeat) return;
+    if (!view?.ready || (all && !canRevealAnnualAll(view)) ||
+        event.repeat || event.detail > 1 || event.timeStamp - view.lastClick < annualTiming.repeat) return;
     view.lastClick = event.timeStamp;
     if (modalDialogue?.index < modalDialogue?.message.length) {
       stopModalTyping();
@@ -24429,7 +24708,7 @@
     openModal(title, '<div class="annual-stage"><img class="annual-artwork" src="assets/' + art +
       '" alt="" width="1672" height="941"><section id="annualResults" class="annual-board" aria-label="' + title +
       'の結果" hidden>' + (awards ? annualAwardBoard(notice) : annualExhibitionBoard(notice)) + '</section></div>' +
-      '<footer class="annual-actions">' + annualButton("annualNext", "次へ") + annualButton("annualAll", "一括発表") + '</footer>',
+      '<footer class="annual-actions">' + annualButton("annualNext", "次へ") + annualButton("annualAll", "一括発表", true) + '</footer>',
       { role: "secretary", hideHeaderClose: true, dialogue: { message: "" } });
     $("annualNext").onclick = event => advanceAnnualBeat(event);
     $("annualAll").onclick = event => advanceAnnualBeat(event, true);
@@ -24656,10 +24935,46 @@
     });
   }
 
-  function runEngineCommand(cmdId, params) {
+  function confirmDeclineForCommand(offer, cmdId, params) {
+    const { BC: year, BE: month, PM: company, turnIndex } = engine;
+    const commandParams = structuredClone(params);
+    const note = "未回答の依頼があります。この依頼を辞退して経営コマンドを実行しますか？";
+    openModal("未回答の依頼", '<p class="hint-box">' + note + '</p>' +
+      '<div class="contract-actions contract-command-actions">' +
+      contractButton("contractDeclineAndExecute", "辞退して実行", "danger") +
+      contractButton("contractReviewOffer", "依頼を確認する") + '</div>', {
+      role: "sales",
+      dialogue: { message: "辞退すると、選択した経営コマンドを実行します。" },
+      onReady: () => {
+        const decline = $("contractDeclineAndExecute");
+        const review = $("contractReviewOffer");
+        const current = button => $(button.id) === button && !button.disabled &&
+          $("ovModal").classList.contains("active") && engine.phase === "player_turn" &&
+          !stateUI.isReporting && !stateUI.isExecutingTurn && !engine.annualPending() &&
+          engine.PM === company && engine.BC === year && engine.BE === month && engine.turnIndex === turnIndex &&
+          engine.contracts.current === offer && engine.contracts.current.id === offer.id && offer.status === "offer";
+        decline.onclick = () => {
+          if (!current(decline)) return;
+          decline.disabled = true;
+          review.disabled = true;
+          if (!engine.respondToContract(offer.id, "decline")) {
+            showToast("条件が変わり、この操作は実行できません。");
+            return;
+          }
+          closeModal({ invokeOnClose: false });
+          persistContractUi();
+          runEngineCommand(cmdId, commandParams);
+        };
+        review.onclick = () => { if (current(review)) openContractModal(offer.id); };
+      }
+    });
+  }
+
+  function runEngineCommand(cmdId, params = {}) {
     if (stateUI.isReporting || stateUI.isExecutingTurn || engine.annualPending()) return;
-    if (engine.contracts.current?.status === "offer") {
-      openContractModal(engine.contracts.current.id);
+    const offer = engine.contracts.current;
+    if (engine.phase === "player_turn" && cmdId !== 10 && cmdId !== 11 && offer?.status === "offer") {
+      confirmDeclineForCommand(offer, cmdId, params);
       return;
     }
     if (engine.contractDisruption(cmdId, params?.slot) && params.confirmContractFailure !== engine.contracts.current.id) {
@@ -24811,6 +25126,7 @@
         clearStackedReportLog();
         const res = engine.selectCompany(i);
         if (res.ok) {
+          setProfitDetailsExpanded(false);
           resetAdvisorReports();
           saveAutosave({ isNewGame: true });
           renderAll();
@@ -25004,6 +25320,7 @@
       showToast("セーブデータの読み込みに失敗しました");
       return false;
     }
+    setProfitDetailsExpanded(false);
     presentMonthEvents.lastMonth = engine.annualPending() ? null : engine.eventState.month;
     resetAnnualPresentation();
     audio.setCeremony(false);
@@ -25227,6 +25544,9 @@
       setMobileStatusExpanded(!stateUI.mobileStatusExpanded);
     });
   }
+  $("btnProfitDetails").addEventListener("click", () => {
+    setProfitDetailsExpanded(!stateUI.profitDetailsExpanded);
+  });
   const btnMobMsg = $("btnMobileMsgExpand");
   if (btnMobMsg) {
     btnMobMsg.addEventListener("click", (e) => {

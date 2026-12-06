@@ -4392,6 +4392,11 @@
 
 
   /* Keep native scroll, pinch zoom and input on touch devices. */
+  .annual-venue .annual-guest-board .annual-company,
+  .annual-venue .annual-guest-board .annual-model { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+  .annual-venue .annual-guest-board .annual-awards li { height: auto; min-height: var(--annual-award-row, 36px); }
+  .annual-venue .annual-guest-board .annual-lead-entry { white-space: normal; }
+
   @media (max-width: 680px), (pointer: coarse) {
     html, body, #gameScreen, #ovModal, #modalBody, #annualProgramDialog,
     button, a, summary, select, input, textarea { touch-action: manipulation; }
@@ -5000,8 +5005,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04D5B-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D5B-UI-POLISH-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-04D5C-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D5C-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -10541,15 +10546,20 @@
   const LEGACY_04D4C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4c_v13";
   const LEGACY_04D4D_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d4d_v14";
   const LEGACY_04D5A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d5a_v15";
-  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d5b_v16";
+  const LEGACY_04D5B_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d5b_v16";
+  const SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04d5c_v17";
   const LEGACY_04C_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04c_v8";
   const LEGACY_04B2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2_v6";
   const LEGACY_04B1_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b1_v5";
   const LEGACY_04B0_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b0_v4";
   const LEGACY_04A2_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_v4";
   const LEGACY_04B2A_SAVE_STORAGE_KEY = "sfc_hard_maker_full_remake_saves_04b2a_v7";
-  const SAVE_FORMAT = "hard_maker_full_remake_v16";
-  const SAVE_VERSION = 16;
+  const SAVE_FORMAT = "hard_maker_full_remake_v17";
+  const SAVE_VERSION = 17;
+
+  function isV16Save(snapshot) {
+    return snapshot?.version === 16 && snapshot.format === "hard_maker_full_remake_v16";
+  }
 
   function isV15Save(snapshot) {
     return snapshot?.version === 15 && snapshot.format === "hard_maker_full_remake_v15";
@@ -10658,6 +10668,9 @@
 
   function migrateLegacySave(snapshot) {
     if (snapshot.version === SAVE_VERSION && snapshot.format === SAVE_FORMAT) return snapshot;
+    if (isV16Save(snapshot)) return {
+      ...snapshot, version: SAVE_VERSION, format: SAVE_FORMAT, rulesSignature: RULES_SIGNATURE
+    };
     if (isV15Save(snapshot)) return {
       ...snapshot, version: SAVE_VERSION, format: SAVE_FORMAT, rulesSignature: RULES_SIGNATURE,
       contracts: snapshot.contracts ? { ...snapshot.contracts, eraOfferMonths: {} } : snapshot.contracts
@@ -10910,7 +10923,7 @@
     readLegacySlots(onRead = () => {}) {
       const storage = globalThis.localStorage;
       if (!storage) throw new DOMException("localStorage unavailable", "NotSupportedError");
-      const keys = [SAVE_FALLBACK_KEY, SAVE_STORAGE_KEY, LEGACY_04D5A_SAVE_STORAGE_KEY, LEGACY_04D4D_SAVE_STORAGE_KEY,
+      const keys = [SAVE_FALLBACK_KEY, SAVE_STORAGE_KEY, LEGACY_04D5B_SAVE_STORAGE_KEY, LEGACY_04D5A_SAVE_STORAGE_KEY, LEGACY_04D4D_SAVE_STORAGE_KEY,
         LEGACY_04D4C_SAVE_STORAGE_KEY, LEGACY_04D4B_SAVE_STORAGE_KEY, LEGACY_04D4A_SAVE_STORAGE_KEY,
         LEGACY_04D3_SAVE_STORAGE_KEY, LEGACY_04D1_SAVE_STORAGE_KEY, LEGACY_04C_SAVE_STORAGE_KEY,
         LEGACY_04B2A_SAVE_STORAGE_KEY];
@@ -11069,16 +11082,16 @@
           reason: "旧版（Format v6 / GAMEPLAY-04B2）のセーブデータは顧客3状態（未購入/現役/買い替え待ち）の履歴を保持していないため、GAMEPLAY-04D1（Format v9）では非対応です。旧データは変更されていません。"
         };
       }
-      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && !isV11Save(data) && !isV12Save(data) && !isV13Save(data) && !isV14Save(data) && !isV15Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
-        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v16に対応）。" };
+      if (!isV7Save(data) && !isV8Save(data) && !isV9Save(data) && !isV10Save(data) && !isV11Save(data) && !isV12Save(data) && !isV13Save(data) && !isV14Save(data) && !isV15Save(data) && !isV16Save(data) && (data.version !== SAVE_VERSION || data.format !== SAVE_FORMAT)) {
+        return { ok: false, legacy: false, reason: "未対応のセーブバージョンです（Format v7〜v17に対応）。" };
       }
-      if ((data.version === SAVE_VERSION || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV16Save(data) || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data) || isV9Save(data)) && !validEventSnapshot(data)) {
         return { ok: false, legacy: false, reason: "当月イベントまたは年度内税額の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data)) && !validAnnualState(data)) {
+      if ((data.version === SAVE_VERSION || isV16Save(data) || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data) || isV10Save(data)) && !validAnnualState(data)) {
         return { ok: false, legacy: false, reason: "年間行事の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data)) && !validReputationSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV16Save(data) || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data) || isV11Save(data)) && !validReputationSnapshot(data)) {
         return { ok: false, legacy: false, reason: "企業評判データ（0〜100の整数および月次減衰状態）が不正または欠落しています。" };
       }
       if (typeof data.PM !== "number" || !COMPANY_MAP[data.PM]) {
@@ -11161,10 +11174,10 @@
           return { ok: false, legacy: false, reason: `企業ID:${cid} の月別販売履歴が不正です。` };
         }
       }
-      if ((data.version === SAVE_VERSION || isV15Save(data)) && !validPostClearSnapshot(data)) {
+      if ((data.version === SAVE_VERSION || isV16Save(data) || isV15Save(data)) && !validPostClearSnapshot(data)) {
         return { ok: false, legacy: false, reason: "クリア状態または輸出還付金の保存データが不正です。" };
       }
-      if ((data.version === SAVE_VERSION || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data)) && !validContractState(migrateLegacySave(data))) {
+      if ((data.version === SAVE_VERSION || isV16Save(data) || isV15Save(data) || isV14Save(data) || isV13Save(data) || isV12Save(data)) && !validContractState(migrateLegacySave(data))) {
         return { ok: false, legacy: false, reason: "特別依頼の保存データが不正です。" };
       }
       return {
@@ -11946,13 +11959,130 @@
     return state;
   }
 
+  const GUEST_PC_DB = {"schema":"HM_GUEST_PC_DB_V1","note":"実在名・資料年を参照。BIT、能力、価格、販売台数、用途、出展可能月は全てゲーム専用の仮設定。sourceMonth=null は年のみ確認、翌年1月解禁。型番省略・シリーズ代表あり。","families":{"sony":"#bb89ed","dell":"#68b9f1","apple":"#d5dce7","ibm":"#88a9df","hp":"#6bcbd1","toshiba":"#f39491","dospara":"#e6ac62","mouse":"#e8d76d"},"models":[{"id":"sony-01","family":"sony","name":"PCV-T700MR","sourceYear":1997,"sourceMonth":null,"eligibleYear":1998,"eligibleMonth":1,"bits":32,"presetId":"game","specs":{"cpu":94,"graphics":157,"sound":172,"memory":77},"priceYen":330000,"annualUnits":650000,"segmentWeights":{"home":15,"game":85,"business":0,"professional":0},"referenceFactor":1.1,"featureMultipliers":{"cpu":1,"graphics":1.08,"sound":1.12,"memory":1},"sourceUrl":"https://vaio.com/campaign/25th/"},{"id":"sony-02","family":"sony","name":"VAIO NOTE 505","sourceYear":1997,"sourceMonth":null,"eligibleYear":1998,"eligibleMonth":1,"bits":32,"presetId":"business","specs":{"cpu":134,"graphics":51,"sound":34,"memory":147},"priceYen":280000,"annualUnits":750000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.1,"featureMultipliers":{"cpu":1.05,"graphics":1,"sound":1,"memory":1.08},"sourceUrl":"https://vaio.com/campaign/25th/"},{"id":"sony-03","family":"sony","name":"VAIO C1","sourceYear":1998,"sourceMonth":null,"eligibleYear":1999,"eligibleMonth":1,"bits":64,"presetId":"balanced","specs":{"cpu":174,"graphics":177,"sound":174,"memory":174},"priceYen":240000,"annualUnits":700000,"segmentWeights":{"home":55,"game":15,"business":15,"professional":15},"referenceFactor":1.22,"featureMultipliers":{"cpu":1,"graphics":1.1,"sound":1.08,"memory":1},"sourceUrl":"https://vaio.com/campaign/25th/"},{"id":"sony-04","family":"sony","name":"VAIO Z (2010)","sourceYear":2010,"sourceMonth":null,"eligibleYear":2011,"eligibleMonth":1,"bits":64,"presetId":"balanced","specs":{"cpu":207,"graphics":195,"sound":177,"memory":192},"priceYen":330000,"annualUnits":800000,"segmentWeights":{"home":15,"game":15,"business":55,"professional":15},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1,"memory":1},"sourceUrl":"https://vaio.com/campaign/25th/"},{"id":"sony-05","family":"sony","name":"VAIO Z (2015)","sourceYear":2015,"sourceMonth":null,"eligibleYear":2016,"eligibleMonth":1,"bits":64,"presetId":"professional","specs":{"cpu":308,"graphics":239,"sound":147,"memory":294},"priceYen":460000,"annualUnits":620000,"segmentWeights":{"home":0,"game":0,"business":0,"professional":100},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.1,"graphics":1.08,"sound":1,"memory":1.05},"sourceUrl":"https://vaio.com/campaign/25th/"},{"id":"sony-06","family":"sony","name":"VAIO Z (2021)","sourceYear":2021,"sourceMonth":null,"eligibleYear":2022,"eligibleMonth":1,"bits":64,"presetId":"professional","specs":{"cpu":308,"graphics":221,"sound":147,"memory":302},"priceYen":480000,"annualUnits":650000,"segmentWeights":{"home":0,"game":0,"business":15,"professional":85},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.1,"graphics":1,"sound":1,"memory":1.08},"sourceUrl":"https://vaio.com/campaign/25th/"},{"id":"dell-01","family":"dell","name":"XPS M200s","sourceYear":1997,"sourceMonth":3,"eligibleYear":1997,"eligibleMonth":3,"bits":32,"presetId":"balanced","specs":{"cpu":122,"graphics":102,"sound":102,"memory":111},"priceYen":245000,"annualUnits":950000,"segmentWeights":{"home":15,"game":15,"business":55,"professional":15},"referenceFactor":1.1,"featureMultipliers":{"cpu":1.1,"graphics":1,"sound":1,"memory":1},"sourceUrl":"https://pc.watch.impress.co.jp/docs/article/970324/dell.htm"},{"id":"dell-02","family":"dell","name":"Dimension 9200","sourceYear":2006,"sourceMonth":7,"eligibleYear":2006,"eligibleMonth":7,"bits":64,"presetId":"balanced","specs":{"cpu":198,"graphics":169,"sound":169,"memory":192},"priceYen":210000,"annualUnits":1250000,"segmentWeights":{"home":55,"game":15,"business":15,"professional":15},"referenceFactor":1.28,"featureMultipliers":{"cpu":1.08,"graphics":1,"sound":1,"memory":1.05},"sourceUrl":"https://pc.watch.impress.co.jp/docs/2006/0727/dell.htm"},{"id":"dell-03","family":"dell","name":"XPS 630","sourceYear":2008,"sourceMonth":3,"eligibleYear":2008,"eligibleMonth":3,"bits":64,"presetId":"game","specs":{"cpu":167,"graphics":263,"sound":253,"memory":127},"priceYen":310000,"annualUnits":950000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.28,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1,"memory":1},"sourceUrl":"https://pc.watch.impress.co.jp/docs/2008/0311/dell.htm"},{"id":"dell-04","family":"dell","name":"XPS 8940","sourceYear":2020,"sourceMonth":7,"eligibleYear":2020,"eligibleMonth":7,"bits":64,"presetId":"balanced","specs":{"cpu":211,"graphics":186,"sound":177,"memory":201},"priceYen":240000,"annualUnits":1400000,"segmentWeights":{"home":15,"game":15,"business":55,"professional":15},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.1,"graphics":1.05,"sound":1,"memory":1.05},"sourceUrl":"https://www.gdm.or.jp/pressrelease/2020/0710/354961"},{"id":"apple-01","family":"apple","name":"Macintosh SE/30","sourceYear":1989,"sourceMonth":1,"eligibleYear":1989,"eligibleMonth":1,"bits":16,"presetId":"professional","specs":{"cpu":103,"graphics":79,"sound":50,"memory":105},"priceYen":520000,"annualUnits":430000,"segmentWeights":{"home":0,"game":0,"business":0,"professional":100},"referenceFactor":1.0,"featureMultipliers":{"cpu":1.08,"graphics":1.05,"sound":1,"memory":1.1},"sourceUrl":"https://www.mrob.com/pub/comp/mac-models.html"},{"id":"apple-02","family":"apple","name":"Macintosh LC","sourceYear":1990,"sourceMonth":10,"eligibleYear":1990,"eligibleMonth":10,"bits":16,"presetId":"home","specs":{"cpu":35,"graphics":33,"sound":27,"memory":25},"priceYen":190000,"annualUnits":1000000,"segmentWeights":{"home":100,"game":0,"business":0,"professional":0},"referenceFactor":1.0,"featureMultipliers":{"cpu":1,"graphics":1.1,"sound":1.08,"memory":1},"sourceUrl":"https://www.mrob.com/pub/comp/mac-models.html"},{"id":"apple-03","family":"apple","name":"iMac G3","sourceYear":1998,"sourceMonth":null,"eligibleYear":1999,"eligibleMonth":1,"bits":64,"presetId":"home","specs":{"cpu":94,"graphics":89,"sound":72,"memory":67},"priceYen":190000,"annualUnits":1400000,"segmentWeights":{"home":100,"game":0,"business":0,"professional":0},"referenceFactor":1.22,"featureMultipliers":{"cpu":1,"graphics":1.1,"sound":1.08,"memory":1},"sourceUrl":"https://everymac.com/systems/apple/imac/index-imac.html"},{"id":"apple-04","family":"apple","name":"Power Mac G4 Cube","sourceYear":2000,"sourceMonth":7,"eligibleYear":2000,"eligibleMonth":7,"bits":64,"presetId":"professional","specs":{"cpu":275,"graphics":221,"sound":134,"memory":268},"priceYen":490000,"annualUnits":620000,"segmentWeights":{"home":0,"game":0,"business":0,"professional":100},"referenceFactor":1.22,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1,"memory":1.05},"sourceUrl":"https://www.apple.com/jp/newsroom/2000/07/19Apple-Unveils-Entirely-New-Desktop-Line-Including-the-Revolutionary-Power-Mac-G4-Cube/"},{"id":"apple-05","family":"apple","name":"iMac M1","sourceYear":2021,"sourceMonth":null,"eligibleYear":2022,"eligibleMonth":1,"bits":64,"presetId":"balanced","specs":{"cpu":207,"graphics":195,"sound":191,"memory":192},"priceYen":300000,"annualUnits":1450000,"segmentWeights":{"home":55,"game":15,"business":15,"professional":15},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1.08,"memory":1},"sourceUrl":"https://support.apple.com/ja-jp/108054"},{"id":"apple-06","family":"apple","name":"Mac Pro (2023)","sourceYear":2023,"sourceMonth":null,"eligibleYear":2024,"eligibleMonth":1,"bits":64,"presetId":"professional","specs":{"cpu":308,"graphics":239,"sound":147,"memory":308},"priceYen":680000,"annualUnits":530000,"segmentWeights":{"home":0,"game":0,"business":0,"professional":100},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.1,"graphics":1.08,"sound":1,"memory":1.1},"sourceUrl":"https://support.apple.com/ja-jp/116943"},{"id":"ibm-01","family":"ibm","name":"PS/2 Model 50","sourceYear":1987,"sourceMonth":4,"eligibleYear":1987,"eligibleMonth":4,"bits":16,"presetId":"business","specs":{"cpu":81,"graphics":30,"sound":20,"memory":88},"priceYen":290000,"annualUnits":1150000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.0,"featureMultipliers":{"cpu":1.08,"graphics":1,"sound":1,"memory":1.1},"sourceUrl":"https://www.pcworld.com/article/465931/the_ibm_ps_2_25_years_of_pc_history.html"},{"id":"ibm-02","family":"ibm","name":"ThinkPad 700C","sourceYear":1992,"sourceMonth":null,"eligibleYear":1993,"eligibleMonth":1,"bits":16,"presetId":"business","specs":{"cpu":81,"graphics":32,"sound":20,"memory":88},"priceYen":330000,"annualUnits":750000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.0,"featureMultipliers":{"cpu":1.08,"graphics":1.05,"sound":1,"memory":1.1},"sourceUrl":"https://www.lenovo.com/jp/ja/campaigns/thinkpad-birthday/"},{"id":"ibm-03","family":"ibm","name":"ThinkPad 701C","sourceYear":1995,"sourceMonth":null,"eligibleYear":1996,"eligibleMonth":1,"bits":32,"presetId":"business","specs":{"cpu":141,"graphics":51,"sound":34,"memory":147},"priceYen":320000,"annualUnits":950000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.1,"featureMultipliers":{"cpu":1.1,"graphics":1,"sound":1,"memory":1.08},"sourceUrl":"https://www.lenovojp.com/business/special/003/"},{"id":"ibm-04","family":"ibm","name":"ThinkPad X300","sourceYear":2008,"sourceMonth":null,"eligibleYear":2009,"eligibleMonth":1,"bits":64,"presetId":"business","specs":{"cpu":228,"graphics":84,"sound":56,"memory":248},"priceYen":310000,"annualUnits":1050000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.28,"featureMultipliers":{"cpu":1.08,"graphics":1,"sound":1,"memory":1.1},"sourceUrl":"https://www.lenovo.com/jp/ja/campaigns/thinkpad-birthday/"},{"id":"ibm-05","family":"ibm","name":"ThinkPad X1 Carbon","sourceYear":2012,"sourceMonth":null,"eligibleYear":2013,"eligibleMonth":1,"bits":64,"presetId":"business","specs":{"cpu":243,"graphics":88,"sound":59,"memory":259},"priceYen":300000,"annualUnits":1350000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.1,"graphics":1,"sound":1,"memory":1.1},"sourceUrl":"https://www.lenovo.com/jp/ja/campaigns/thinkpad-birthday/"},{"id":"hp-01","family":"hp","name":"Pavilion 5030","sourceYear":1995,"sourceMonth":8,"eligibleYear":1995,"eligibleMonth":8,"bits":32,"presetId":"home","specs":{"cpu":60,"graphics":55,"sound":46,"memory":43},"priceYen":170000,"annualUnits":1250000,"segmentWeights":{"home":100,"game":0,"business":0,"professional":0},"referenceFactor":1.1,"featureMultipliers":{"cpu":1,"graphics":1.08,"sound":1.08,"memory":1},"sourceUrl":"https://www.hewlettpackardhistory.com/item/enter-the-pavilion/"},{"id":"hp-02","family":"hp","name":"Pavilion a367c","sourceYear":2003,"sourceMonth":null,"eligibleYear":2004,"eligibleMonth":1,"bits":64,"presetId":"home","specs":{"cpu":101,"graphics":81,"sound":67,"memory":70},"priceYen":165000,"annualUnits":1400000,"segmentWeights":{"home":100,"game":0,"business":0,"professional":0},"referenceFactor":1.22,"featureMultipliers":{"cpu":1.08,"graphics":1,"sound":1,"memory":1.05},"sourceUrl":"https://en.wikipedia.org/wiki/HP_Pavilion"},{"id":"hp-03","family":"hp","name":"Pavilion HPE-580jp","sourceYear":2011,"sourceMonth":1,"eligibleYear":2011,"eligibleMonth":1,"bits":64,"presetId":"balanced","specs":{"cpu":207,"graphics":186,"sound":177,"memory":201},"priceYen":250000,"annualUnits":1250000,"segmentWeights":{"home":55,"game":15,"business":15,"professional":15},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.08,"graphics":1.05,"sound":1,"memory":1.05},"sourceUrl":"https://ascii.jp/elem/000/000/580/580000/2/"},{"id":"hp-04","family":"hp","name":"Pavilion TG01","sourceYear":2021,"sourceMonth":null,"eligibleYear":2022,"eligibleMonth":1,"bits":64,"presetId":"game","specs":{"cpu":162,"graphics":271,"sound":265,"memory":139},"priceYen":220000,"annualUnits":1150000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.34,"featureMultipliers":{"cpu":1,"graphics":1.08,"sound":1,"memory":1.05},"sourceUrl":"https://jp.ext.hp.com/gaming/personal/pavilion_gaming_tg01_amd/"},{"id":"toshiba-01","family":"toshiba","name":"DynaBook J-3100SS","sourceYear":1989,"sourceMonth":6,"eligibleYear":1989,"eligibleMonth":6,"bits":16,"presetId":"business","specs":{"cpu":79,"graphics":30,"sound":20,"memory":86},"priceYen":260000,"annualUnits":900000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.0,"featureMultipliers":{"cpu":1.05,"graphics":1,"sound":1,"memory":1.08},"sourceUrl":"https://www.global.toshiba/jp/news/corporate/1999/06/pr2801.html"},{"id":"toshiba-02","family":"toshiba","name":"DynaBook SS 3000","sourceYear":1998,"sourceMonth":6,"eligibleYear":1998,"eligibleMonth":6,"bits":64,"presetId":"business","specs":{"cpu":211,"graphics":81,"sound":54,"memory":236},"priceYen":280000,"annualUnits":1050000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.22,"featureMultipliers":{"cpu":1.05,"graphics":1,"sound":1,"memory":1.1},"sourceUrl":"https://pc.watch.impress.co.jp/docs/news/1353033.html"},{"id":"toshiba-03","family":"toshiba","name":"dynabook SS RX1","sourceYear":2007,"sourceMonth":null,"eligibleYear":2008,"eligibleMonth":1,"bits":64,"presetId":"business","specs":{"cpu":228,"graphics":84,"sound":56,"memory":243},"priceYen":300000,"annualUnits":1050000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.28,"featureMultipliers":{"cpu":1.08,"graphics":1,"sound":1,"memory":1.08},"sourceUrl":"https://pc.watch.impress.co.jp/docs/news/415928.html"},{"id":"toshiba-04","family":"toshiba","name":"dynabook KIRA V83","sourceYear":2015,"sourceMonth":null,"eligibleYear":2016,"eligibleMonth":1,"bits":64,"presetId":"balanced","specs":{"cpu":201,"graphics":195,"sound":177,"memory":192},"priceYen":270000,"annualUnits":980000,"segmentWeights":{"home":15,"game":15,"business":55,"professional":15},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.05,"graphics":1.1,"sound":1,"memory":1},"sourceUrl":"https://dynabook.com/pc/catalog/d_kira/150126v83/spec.htm"},{"id":"toshiba-05","family":"toshiba","name":"dynabook R9 (2023)","sourceYear":2023,"sourceMonth":2,"eligibleYear":2023,"eligibleMonth":2,"bits":64,"presetId":"business","specs":{"cpu":243,"graphics":88,"sound":59,"memory":259},"priceYen":320000,"annualUnits":1200000,"segmentWeights":{"home":0,"game":0,"business":100,"professional":0},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.1,"graphics":1,"sound":1,"memory":1.1},"sourceUrl":"https://dynabook.com/press-release/20230210.html"},{"id":"dospara-01","family":"dospara","name":"GALLERIA","sourceYear":2004,"sourceMonth":null,"eligibleYear":2005,"eligibleMonth":1,"bits":64,"presetId":"game","specs":{"cpu":167,"graphics":263,"sound":253,"memory":127},"priceYen":270000,"annualUnits":600000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.28,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1,"memory":1},"sourceUrl":"https://www.dospara.co.jp/5shopping/shp_about-dospara.html"},{"id":"dospara-02","family":"dospara","name":"GALLERIA XG","sourceYear":2008,"sourceMonth":7,"eligibleYear":2008,"eligibleMonth":7,"bits":64,"presetId":"game","specs":{"cpu":170,"graphics":268,"sound":253,"memory":127},"priceYen":310000,"annualUnits":780000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.28,"featureMultipliers":{"cpu":1.1,"graphics":1.12,"sound":1,"memory":1},"sourceUrl":"https://game.watch.impress.co.jp/docs/20080717/dosp.htm"},{"id":"dospara-03","family":"dospara","name":"GALLERIA HX","sourceYear":2012,"sourceMonth":9,"eligibleYear":2012,"eligibleMonth":9,"bits":64,"presetId":"game","specs":{"cpu":170,"graphics":271,"sound":265,"memory":133},"priceYen":220000,"annualUnits":1080000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.05,"graphics":1.08,"sound":1,"memory":1},"sourceUrl":"https://www.gdm.or.jp/pressrelease/2012/0914/3372"},{"id":"dospara-04","family":"dospara","name":"GALLERIA ZG","sourceYear":2016,"sourceMonth":null,"eligibleYear":2017,"eligibleMonth":1,"bits":64,"presetId":"game","specs":{"cpu":175,"graphics":281,"sound":265,"memory":139},"priceYen":330000,"annualUnits":1000000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.08,"graphics":1.12,"sound":1,"memory":1.05},"sourceUrl":"https://pc.watch.impress.co.jp/docs/news/759588.html"},{"id":"dospara-05","family":"dospara","name":"GALLERIA ZZ","sourceYear":2020,"sourceMonth":5,"eligibleYear":2020,"eligibleMonth":5,"bits":64,"presetId":"game","specs":{"cpu":178,"graphics":281,"sound":265,"memory":139},"priceYen":340000,"annualUnits":1250000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.1,"graphics":1.12,"sound":1,"memory":1.05},"sourceUrl":"https://www.gdm.or.jp/pressrelease/2020/0507/347378"},{"id":"mouse-01","family":"mouse","name":"NEXTGEAR","sourceYear":2004,"sourceMonth":1,"eligibleYear":2004,"eligibleMonth":1,"bits":64,"presetId":"game","specs":{"cpu":163,"graphics":259,"sound":274,"memory":127},"priceYen":230000,"annualUnits":850000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.28,"featureMultipliers":{"cpu":1.05,"graphics":1.08,"sound":1.08,"memory":1},"sourceUrl":"https://pc.watch.impress.co.jp/docs/column/gyokai/2011679.html"},{"id":"mouse-02","family":"mouse","name":"MASTERPIECE","sourceYear":2004,"sourceMonth":1,"eligibleYear":2004,"eligibleMonth":1,"bits":64,"presetId":"game","specs":{"cpu":167,"graphics":263,"sound":279,"memory":127},"priceYen":350000,"annualUnits":580000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.28,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1.1,"memory":1},"sourceUrl":"https://pc.watch.impress.co.jp/docs/column/gyokai/2011679.html"},{"id":"mouse-03","family":"mouse","name":"DAIV-DGZ501","sourceYear":2016,"sourceMonth":null,"eligibleYear":2017,"eligibleMonth":1,"bits":64,"presetId":"professional","specs":{"cpu":302,"graphics":243,"sound":147,"memory":302},"priceYen":480000,"annualUnits":600000,"segmentWeights":{"home":0,"game":0,"business":0,"professional":100},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1,"memory":1.08},"sourceUrl":"https://pc.watch.impress.co.jp/docs/news/759588.html"},{"id":"mouse-04","family":"mouse","name":"G-Tune XP-Z","sourceYear":2021,"sourceMonth":10,"eligibleYear":2021,"eligibleMonth":10,"bits":64,"presetId":"game","specs":{"cpu":175,"graphics":276,"sound":297,"memory":139},"priceYen":350000,"annualUnits":1050000,"segmentWeights":{"home":0,"game":100,"business":0,"professional":0},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1.12,"memory":1.05},"sourceUrl":"https://www.mouse-jp.co.jp/store/company/news/news_20211005_01.aspx"},{"id":"mouse-05","family":"mouse","name":"DAIV 4P","sourceYear":2021,"sourceMonth":10,"eligibleYear":2021,"eligibleMonth":10,"bits":64,"presetId":"professional","specs":{"cpu":302,"graphics":243,"sound":147,"memory":308},"priceYen":440000,"annualUnits":850000,"segmentWeights":{"home":0,"game":0,"business":0,"professional":100},"referenceFactor":1.34,"featureMultipliers":{"cpu":1.08,"graphics":1.1,"sound":1,"memory":1.1},"sourceUrl":"https://www.mouse-jp.co.jp/store/company/news/news_20211005_01.aspx"}]};
+  const GUEST_FAMILIES = Object.keys(GUEST_PC_DB.families);
+  const GUEST_MODEL_BY_ID = new Map(GUEST_PC_DB.models.map(model => [model.id, model]));
+
+  function guestManufacturer(model) {
+    switch (model.family) {
+      case "sony": return model.sourceYear <= 2014 ? "SONY" : "VAIO";
+      case "ibm": return model.sourceYear <= 2004 ? "IBM" : "Lenovo";
+      case "toshiba": return model.sourceYear <= 2018 ? "東芝" : "Dynabook";
+      default: return { dell: "DELL", apple: "Apple", hp: "HP", dospara: "ドスパラ", mouse: "マウスコンピューター" }[model.family];
+    }
+  }
+
+  function guestEligibleMonth(model) {
+    const generation = getBitUnlockInfo(model.bits, TECHNOLOGY_CONFIG);
+    return Math.max(calcAbsMonth(model.eligibleYear, model.eligibleMonth), calcAbsMonth(generation.year, generation.month));
+  }
+
+  function annualGuestCandidates(year) {
+    const cutoff = calcAbsMonth(year, 7);
+    const eligible = GUEST_PC_DB.models.filter(model => guestEligibleMonth(model) <= cutoff)
+      .sort((a, b) => guestEligibleMonth(b) - guestEligibleMonth(a) || a.id.localeCompare(b.id, "en"));
+    return GUEST_FAMILIES.flatMap(family => {
+      const models = eligible.filter(model => model.family === family);
+      if (!models.length) return [];
+      const latest = models[0];
+      const alternate = models.find(model => model.presetId !== latest.presetId && latest.eligibleYear - model.eligibleYear <= 8);
+      return alternate ? [latest, alternate] : [latest];
+    });
+  }
+
+  function exhibitionGuestModels(year, candidates = annualGuestCandidates(year)) {
+    const start = (year - ANNUAL_CONFIG.firstYear) % GUEST_FAMILIES.length;
+    const order = [...GUEST_FAMILIES.slice(start), ...GUEST_FAMILIES.slice(0, start)];
+    return order.flatMap(family => {
+      const models = candidates.filter(model => model.family === family);
+      return models.length ? [models[year % models.length]] : [];
+    }).slice(0, 5);
+  }
+
+  function annualGuestsEnabled(engine) {
+    return !!engine.postClear && !engine.allCpuMode && engine.phase !== "ending";
+  }
+
+  function isAnnualGuest(row) { return row?.source === "guest"; }
+
+  function guestProductSnapshot(model) {
+    const { average, value } = annualProductMetrics(model.specs, model.priceYen);
+    return { source: "guest", guestId: model.id, family: model.family, manufacturer: guestManufacturer(model),
+      cid: null, slot: null, key: "guest:" + model.id, name: model.name, presetId: model.presetId, bits: model.bits,
+      scores: { ...model.specs, value }, average };
+  }
+
+  function guestAwardSales(model, year, start, end) {
+    const sequence = Number(model.id.split("-").at(-1));
+    const family = GUEST_FAMILIES.indexOf(model.family);
+    const factor = 95 + (year + 3 * sequence + 7 * family) % 11;
+    const months = Math.max(0, end - Math.max(start, guestEligibleMonth(model)) + 1);
+    const sold = Math.round(model.annualUnits * factor * months / 1200);
+    const counts = allocateLargestRemainder(sold, MARKET_SEGMENT_IDS.map(id => model.segmentWeights[id]));
+    return { sold, bySegment: Object.fromEntries(MARKET_SEGMENT_IDS.map((id, i) => [id, counts[i]])) };
+  }
+
+  function compareAnnualEntrants(a, b) {
+    const aGuest = isAnnualGuest(a), bGuest = isAnnualGuest(b);
+    if (aGuest && bGuest) return a.guestId.localeCompare(b.guestId, "en");
+    if (aGuest !== bGuest) return Number(aGuest) - Number(bGuest);
+    return a.cid - b.cid || a.slot - b.slot;
+  }
+
+  function validAnnualGuestNotice(snapshot, notice) {
+    const hasGuestIdentity = row => isAnnualGuest(row) || row?.guestId !== undefined ||
+      (typeof row?.key === "string" && row.key.startsWith("guest:"));
+    const pool = Array.isArray(notice.pool) ? notice.pool : [];
+    const rows = Array.isArray(notice.rows) ? notice.rows : [];
+    const guests = notice.kind === "awards" ? rows.map(row => row?.winner).filter(hasGuestIdentity) :
+      [...pool, ...rows].filter(hasGuestIdentity);
+    if ((Array.isArray(notice.options) && notice.options.some(hasGuestIdentity)) ||
+        (Array.isArray(notice.cpuKeys) && notice.cpuKeys.some(key => typeof key === "string" && key.startsWith("guest:"))) ||
+        (typeof notice.playerKey === "string" && notice.playerKey.startsWith("guest:"))) return false;
+    if (!guests.length && notice.guestComparison === undefined && notice.guestKeys === undefined) return true;
+    if (snapshot.version !== 17 || !snapshot.postClear ||
+        calcAbsMonth(notice.year, notice.kind === "awards" ? 12 : 8) < (snapshot.postClear.achievedMonth ?? 0)) return false;
+    const bounded = (n, min = 0) => Number.isFinite(n) && n >= min && n <= 1e9;
+    for (const guest of guests) {
+      const model = GUEST_MODEL_BY_ID.get(guest.guestId);
+      if (!isAnnualGuest(guest) || !model || guest.key !== "guest:" + model.id || guest.family !== model.family ||
+          guest.manufacturer !== guestManufacturer(model) || guest.name !== model.name || guest.bits !== model.bits ||
+          !getPresetSpec(guest.presetId, PRODUCT_DESIGN_CONFIG) || guest.cid !== null || guest.slot !== null ||
+          guestEligibleMonth(model) > calcAbsMonth(notice.year, 7)) return false;
+      if (!bounded(guest.average, Number.MIN_VALUE) || !bounded(guest.scores?.value) ||
+          !PRODUCT_DESIGN_CONFIG.specKeys.every(key => Number.isSafeInteger(guest.scores?.[key]) && bounded(guest.scores[key], 1))) return false;
+    }
+    if (notice.kind === "awards") {
+      return notice.guestComparison === true && notice.guestKeys === undefined &&
+        rows.every(row => !hasGuestIdentity(row?.winner) || (row.prize === 0 && row.reputationChange === undefined &&
+          bounded(row.planned) && bounded(row.winner.score, Number.MIN_VALUE) &&
+          Number.isSafeInteger(row.winner.sold) && bounded(row.winner.sold)));
+    }
+    if (notice.guestComparison !== undefined) return false;
+    if (notice.stage === "select") {
+      return Array.isArray(notice.guestKeys) && notice.guestKeys.length === guests.length && guests.length <= 5 &&
+        new Set(guests.map(row => row.family)).size === guests.length &&
+        guests.every(row => notice.guestKeys.includes(row.key));
+    }
+    return notice.guestKeys === undefined && guests.length <= 5 &&
+      new Set(guests.map(row => row.family)).size === guests.length &&
+      guests.every(row => Array.isArray(row.wins) && new Set(row.wins).size === row.wins.length &&
+        row.wins.every(key => SHOW_FIELDS.some(([field]) => field === key)) &&
+        row.reputationChange === undefined && row.awareness === undefined && row.after === undefined);
+  }
+
+  function annualProductMetrics(specs, price) {
+    const qualities = MARKET_SEGMENT_IDS.map(id => computeProductSegmentQualityQ(specs, id));
+    const value = price > 0 && Number.isFinite(price)
+      ? Math.max(...qualities.map((q, i) => q * MARKET_SEGMENTS_CONFIG.segments[MARKET_SEGMENT_IDS[i]].budgetYen / Math.max(1, price)))
+      : null;
+    const average = qualities.reduce((sum, q) => sum + q, 0) / qualities.length;
+    return { average, value: Number.isFinite(value) ? value : null };
+  }
+
   function annualProductSnapshot(engine) {
     return engine.getAliveCompanyIds().flatMap(cid => engine.products[cid].filter(p => p.developed).map(p => {
-      const qualities = MARKET_SEGMENT_IDS.map(id => computeProductSegmentQualityQ(p.specs, id));
-      const value = p.price > 0 && Number.isFinite(p.price)
-        ? Math.max(...qualities.map((q, i) => q * MARKET_SEGMENTS_CONFIG.segments[MARKET_SEGMENT_IDS[i]].budgetYen / Math.max(1, p.price)))
-        : null;
-      const average = qualities.reduce((sum, q) => sum + q, 0) / qualities.length;
+      const { average, value } = annualProductMetrics(p.specs, p.price);
       return { cid, slot: p.id, name: p.name, key: annualProductKey(cid, p), bits: p.bits, presetId: p.presetId,
         awareness: normalizeAwareness(p.awareness), average,
         scores: { ...p.specs, value: Number.isFinite(value) ? value : null } };
@@ -11970,13 +12100,14 @@
   }
 
   function settleExhibition(engine, notice, playerKey) {
-    const chosen = new Set([...notice.cpuKeys, playerKey]);
+    const chosen = new Set([...notice.cpuKeys, ...(notice.guestKeys ?? []), playerKey]);
     const exhibits = notice.pool.filter(p => chosen.has(p.key));
     const leaders = Object.fromEntries(SHOW_FIELDS.map(([field]) => [
       field, Math.max(-Infinity, ...exhibits.map(p => p.scores[field] ?? -Infinity))
     ]));
     const rows = exhibits.map(p => {
       const wins = SHOW_FIELDS.filter(([field]) => p.scores[field] !== null && p.scores[field] === leaders[field]).map(([field]) => field);
+      if (isAnnualGuest(p)) return { ...p, wins };
       const after = normalizeAwareness(p.awareness + ANNUAL_CONFIG.baseAwareness + ANNUAL_CONFIG.firstPlaceAwareness * wins.length);
       const product = engine.products[p.cid][p.slot];
       if (annualProductKey(p.cid, product) === p.key) product.awareness = after;
@@ -12004,6 +12135,12 @@
       ...p, sold: 0, bySegment: createZeroSegmentMap(), ...totals.get(p.key),
       technology: p.average / dateFactor, value: p.scores.value
     }));
+    const guests = annualGuestsEnabled(engine) ? annualGuestCandidates(year) : [];
+    for (const model of guests) {
+      const guest = guestProductSnapshot(model);
+      pool.push({ ...guest, ...guestAwardSales(model, year, start, end),
+        technology: guest.average / dateFactor, value: guest.scores.value });
+    }
     const selling = pool.filter(p => p.sold > 0);
     const maximum = field => Math.max(0, ...selling.map(p => p[field] ?? 0));
     const ratio = (score, max) => max > 0 ? score / max : 0;
@@ -12018,12 +12155,16 @@
       const candidates = id === "grandPrix" ? selling : pool;
       const score = p => segment ? p.bySegment[id] : p[id];
       const winner = candidates.filter(p => Number.isFinite(score(p)) && score(p) > 0).sort((a,b) =>
-        score(b) - score(a) || b.sold - a.sold || a.cid - b.cid || a.slot - b.slot)[0];
+        score(b) - score(a) || b.sold - a.sold || compareAnnualEntrants(a, b))[0];
       const planned = Math.min(maxPrizeOku, Math.round(basePrize * prizeGrowth ** Math.max(0, year - firstYear))) * 10000;
-      return { id, title, planned, prize: winner ? planned : 0,
-        winner: winner ? { cid: winner.cid, slot: winner.slot, name: winner.name, key: winner.key, score: score(winner), sold: winner.sold, presetId: winner.presetId } : null };
+      const guest = isAnnualGuest(winner);
+      return { id, title, planned, prize: winner && !guest ? planned : 0,
+        winner: winner ? { cid: winner.cid, slot: winner.slot, name: winner.name, key: winner.key, score: score(winner), sold: winner.sold,
+          presetId: winner.presetId, ...(guest ? { source: "guest", family: winner.family, guestId: winner.guestId,
+            manufacturer: winner.manufacturer, bits: winner.bits, average: winner.average, scores: { ...winner.scores } } : {}) } : null };
     });
-    return { kind: "awards", stage: "results", year, rows, revealed: 0, start, end, months: months.map(entry => entry.month) };
+    return { kind: "awards", stage: "results", year, rows, revealed: 0, start, end, months: months.map(entry => entry.month),
+      ...(guests.length ? { guestComparison: true } : {}) };
   }
 
   function validAnnualState(snapshot) {
@@ -12045,6 +12186,7 @@
     const notice = state.notice;
     if (notice === null) return true;
     if (!notice || notice.year !== snapshot.BC || state.month !== calcAbsMonth(snapshot.BC, calcDisplayMonth(snapshot.BE))) return false;
+    if (!validAnnualGuestNotice(snapshot, notice)) return false;
     if (notice.kind === "exhibition") {
       if (notice.stage === "register") return calcDisplayMonth(snapshot.BE) === ANNUAL_CONFIG.registrationMonth &&
         exhibition?.year === notice.year && (notice.fee === 0 || notice.fee === ANNUAL_CONFIG.exhibitionFee);
@@ -12556,11 +12698,12 @@
     }]));
     if (notice.kind === "awards") {
       for (const row of notice.rows) {
-        if (row.winner) display[row.winner.cid].cash -= row.prize;
+        if (row.winner && !isAnnualGuest(row.winner)) display[row.winner.cid].cash -= row.prize;
       }
       for (const [cid, rep] of Object.entries(notice.reputationByCompany ?? {})) display[cid].reputation = rep.before;
     } else {
       for (const row of notice.rows) {
+        if (isAnnualGuest(row)) continue;
         display[row.cid].awareness[row.slot] = row.awareness;
         if (row.reputationChange) display[row.cid].reputation = row.reputationChange.before;
       }
@@ -14259,7 +14402,10 @@
         const entrants = state.exhibition.entrants;
         const cpuKeys = live.filter(cid => cid !== human && Object.hasOwn(entrants, cid)).map(cid => chooseCpuExhibit(pool, cid)).filter(Boolean);
         const options = Object.hasOwn(entrants, human) ? pool.filter(p => p.cid === human) : [];
-        const notice = { kind: "exhibition", stage: "select", year, pool, cpuKeys, options };
+        const guests = annualGuestsEnabled(this) ? exhibitionGuestModels(year).map(guestProductSnapshot) : [];
+        pool.push(...guests);
+        const notice = { kind: "exhibition", stage: "select", year, pool, cpuKeys, options,
+          ...(guests.length ? { guestKeys: guests.map(row => row.key) } : {}) };
         if (human && !options.length) state.displayBefore = captureAnnualDisplay(this);
         const results = options.length ? notice : settleExhibition(this, notice, null);
         if (human) state.notice = results;
@@ -14268,7 +14414,7 @@
         const notice = scorePcAwards(this, year);
         const repAgg = {};
         for (const row of notice.rows) {
-          if (row.winner) {
+          if (row.winner && !isAnnualGuest(row.winner)) {
             postExtraordinaryCash(this, row.winner.cid, row.prize);
             const repDelta = row.id === "grandPrix"
               ? REPUTATION_CONFIG.annual.awardGrandPrix
@@ -15518,8 +15664,8 @@
     }
 
     importSnapshot(snap) {
-      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && !isV11Save(snap) && !isV12Save(snap) && !isV13Save(snap) && !isV14Save(snap) && !isV15Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
-      if ((snap.version === SAVE_VERSION || isV15Save(snap) || isV14Save(snap) || isV13Save(snap) || isV12Save(snap) || isV11Save(snap)) && !validReputationSnapshot(snap)) return false;
+      if (!snap || (!isV7Save(snap) && !isV8Save(snap) && !isV9Save(snap) && !isV10Save(snap) && !isV11Save(snap) && !isV12Save(snap) && !isV13Save(snap) && !isV14Save(snap) && !isV15Save(snap) && !isV16Save(snap) && (snap.version !== SAVE_VERSION || snap.format !== SAVE_FORMAT))) return false;
+      if ((snap.version === SAVE_VERSION || isV16Save(snap) || isV15Save(snap) || isV14Save(snap) || isV13Save(snap) || isV12Save(snap) || isV11Save(snap)) && !validReputationSnapshot(snap)) return false;
       if (typeof snap.PM !== "number" || !COMPANY_MAP[snap.PM]) return false;
       if (!snap.monthlySalesHistory || typeof snap.monthlySalesHistory !== "object") return false;
       const prngVal = Number(snap.devPrngState);
@@ -24443,6 +24589,7 @@
   }
 
   function annualLiveProduct(row) {
+    if (isAnnualGuest(row)) return null;
     const product = engine.products[row.cid]?.[row.slot];
     return product?.developed && annualProductKey(row.cid, product) === row.key ? product : null;
   }
@@ -24455,8 +24602,10 @@
 
   const annualButton = (id, label, hidden = false) => '<button class="ui-btn" type="button" id="' + id +
     '"' + (hidden ? ' hidden disabled' : '') + '>' + label + '</button>';
-  const annualCompany = cid => '<strong class="annual-company" style="--company:' + (COMPANY_COLORS[cid] || "#fff") +
-    '">' + escapeHtml(COMPANY_NAMES[cid]) + '</strong>';
+  const annualManufacturer = row => isAnnualGuest(row) ? row.manufacturer : COMPANY_NAMES[row.cid];
+  const annualCompanyColor = row => (isAnnualGuest(row) ? GUEST_PC_DB.families[row.family] : COMPANY_COLORS[row.cid]) || "#fff";
+  const annualCompany = row => '<strong class="annual-company" style="--company:' + annualCompanyColor(row) +
+    '">' + escapeHtml(annualManufacturer(row)) + '</strong>';
   const annualModel = row => '<strong class="annual-model" style="--model:' + annualModelColor(row) +
     '">' + escapeHtml(row.name) + '</strong>';
   const annualScore = (num, places = 0) => Number.isFinite(num) ? num.toFixed(places) : "―";
@@ -24555,7 +24704,8 @@
     const duration = notice.end - notice.start + 1;
     const partial = notice.months.length < duration;
     return '<p class="annual-period">実販売集計 ' + ym(notice.start) + '〜' + ym(notice.end) +
-      (partial ? '　部分集計 ' + notice.months.length + '/' + duration + 'か月' : '') + '</p>' +
+      (partial ? '　部分集計 ' + notice.months.length + '/' + duration + 'か月' : '') +
+      (notice.guestComparison ? '　ゲストは参考販売実績' : '') + '</p>' +
       (partial ? '<details class="annual-coverage"><summary>集計できた月</summary>' +
         (notice.months.map(ym).join("・") || "なし") + '</details>' : '') +
       '<ol class="annual-awards">' + notice.rows.map((row, i) =>
@@ -24567,11 +24717,13 @@
 
   function annualExhibitionBoard(notice) {
     if (!notice.rows.length) return "<p>出展機種はありませんでした。</p>";
-    return '<h3 class="annual-exhibit-heading">出展機種と認知度</h3><ul class="annual-exhibits">' + notice.rows.map(p => '<li>' + annualCompany(p.cid) + ' ' + annualModel(p) +
-      '<span>認知度 ' + annualScore(p.awareness) + ' → ' + annualScore(p.after) + '</span></li>').join("") +
+    return '<h3 class="annual-exhibit-heading">出展機種と認知度</h3><ul class="annual-exhibits">' + notice.rows.map(p =>
+      '<li>' + annualCompany(p) + ' ' + annualModel(p) +
+      (isAnnualGuest(p) ? '<span>ゲスト出展</span>' :
+        '<span>認知度 ' + annualScore(p.awareness) + ' → ' + annualScore(p.after) + '</span>') + '</li>').join("") +
       '</ul><h3 class="annual-exhibit-heading">5部門の首位</h3><dl class="annual-show-leads">' + SHOW_FIELDS.map(([key, title]) => {
         const leaders = notice.rows.filter(p => p.wins.includes(key));
-        return '<dt>' + title + '</dt><dd>' + (leaders.map(p => '<span class="annual-lead-entry">' + annualCompany(p.cid) + '<span class="annual-lead-model"> ' + annualModel(p) + '</span></span>').join(" ／ ") || "該当なし") +
+        return '<dt>' + title + '</dt><dd>' + (leaders.map(p => '<span class="annual-lead-entry">' + annualCompany(p) + '<span class="annual-lead-model"> ' + annualModel(p) + '</span></span>').join(" ／ ") || "該当なし") +
           (leaders.length ? "（" + annualScore(leaders[0].scores[key], key === "value" ? 2 : 0) + "）" : "") + "</dd>";
       }).join("") + '</dl>';
   }
@@ -24617,14 +24769,14 @@
         const name = node.querySelector(".annual-company");
         const model = node.querySelector(".annual-model");
         if (winner) {
-          name.textContent = COMPANY_NAMES[winner.cid];
-          name.style.setProperty("--company", COMPANY_COLORS[winner.cid]);
+          name.textContent = annualManufacturer(winner) + (isAnnualGuest(winner) ? "（ゲスト）" : "");
+          name.style.setProperty("--company", annualCompanyColor(winner));
           model.textContent = winner.name;
           model.style.setProperty("--model", annualModelColor(winner));
         } else model.textContent = "該当なし";
       }
       if (phase === "summary") {
-        const won = notice.rows.filter(r => r.winner?.cid === engine.PM);
+        const won = notice.rows.filter(r => r.winner && !isAnnualGuest(r.winner) && r.winner.cid === engine.PM);
         const amount = formatManYen(won.reduce((n, r) => n + r.prize, 0));
         const ownRep = notice.reputationByCompany?.[engine.PM] || null;
         const repShort = ownRep ? ` ／ 評判 ${ownRep.before}→${ownRep.after}（${formatReputationDelta(ownRep.delta)}）` : "";
@@ -24638,7 +24790,7 @@
         const winner = row?.winner;
         mood = winner?.cid === engine.PM ? "happy" : row && !winner ? "worried" : "normal";
         message = !row ? "それでは、家庭・入門部門賞から発表します。" :
-          winner ? row.title + "は、" + COMPANY_NAMES[winner.cid] + "の「" + winner.name + "」です！" +
+          winner ? row.title + "は、" + annualManufacturer(winner) + "の「" + winner.name + "」です！" +
             (winner.cid === engine.PM ? " わが社の受賞です！" : "") : row.title + "は、該当なしです。";
       }
     } else {
@@ -24704,9 +24856,10 @@
     view.ready = false;
     annualDialog.className = "annual-scene annual-venue annual-darkening";
     const title = awards ? "年間PCアワード" : "夏のパソコン展示会";
+    const guests = awards ? notice.guestComparison : notice.rows.some(isAnnualGuest);
     const art = awards ? "award_ceremony_bg.webp" : "exhibition_hall_bg.webp";
     openModal(title, '<div class="annual-stage"><img class="annual-artwork" src="assets/' + art +
-      '" alt="" width="1672" height="941"><section id="annualResults" class="annual-board" aria-label="' + title +
+      '" alt="" width="1672" height="941"><section id="annualResults" class="annual-board' + (guests ? ' annual-guest-board' : '') + '" aria-label="' + title +
       'の結果" hidden>' + (awards ? annualAwardBoard(notice) : annualExhibitionBoard(notice)) + '</section></div>' +
       '<footer class="annual-actions">' + annualButton("annualNext", "次へ") + annualButton("annualAll", "一括発表", true) + '</footer>',
       { role: "secretary", hideHeaderClose: true, dialogue: { message: "" } });

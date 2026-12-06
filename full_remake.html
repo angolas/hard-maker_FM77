@@ -5005,8 +5005,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-04D5C-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-04D5C-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-05B-TURN-EFFICIENCY-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-05B-TURN-EFFICIENCY-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -7609,14 +7609,75 @@
     }
   };
 
+  // GAMEPLAY-05B: CPU only. Coarse public-information estimator, not the actual market allocator.
+  function cpuEstimatedSegmentDemands(engine, year, month) {
+    const nominal = getBaseSegmentDemands(year, month, MARKET_SEGMENTS_CONFIG);
+    // Previous public sales only; no current fixed demand, carryover or ownership buckets.
+    const recent = (engine.marketHistory || []).slice(-3);
+    const ratios = recent.map(r => Number(r.totalSold || r.sold || 0) / Math.max(1, getBaseSegmentDemands(r.year, r.month).total)).filter(v => v > 0);
+    const factor = ratios.length ? Math.max(0.45, Math.min(1.0, ratios.reduce((a,b)=>a+b,0)/ratios.length*1.12)) : 0.8;
+    const result = { total: 0 };
+    for (const sid of MARKET_SEGMENT_IDS) { result[sid] = Math.round(nominal[sid]*factor); result.total += result[sid]; }
+    return result;
+  }
+
+  function cpuEstimateMarket(engine, { companyId, overrides = null } = {}) {
+    const own = engine.getOwnDecisionContext(companyId);
+    const market = engine.getPublicMarketContext(companyId);
+    const demand = cpuEstimatedSegmentDemands(engine, own.year, own.month);
+    const minReq = computeDateMinimumRequirements(own.year, own.month, MARKET_LIFECYCLE_CONFIG);
+    const rep = overrides?.reputation ?? own.reputation;
+    const candidates = [];
+    const fit = p => Object.fromEntries(MARKET_SEGMENT_IDS.map(sid => [sid,
+      evaluateSegmentFit(p, sid, MARKET_SEGMENTS_CONFIG, minReq.dateFactor, minReq)]));
+    for (const p of own.products) {
+      const ov = overrides?.slotOverrides?.[p.id] || {};
+      const q = {...p, ...ov, reputation: rep, promotionMultiplier: overrides?.promotionMultiplier ?? 1};
+      if (!q.developed || !q.specs) continue;
+      q.stock = Math.max(0, Number(q.stock || 0) + Number(ov.addStock || 0));
+      // Demand estimate must not depend on the hypothetical stock quantity.
+      const original = {...p, reputation: own.reputation, promotionMultiplier: 1};
+      candidates.push({p:q, original:p, originalFit:p.developed && p.specs ? fit(original):null, fit:fit(q)});
+    }
+    const rivals = market.rivals.filter(r=>r.alive).flatMap(r=>r.publicProducts.map(p=>({fit:fit({...p,reputation:r.reputation}), onSale:p.onSale})));
+    const result = {demand:demand.total, byKey:{}, bySegment:{}};
+    for (const sid of MARKET_SEGMENT_IDS) {
+      const ownWeight = candidates.reduce((a,c)=>a+c.fit[sid]**1.4,0);
+      const rivalWeight = rivals.reduce((a,r)=>a+r.fit[sid]**1.4*(r.onSale?1:0.45),0);
+      const denominator = ownWeight+rivalWeight+0.25;
+      for (const c of candidates) {
+        const q=c.p, key=`${companyId}-${q.id}`;
+        const item = result.byKey[key] ||= {unconstrainedDemand:0,sold:0,unconstrainedBySegment:createZeroSegmentMap()};
+        let estimate = demand[sid]*c.fit[sid]**1.4/denominator;
+        const old = c.original;
+        const sameModel = old.developed && old.bits===q.bits && old.name===q.name && old.totalSold>0;
+        if (sameModel && c.originalFit[sid]>0 && c.fit[sid]>0 && old.lastSold>0) {
+          const last = Number(old.lastSoldBySegment?.[sid] || 0);
+          const adjusted = last*Math.max(0.35,Math.min(2,c.fit[sid]/c.originalFit[sid]));
+          // A sell-out is a lower bound, not an exact observation. Extrapolate modestly.
+          estimate = old.stock===0 ? Math.max(adjusted*1.15,estimate*0.75) : adjusted*0.65+estimate*0.35;
+        }
+        // No first-release oracle; coarse and conservative quantities.
+        if (!sameModel) estimate *= 0.75;
+        item.unconstrainedBySegment[sid]=Math.max(0,Math.round(estimate/1000)*1000);
+      }
+      const sum=candidates.reduce((a,c)=>a+result.byKey[`${companyId}-${c.p.id}`].unconstrainedBySegment[sid],0);
+      const scale=sum>demand[sid]?demand[sid]/sum:1;
+      for (const c of candidates) { const it=result.byKey[`${companyId}-${c.p.id}`]; it.unconstrainedBySegment[sid]=Math.floor(it.unconstrainedBySegment[sid]*scale); }
+      result.bySegment[sid]={demand:demand[sid],unsatisfied:0};
+    }
+    for (const c of candidates) { const it=result.byKey[`${companyId}-${c.p.id}`]; it.unconstrainedDemand=Object.values(it.unconstrainedBySegment).reduce((a,b)=>a+b,0); it.sold=Math.min(c.p.stock,it.unconstrainedDemand); }
+    return result;
+  }
+
   // GAMEPLAY-04A2：CPU年間資金管理・投資リスク判断設定（共通ゲームルールではなくAI内部判断基準）
   const CPU_CASHFLOW_CONFIG = {
-    productionTurnShareBase: 0.75,     // 残り行動月のうち生産に割く標準比率（65〜85%帯）
+    productionTurnShareBase: 0.75,     // legacy config field; 05B estimates turns from demand/capacity
     downsideDemandMultiplier: 0.70,    // 需要下振れ参考計画の係数（70%）
     frontloadBudgetMultMin: 1.15,      // 慎重派の前倒し生産許容倍率
     frontloadBudgetMultMax: 1.85,      // 積極派の前倒し生産許容倍率
     postBuyProductionReserveMonths: 2, // 通常買収後に残したい自社生産継続の目安月数
-    assumptions: "月間市場需要は現行水準一定・他社公開製品は現時点基準（将来行動未予知）・年度売上は4月決算まで現金化不可"
+    assumptions: "公開製品・過去実売・基準季節需要の概算（当月確定需要・他社非公開在庫・将来行動は不参照）・年度売上は4月決算まで現金化不可"
   };
 
   // GAMEPLAY-04A2：残販売機会・残給与回数の厳密算出（CPU思考時点は当月給与支払済み・BE=1が4月、BE=12が3月）
@@ -7654,7 +7715,7 @@
     const timing = computeRemainingFiscalTiming(own.BE);
     const riskTol = Number.isFinite(personality && personality.riskTolerance) ? personality.riskTolerance : 0.50;
     const contMonths = Number.isFinite(personality && personality.contingencyPayrollMonths) ? personality.contingencyPayrollMonths : 0.50;
-    const prodTurnShare = Math.min(0.85, Math.max(0.65, Number(cfg.productionTurnShareBase) || 0.75));
+
     const downsideMult = Number(cfg.downsideDemandMultiplier) || 0.70;
 
     // 候補適用後のスナップショットを純粋コピー上に構築（実エンジンには一切触れない）
@@ -7762,7 +7823,7 @@
           immediateSpend = design.costMan;
           if (!isNeutralRepTest) postReputation = normalizeReputation(repBefore + REPUTATION_CONFIG.actions.improve_product, REPUTATION_CONFIG);
           Object.assign(product, applyImprovementDesign(product, design.expectedSpecs, design.expectedUnitCost));
-          const luck = engine.getEventMultiplier("improvementLuck", own.companyId);
+          const luck = 1; // CPU forecast never reads hidden outcome modifiers
           if (luck !== 1) {
             let draw = 0;
             const biased = rollProductDesign(design, () => 0.5 + (draw++ === 5 ? -luck : luck));
@@ -7832,19 +7893,19 @@
           }
         : { developed: false };
     }
-    const thisMonthPred = engine.predictMonthlyMarket({
+    const thisMonthPred = cpuEstimateMarket(engine, {
       companyId: own.companyId,
       overrides: { slotOverrides, promotionMultiplier: promoMultThisMonth, reputation: postReputation }
     });
     const baseDemandPred = (promoMultThisMonth !== 1)
-      ? engine.predictMonthlyMarket({ companyId: own.companyId, overrides: { slotOverrides, promotionMultiplier: 1, reputation: postReputation } })
+      ? cpuEstimateMarket(engine, { companyId: own.companyId, overrides: { slotOverrides, promotionMultiplier: 1, reputation: postReputation } })
       : thisMonthPred;
 
     // 当月の確定需要（揺らぎ・繰越込み）を共通APIから取得し、将来月は期待値（乱数1.0＋翌月繰越概算）で算出
     const curYear = Number(own.year) || 1989;
     const curMonth = Number(own.month) || calcDisplayMonth(timing.BE);
     const curSegDemands = (engine && typeof engine.getCurrentMonthSegmentDemands === "function")
-      ? engine.getCurrentMonthSegmentDemands()
+      ? cpuEstimatedSegmentDemands(engine, own.year, own.month)
       : getSegmentDemands(curYear, curMonth, MARKET_SEGMENTS_CONFIG);
     const estNextUnsat = {};
     for (const sid of MARKET_SEGMENT_IDS) {
@@ -7875,16 +7936,14 @@
     }
 
     // 季節変動＋将来月の年代最低性能ゲート・要求上昇を反映した将来月 m (0..futureMonths) の製品別予測需要を算出（当月適合度の無条件コピーを禁止）
-    const curReqObj = (engine && engine.currentRequirementMultipliers)
-      ? engine.currentRequirementMultipliers
-      : computeSegmentRequirementMultipliers(curYear, curMonth, engine ? engine.marketOwnership : createInitialMarketOwnership());
+    const curReqObj = { bySegment: Object.fromEntries(MARKET_SEGMENT_IDS.map(sid=>[sid, computeDateMinimumRequirements(curYear,curMonth,MARKET_LIFECYCLE_CONFIG).dateFactor])), adoptionBonusBySegment: createZeroSegmentMap() };
     const curReqMults = (curReqObj && curReqObj.bySegment) ? curReqObj.bySegment : { home: 1, game: 1, business: 1, professional: 1 };
     const curAdoptBonus = (curReqObj && curReqObj.adoptionBonusBySegment) ? curReqObj.adoptionBonusBySegment : createZeroSegmentMap();
     const curMinReq = computeDateMinimumRequirements(curYear, curMonth, MARKET_LIFECYCLE_CONFIG);
     const curFitBySlotSeg = {};
     for (const p of activeDevProds) {
       curFitBySlotSeg[p.id] = p.specs
-        ? evaluateProductFits({ ...p, promotionMultiplier: 1, reputation: postReputation, ...engine.getEventMarketFactors(own.companyId, engine.products[own.companyId][p.id]) }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq)
+        ? evaluateProductFits({ ...p, promotionMultiplier: 1, reputation: postReputation }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq)
         : createZeroSegmentMap();
     }
 
@@ -7899,7 +7958,7 @@
       if (m === 0) {
         futSeg = curSegDemands;
       } else if (engine && typeof engine.getExpectedFutureSegmentDemands === "function") {
-        futSeg = engine.getExpectedFutureSegmentDemands(futYear, futMonth, m === 1 ? estNextUnsat : null);
+        futSeg = cpuEstimatedSegmentDemands(engine, futYear, futMonth);
       } else {
         futSeg = getBaseSegmentDemands(futYear, futMonth, MARKET_SEGMENTS_CONFIG);
       }
@@ -7958,9 +8017,8 @@
     // 年度内生産可能資金（給与＋予備費を確保した残余）と今月の推奨生産予算
     const spendableAfterPayroll = cashAfterImmediate - futurePayrollTotal;
     const annualSafeProductionBudget = Math.max(0, spendableAfterPayroll - contingencyReserve);
-    const plannedFutureProdTurns = timing.remainingFutureActions > 0
-      ? Math.max(1, Math.round(timing.remainingFutureActions * prodTurnShare))
-      : 0;
+    const futureNeed = Math.max(0, seasonalUncByMonth.slice(1).reduce((sum,m)=>sum+Object.values(m).reduce((a,b)=>a+b,0),0) - simProducts.reduce((sum,p)=>sum+p.stock,0));
+    const plannedFutureProdTurns = Math.min(timing.remainingFutureActions, Math.ceil(futureNeed / Math.max(1,postMaxProduction*0.9)));
     const remainingProdTurnsIncludingThis = plannedFutureProdTurns + 1;
     const baseMonthlyProdBudget = remainingProdTurnsIncludingThis > 0
       ? annualSafeProductionBudget / remainingProdTurnsIncludingThis
@@ -8048,7 +8106,7 @@
         let targetProd = null;
         let lowestCover = Infinity;
         let targetHorizonNeed = 0;
-        const horizonLen = Math.max(1, Math.min(futureMonths - m + 1, Math.ceil(personality.targetStockMonths || 1.8)));
+        const horizonLen = Math.max(1, Math.min(futureMonths - m + 1, Math.ceil(Math.max(3.5,personality.targetStockMonths || 1.8))));
         for (const p of futureProfitProds) {
           let sumHorizon = 0;
           for (let h = 0; h < horizonLen && (m + h) <= futureMonths; h++) {
@@ -8056,7 +8114,7 @@
           }
           const avgDem = sumHorizon / Math.max(1, horizonLen);
           const cover = avgDem > 1 ? p.stock / avgDem : 99;
-          if (cover < (personality.targetStockMonths || 1.8) && cover < lowestCover) {
+          if (cover < 1.0 && cover < lowestCover) {
             lowestCover = cover;
             targetProd = p;
             targetHorizonNeed = Math.max(0, Math.ceil(sumHorizon) - p.stock);
@@ -8177,7 +8235,7 @@
   // =========================================================================
   const CPU_HIRE_CONFIG = {
     demandHorizonMonths: 6,            // 販売可能需要Dの推定先読み月数（3〜6か月）
-    targetCapacityMonthsPerProd: 2.5,  // 1回生産で確保したい月数目安（暫定2.5D：2〜3か月分）
+    targetCapacityMonthsPerProd: 3.2,  // 1回生産で確保したい月数目安（暫定2.5D：2〜3か月分）
     rollingEvalMonths: 12,             // 全案共通の比較期間（年度跨ぎ12か月ローリング）
     fixedCandidates: [500, 1000, 2000, 3000, 4000, 5000], // 共通採用候補セット（上限は共通10,000）
     minHireStep: 50,                   // 採用候補の標準正規化刻み（100人未満の小規模候補は10人刻み）
@@ -8190,7 +8248,7 @@
     maxFreedTurnBonus: 10.0,
     maxRollingBonus: 36.0,
     minSurplusGainRatio: 0.015,        // 最善生産比で有意な余剰改善とみなす最小改善率（1.5%）
-    targetStockMonthsForRolling: 2.2,  // ローリング計画内の補充目標在庫月数（全案共通）
+    targetStockMonthsForRolling: 4.0,  // ローリング計画内の補充目標在庫月数（全案共通）
     enableForecastCache: true          // 月内共通需要予測キャッシュ（検証時にON/OFF比較可能）
   };
 
@@ -8212,24 +8270,19 @@
     const repSig = engine
       ? COMPANY_IDS.map((cid) => (engine.ST[cid] && engine.ST[cid][9] !== 0 ? engine.getCompanyReputation(cid) : -1)).join(",")
       : String(ownRep);
-    const ownState = engine && engine.marketOwnership;
-    const ownSig = ownState
-      ? MARKET_SEGMENT_IDS.map((s) => `${ownState.neverOwnedBySegment[s]}/${ownState.activeInstalledBySegment[s]}/${ownState.replacementWaitingBySegment[s]}`).join(",")
-      : "NOOWN";
+    const ownSig = (engine.marketHistory || []).slice(-3).map(r=>`${r.year}/${r.month}/${r.totalSold}`).join(",");
     const prodSig = profitableProds
       .map((p) => `${p.id}:${p.price}:${p.unitCost}:${p.specs.cpu},${p.specs.graphics},${p.specs.sound},${p.specs.memory}:${p.awareness}`)
       .join("|");
-    const cacheKey = `${engine ? engine.currentMonthInitializedAbs : -1}|${engine ? engine.lastMarketResolvedMonth : -1}|${own.companyId}|${curYear}-${curMonth}|${H}|${ownSig}|${repSig}|${monthlyReputationDecay}|${prodSig}`;
+    const cacheKey = `${engine ? engine.currentMonthInitializedAbs : -1}|${engine ? engine.lastMarketResolvedMonth : -1}|${own.companyId}|${curYear}-${curMonth}|${H}|${ownSig}|${repSig}|${monthlyReputationDecay}|${prodSig}|${JSON.stringify(baseMarket.byKey)}`;
     if (cfg.enableForecastCache && engine && engine._cpuHireForecastCache && engine._cpuHireForecastCache.has(cacheKey)) {
       return engine._cpuHireForecastCache.get(cacheKey);
     }
 
     const curSegDemands = (engine && typeof engine.getCurrentMonthSegmentDemands === "function")
-      ? engine.getCurrentMonthSegmentDemands()
+      ? cpuEstimatedSegmentDemands(engine, own.year, own.month)
       : getBaseSegmentDemands(curYear, curMonth, MARKET_SEGMENTS_CONFIG);
-    const curReqObj = (engine && engine.currentRequirementMultipliers)
-      ? engine.currentRequirementMultipliers
-      : computeSegmentRequirementMultipliers(curYear, curMonth, ownState || createInitialMarketOwnership());
+    const curReqObj = { bySegment: Object.fromEntries(MARKET_SEGMENT_IDS.map(sid=>[sid, computeDateMinimumRequirements(curYear,curMonth,MARKET_LIFECYCLE_CONFIG).dateFactor])), adoptionBonusBySegment: createZeroSegmentMap() };
     const curReqMults = (curReqObj && curReqObj.bySegment) ? curReqObj.bySegment : { home: 1, game: 1, business: 1, professional: 1 };
     const curAdoptBonus = (curReqObj && curReqObj.adoptionBonusBySegment) ? curReqObj.adoptionBonusBySegment : createZeroSegmentMap();
     const curMinReq = computeDateMinimumRequirements(curYear, curMonth, MARKET_LIFECYCLE_CONFIG);
@@ -8251,7 +8304,7 @@
         }
       }
       uncBySegBySlot[p.id] = segMap;
-      curFitBySlotSeg[p.id] = evaluateProductFits({ ...p, promotionMultiplier: 1, reputation: ownRep, ...engine.getEventMarketFactors(own.companyId, engine.products[own.companyId][p.id]) }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq);
+      curFitBySlotSeg[p.id] = evaluateProductFits({ ...p, promotionMultiplier: 1, reputation: ownRep }, MARKET_SEGMENTS_CONFIG, curReqMults, curMinReq);
     }
 
     const perMonthBySlot = [];
@@ -8269,7 +8322,7 @@
       if (m === 0) {
         futSeg = curSegDemands;
       } else if (engine && typeof engine.getExpectedFutureSegmentDemands === "function") {
-        futSeg = engine.getExpectedFutureSegmentDemands(futYear, futMonth, m === 1 ? estNextUnsat : null);
+        futSeg = cpuEstimatedSegmentDemands(engine, futYear, futMonth);
       } else {
         futSeg = getBaseSegmentDemands(futYear, futMonth, MARKET_SEGMENTS_CONFIG);
       }
@@ -8411,6 +8464,8 @@
     const gap = Math.max(0, Math.floor(Number(demandInfo && demandInfo.gapStaff) || 0));
     if (gap > 0) {
       push(gap);
+      push(own.staff);
+      push(own.staff * 0.5);
       if (gap >= 200) push(Math.ceil(gap * 0.5));
       if (gap < 500) {
         push(100);
@@ -8528,7 +8583,7 @@
           const mDem = monthDemMap[p.id] || 0;
           if (mDem >= 10 && p.stock < mDem * 0.95) anyUncovered = true;
 
-          if (cover < targetStockMonths && cover < lowestCover) {
+          if (cover < 1.0 && cover < lowestCover) {
             const desiredTotal = Math.min(Math.ceil(remHorizonDemand), Math.ceil(nearDemand));
             const short = Math.max(0, desiredTotal - p.stock);
             if (short >= 10) {
@@ -15864,7 +15919,7 @@
       const cashMonths = own.monthlyPayroll > 0 ? own.cash / own.monthlyPayroll : 999;
 
       // 現時点の市場需要予測（副作用・乱数消費ゼロ）
-      const baseMarket = engine.predictMonthlyMarket({ companyId, overrides: { promotionMultiplier: 1 } });
+      const baseMarket = cpuEstimateMarket(engine, { companyId, overrides: { promotionMultiplier: 1 } });
       const monthlyMarketDemand = baseMarket.demand;
 
       let totalUnconstrainedDemand = 0;
@@ -16251,7 +16306,7 @@
               let bestScreenUnc = 0;
               for (const candPrice of uniquePrices) {
                 if (candPrice <= expUnitCost * 1.05) continue;
-                const pred = engine.predictMonthlyMarket({
+                const pred = cpuEstimateMarket(engine, {
                   companyId,
                   overrides: {
                     slotOverrides: {
@@ -16500,7 +16555,7 @@
             const curStockMonths = demandBasis > 0 ? (p.stock / demandBasis) : 99;
             const desiredStockMonths = Math.min(
               Math.max(1.0, timing.remainingSalesMonths),
-              Math.max(2.0, (pers.targetStockMonths || 2.2) + 0.5)
+              Math.max(3.5, (pers.targetStockMonths || 2.2) + 1.5)
             );
             const maxNeededRestOfYear = Math.ceil(demandBasis * desiredStockMonths);
             if (p.stock >= maxNeededRestOfYear || (curStockMonths >= 2.0 && timing.remainingSalesMonths >= 2)) {
@@ -16534,6 +16589,7 @@
             registerQty("budget_paced", baseMonthlyBudget / unitCostMan);
             registerQty("recommended", recBudget / unitCostMan);
             registerQty("target_fill", Math.min(shortage, safeAnnualBudget * 0.75 / unitCostMan));
+            registerQty("turn_efficiency", Math.min(shortage, cashHardMax, safeAnnualBudget / unitCostMan));
             if (baselinePlan.rivalSupplyWeakness >= 0.25 || wasSoldOut || timing.BE === 12) {
               registerQty("frontload", Math.min(shortage, safeAnnualBudget * (0.55 + riskTol * 0.35) / unitCostMan));
             }
@@ -16567,7 +16623,7 @@
               const afterStockMonths = demandBasis > 0 ? ((p.stock + qty) / demandBasis) : 99;
               const overstockPen = afterStockMonths > 4.0 ? Math.min(18, (afterStockMonths - 4.0) * 6) : 0;
 
-              score += Math.max(-10, Math.min(24, cashGainNorm * 14))
+              score += Math.min(25, qty / Math.max(1,demandBasis) * 8) + Math.max(-10, Math.min(24, cashGainNorm * 14))
                 + Math.max(-6, Math.min(10, downsideGainNorm * 8))
                 + Math.min(12, soldDelta / 25000)
                 + stockoutReduced * 3.5
@@ -16629,7 +16685,7 @@
         if (own.developedCount === 0 || own.totalStock < 200 || !hasProfitStock) {
           addExcluded(6, "販売促進", "販売促進に見合う黒字在庫なし");
         } else {
-          const promoMarket = engine.predictMonthlyMarket({
+          const promoMarket = cpuEstimateMarket(engine, {
             companyId,
             overrides: { promotionMultiplier: MARKET_DEMAND_CONFIG.temporaryPromotionMultiplier }
           });
@@ -16690,7 +16746,7 @@
               const fits = evaluateProductFits(
                 { specs: p.specs, price: Math.max(p.price, p.unitCost * 1.3), promotionMultiplier: 1, reputation: own.reputation },
                 MARKET_SEGMENTS_CONFIG,
-                engine.getCurrentRequirementMultipliers(),
+                Object.fromEntries(MARKET_SEGMENT_IDS.map(sid=>[sid,computeDateMinimumRequirements(own.year,own.month,MARKET_LIFECYCLE_CONFIG).dateFactor])),
                 { year: own.year, month: own.month }
               );
               let bestSeg = "home";
@@ -16707,7 +16763,7 @@
             const minProfitPrice = Math.ceil((p.unitCost * 1.15) / 1000) * 1000;
             const evalStock = Math.max(p.stock, Math.min(own.maxProduction, Math.round(monthlyMarketDemand * 0.45)));
 
-            const curPred = engine.predictMonthlyMarket({
+            const curPred = cpuEstimateMarket(engine, {
               companyId,
               overrides: { slotOverrides: { [p.id]: { price: p.price, stock: evalStock } } }
             });
@@ -16737,7 +16793,7 @@
 
             let bestCand = null;
             for (const candPrice of uniqueCands) {
-              const pred = engine.predictMonthlyMarket({
+              const pred = cpuEstimateMarket(engine, {
                 companyId,
                 overrides: { slotOverrides: { [p.id]: { price: candPrice, stock: evalStock } } }
               });
@@ -16863,7 +16919,7 @@
           );
           let bestProdRolling = null;
           if (bestProdRef) {
-            const prodPredM0 = engine.predictMonthlyMarket({
+            const prodPredM0 = cpuEstimateMarket(engine, {
               companyId,
               overrides: {
                 slotOverrides: {
@@ -16914,7 +16970,12 @@
             const missedReductionRatio = refRolling.totalMissedGrossMan12m > 0
               ? (missedReducedMan / refRolling.totalMissedGrossMan12m)
               : 0;
-            const freedTurnsDelta = rollingHire.freedTurns12m - refRolling.freedTurns12m;
+            const freedTurnsDelta = rollingHire.freedTurns12m - refRolling.freedTurns12m - 1;
+            const observedDemand = own.developedProducts.reduce((a,p)=>a+(p.price>p.unitCost?Math.max(0,p.lastSold):0),0);
+            const maintenance = staffBefore < own.initialStaff*0.80 && staffAfter >= own.initialStaff && staffAfter <= own.initialStaff*1.30;
+            const capacityGain = Math.min(12,observedDemand*12/Math.max(1,maxProdBefore)) - Math.min(12,observedDemand*12/Math.max(1,maxProdAfter)) - 1;
+            const expansion = observedDemand>=10000 && capacityGain>=1 && maxProdBefore<observedDemand*2.8 && maxProdAfter<=Math.max(own.initialStaff*salaryCur*1.3, observedDemand*4.0);
+            const strategicHire = (maintenance || expansion) && rollingHire.rollingSurplusMan>0 && hirePlan.annualSafeProductionBudget>=own.monthlyPayroll && (own.totalStock>=observedDemand*0.5 || hirePlan.postSettlementCash>0);
 
             const nextYearUnsafe = hirePlan.nextYearContinuityMonths < minNextYearMonths || hirePlan.downsideContinuityMonths < 3;
             const rollingCashUnsafe = rollingHire.minCash12m < 0;
@@ -16926,7 +16987,10 @@
             let score = 0;
             let riskNote = "";
 
-            if (hirePlan.payrollDeficitRisk) {
+            if (!maintenance && (!expansion || maxProdAfter > Math.max(own.initialStaff*salaryCur*1.3, observedDemand*3.5))) {
+              eligible = false;
+              rejectReason = "実売に裏付けられない過剰増員・自由ターン回収不足";
+            } else if (hirePlan.payrollDeficitRisk) {
               eligible = false;
               rejectReason = `年度内給与不足リスク（残給与計 ${formatManYenShort(hirePlan.futurePayrollTotal)}）`;
             } else if (nextYearUnsafe) {
@@ -16935,7 +16999,7 @@
             } else if (rollingCashUnsafe) {
               eligible = false;
               rejectReason = `12か月ローリング資金不足（最低現金 ${formatManYenShort(rollingHire.minCash12m)}）`;
-            } else if (surplusDiffMan <= 0 || surplusGainRatio < (Number(hCfg.minSurplusGainRatio) || 0.015)) {
+            } else if (!strategicHire && (surplusDiffMan <= 0 || surplusGainRatio < (Number(hCfg.minSurplusGainRatio) || 0.015))) {
               eligible = false;
               rejectReason = `12か月余剰差 ${formatManYenShort(surplusDiffMan)}（${(surplusGainRatio * 100).toFixed(1)}%）が基準案(${refType})を有意に上回らず`;
             } else {
@@ -16947,7 +17011,8 @@
                 + Math.max(0, surplusGainRatio) * (Number(hCfg.improvementRatioWeight) || 18.0)
                 + missedReductionRatio * (Number(hCfg.missedReductionWeight) || 10.0)
                 + Math.min(Number(hCfg.maxFreedTurnBonus) || 10.0, Math.max(0, freedTurnsDelta) * (Number(hCfg.freedTurnBonusPerTurn) || 1.8));
-              rawScore = anchorScore + rawRollingBonus - rpObj.penalty;
+              const strategicBonus = strategicHire ? (maintenance?10:0)+Math.max(0,capacityGain)*7 + Math.max(0,freedTurnsDelta)*2 - Math.max(0,-surplusDiffMan)/Math.max(1,payrollNormScale)*0.15 : 0;
+              rawScore = anchorScore + rawRollingBonus + strategicBonus - rpObj.penalty;
               const cappedBonus = Math.min(
                 Number(hCfg.maxRollingBonus) || 36.0,
                 normSurplus * (Number(hCfg.surplusWeight) || 8.5)
@@ -16955,7 +17020,7 @@
                 + missedReductionRatio * (Number(hCfg.missedReductionWeight) || 10.0)
                 + Math.min(Number(hCfg.maxFreedTurnBonus) || 10.0, Math.max(0, freedTurnsDelta) * (Number(hCfg.freedTurnBonusPerTurn) || 1.8))
               );
-              score = anchorScore + cappedBonus - rpObj.penalty;
+              score = anchorScore + cappedBonus + Math.min(35,strategicBonus) - rpObj.penalty;
             }
 
             const evalRow = {
@@ -17114,7 +17179,7 @@
         const evalSlot = own.emptySlots.length > 0 ? own.emptySlots[0] : 0;
         const ownedPresets = new Set(own.developedProducts.map((p) => p.presetId));
         let targetPresetId = "business";
-        const curSegDemands = engine.getCurrentMonthSegmentDemands();
+        const curSegDemands = cpuEstimatedSegmentDemands(engine, own.year, own.month);
         let bestSegDem = -1;
         for (const sid of MARKET_SEGMENT_IDS) {
           const d = Number(curSegDemands[sid]) || 0;
@@ -17143,7 +17208,7 @@
         // 研究前の期待設計製品での参考月次粗利（開発乱数非消費・読み取り専用予測）
         let beforeMonthlyGrossMan = 0;
         if (beforeDesign) {
-          const prePred = engine.predictMonthlyMarket({
+          const prePred = cpuEstimateMarket(engine, {
             companyId,
             overrides: {
               slotOverrides: {
@@ -17169,7 +17234,7 @@
         let bestResearchScore = -Infinity;
         let lastResearchRejectReason = "研究開発の実施条件を満たさず";
 
-        for (const tierId of (TECHNOLOGY_CONFIG.researchTierOrder || ["small", "medium", "large"])) {
+        for (const tierId of [...(TECHNOLOGY_CONFIG.researchTierOrder || ["small", "medium", "large"])].reverse()) {
           const tier = getResearchTierSpec(tierId, TECHNOLOGY_CONFIG);
           if (!tier) continue;
           const costMan = tier.costMan;
@@ -17242,7 +17307,7 @@
           );
           let afterMonthlyGrossMan = beforeMonthlyGrossMan;
           if (afterDesign) {
-            const postPred = engine.predictMonthlyMarket({
+            const postPred = cpuEstimateMarket(engine, {
               companyId,
               overrides: {
                 slotOverrides: {
@@ -17298,6 +17363,17 @@
             : 0;
           score += stockBonus;
           const budgetPen = budgetShare > 0.35 ? Math.min(18, (budgetShare - 0.35) * 28 * caution) : 0;
+          const main = own.developedProducts.filter(p=>p.lastSold>1000 && p.price>p.unitCost).sort((a,b)=>b.lastSold-a.lastSold)[0];
+          if (main) {
+            const next = expectedImprovement(main,tierPlan.postTech);
+            const current = expectedImprovement(main,own.tech);
+            const value = v => v ? PRODUCT_DESIGN_CONFIG.specKeys.reduce((sum,k)=>sum+Math.max(0,v.expectedSpecs[k]/Math.max(1,main.specs[k])-1),0)/4 + Math.max(0,1-v.expectedUnitCost/Math.max(1,main.unitCost)) : 0;
+            const marginal = Math.max(0,value(next)-value(current));
+            score += Math.min(24, marginal*260) + (stockCoverMonths>=1 && marginal>=0.012 ? 8 : 0);
+            if (value(current)>=0.12 && main.stock<=Math.max(500,main.lastSold*0.5)) score -= 20;
+            if (marginal<0.006 && !upcomingBits) score -= 22;
+          }
+          score += tier.id === "large" ? 10 : tier.id === "medium" ? 4 : 0;
           score -= (riskPen + budgetPen);
 
           const pbText = estimatedPaybackMonths !== null ? `${estimatedPaybackMonths}か月` : "回収長期";
@@ -17335,6 +17411,8 @@
               : `${tier.label}を実施（${formatManYenShort(costMan)}／技術 +${techGain.toLocaleString()}・期待月粗利 +${formatManYenShort(Math.round(deltaMonthlyGrossMan))}）`;
             bestResearch = { tier, plan: tierPlan, score, reason, breakdown: bd };
           }
+          // Largest financially admissible tier; smaller tiers are fallback only.
+          break;
         }
 
         if (bestResearch && bestResearchScore > 8) {
@@ -17361,7 +17439,7 @@
           const prediction = ownPredictBySlot[product.id];
           const expected = expectedImprovement(product, own.tech);
           if (expected && expected.costMan <= baselinePlan.annualSafeProductionBudget &&
-              product.monthsActive >= 3 && product.stock <= Math.max(500, (prediction?.unconstrainedDemand || 0) * 0.25)) {
+              product.monthsActive >= 3 && product.stock <= Math.max(500, (prediction?.unconstrainedDemand || 0) * 0.5)) {
             const gain = PRODUCT_DESIGN_CONFIG.specKeys.reduce((total, key) =>
               total + Math.max(0, expected.expectedSpecs[key] / Math.max(1, product.specs[key]) - 1), 0);
             const saving = Math.max(0, 1 - expected.expectedUnitCost / Math.max(1, product.unitCost));
@@ -17370,27 +17448,30 @@
           }
           const unsoldStock = product.stock - (prediction?.predictedSold || 0);
           const margin = (product.price - product.unitCost) / 10000;
-          const potential = unsoldStock * margin;
-          if (product.awareness <= 45 && margin > 0 && potential >= magazineCost &&
+          const potential = Math.max(unsoldStock, product.lastSold*0.65) * margin;
+          if (product.awareness <= 50 && product.stock >= Math.max(1000,product.lastSold*0.8) && margin > 0 && potential >= magazineCost &&
               (!promotion || potential > promotion.potential)) promotion = { product, potential };
         }
         if (improvement) {
           const { product, value } = improvement;
           const plan = buildAnnualCashPlan(engine, own, market, pers, { type: "improve_product", slot: product.id }, cfCfg);
           if (!plan.payrollDeficitRisk && !plan.contingencyBreached) {
-            addCandidate(13, "improve_product", "製品改良", 43 + Math.min(27, value * 50),
+            addCandidate(13, "improve_product", "製品改良", 75 + Math.min(38, value * 90),
               { slot: product.id, confirm: true }, product.name + " の性能・原価を改善する余地", plan);
           }
         }
         if (promotion) {
           const { product, potential } = promotion;
-          const medium = potential >= 4 * retailCost &&
-            baselinePlan.annualSafeProductionBudget >= retailCost ? "retail" : "magazine";
-          const plan = buildAnnualCashPlan(engine, own, market, pers, { type: "advertise", slot: product.id, medium }, cfCfg);
-          const salesGain = plan.projectedNetSalesMan - baselinePlan.projectedNetSalesMan;
-          if (!plan.payrollDeficitRisk && !plan.contingencyBreached && salesGain > plan.immediateSpend) {
-            addCandidate(14, "advertise", "宣伝", 44 + Math.min(26, (salesGain / plan.immediateSpend - 1) * 6),
-              { slot: product.id, medium }, product.name + " の残庫に対する広告の販売効果見込み", plan);
+          for (const medium of ["television", "retail", "magazine"]) {
+            const quote = engine.getAdvertisingQuote(medium, companyId);
+            if (quote.costMan > baselinePlan.annualSafeProductionBudget) continue;
+            const plan = buildAnnualCashPlan(engine, own, market, pers, { type: "advertise", slot: product.id, medium }, cfCfg);
+            const salesGain = plan.projectedNetSalesMan - baselinePlan.projectedNetSalesMan;
+            if (!plan.payrollDeficitRisk && !plan.contingencyBreached && (salesGain > plan.immediateSpend || potential > quote.costMan*3)) {
+              addCandidate(14, "advertise", "宣伝", 52 + (medium==="television"?10:0) + Math.min(22, Math.max(0,salesGain / plan.immediateSpend - 1) * 6),
+                { slot: product.id, medium }, product.name + " の主力販売拡大", plan);
+              break;
+            }
           }
         }
       }
@@ -25956,7 +26037,7 @@
     evaluateSegmentFit, evaluateProductFits, calculateSegmentedMarketAllocation, calculateMarketAllocation, computeSupplyDemandGauge,
     getAvailableBitGenerations, isBitGenerationUnlocked, isMulticoreUnlocked, getBitUnlockInfo, getNewBitUnlocksForDate,
     getResearchTierSpec, calcDevCostFromTech, calculateTechnologyGain,
-    computeRemainingFiscalTiming, projectFuturePayroll, buildAnnualCashPlan,
+    computeRemainingFiscalTiming, projectFuturePayroll, buildAnnualCashPlan, cpuEstimateMarket, cpuEstimatedSegmentDemands,
     buildCpuRollingDemandForecast, estimateCpuSellableMonthlyDemand, generateCpuHireCandidates, evaluateRolling12MonthWorkforcePlan,
     createSeededRng, runAutoSimulation, formatCpuDecisionLog, formatCompanyActionMessage, formatStackedActionText,
     formatSingleAlertMessage, buildSecretaryAlertSummary, renderTopAlertChip, renderRciGauge, buildMarketSalesComment,

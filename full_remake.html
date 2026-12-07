@@ -2896,6 +2896,9 @@
   .pm-quick-rel-btn.opportunity { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
   .pm-quick-rel-btn.warning     { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
 
+  .acq-price-components { display: grid; gap: 2px; margin-top: 4px; font-size: 11px; font-weight: 500; color: #475569; }
+  .acq-price-components > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+  .acq-price-components > div span:last-child { overflow-wrap: anywhere; }
   .pm-kv-list {
     display: flex;
     flex-direction: column;
@@ -5005,8 +5008,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-05B-TURN-EFFICIENCY-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-05B-TURN-EFFICIENCY-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-05D-TECHNOLOGY-GROWTH-REBALANCE-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-05D-TECHNOLOGY-GROWTH-REBALANCE-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -5258,19 +5261,19 @@
     multicoreUnlockDate: { year: 2003, month: 4, label: "マルチコア" },
     monthlyDecayRate: 0, // 自然減衰廃止（行動なしでは不変）
     gains: {
-      developFixed: 1000,
-      produceBaseFactor: 100,
+      developFixed: 300,
+      produceBaseFactor: 100 / 6,
       produceUnitDivisor: 10000,
       produceScale: 1.5,
-      produceCap: 600,
-      hirePerPerson: 0.9,
-      acquisitionInheritRate: 0.5
+      produceCap: 100,
+      hirePerPerson: 0.2,
+      acquisitionInheritRate: 0.1
     },
     researchTierOrder: ["small", "medium", "large"],
     researchTiers: {
       small:  { id: "small",  label: "小規模研究", costMan: 100000, techGain: 1000, desc: "基礎設計・工程改善（10億円）" },
       medium: { id: "medium", label: "中規模研究", costMan: 300000, techGain: 2500, desc: "次世代回路・量産技術（30億円）" },
-      large:  { id: "large",  label: "大規模研究", costMan: 500000, techGain: 4000, desc: "先端アーキテクチャ集中投資（50億円）" }
+      large:  { id: "large",  label: "大規模研究", costMan: 500000, techGain: 5000, desc: "先端アーキテクチャ集中投資（50億円）" }
     }
   };
 
@@ -5376,17 +5379,17 @@
       const rawQty = params && (params.qty !== undefined ? params.qty : params.quantity);
       const qty = Math.max(0, Math.floor(Number(rawQty) || 0));
       if (qty <= 0) return 0;
-      const base = Number(g.produceBaseFactor) || 100;
+      const base = Number(g.produceBaseFactor) || TECHNOLOGY_CONFIG.gains.produceBaseFactor;
       const div = Math.max(1, Number(g.produceUnitDivisor) || 10000);
       const scale = Number(g.produceScale) || 1.5;
-      const cap = Number(g.produceCap) || 600;
+      const cap = Number(g.produceCap) || TECHNOLOGY_CONFIG.gains.produceCap;
       return Math.min(cap, Math.floor(base * Math.sqrt(qty / div) * scale));
     }
     if (act === "hire") {
       const rawCnt = params && (params.count !== undefined ? params.count : params.hireCount);
       const cnt = Math.max(0, Math.floor(Number(rawCnt) || 0));
       if (cnt <= 0) return 0;
-      return cnt * (Number(g.hirePerPerson) || 0.9);
+      return cnt * (Number(g.hirePerPerson) || TECHNOLOGY_CONFIG.gains.hirePerPerson);
     }
     if (act === "tech_up") {
       const tier = getResearchTierSpec(params && params.researchTier, cfg);
@@ -5394,15 +5397,16 @@
     }
     if (act === "buy_company") {
       const targetTech = Math.max(0, Number(params && params.targetTech) || 0);
-      return targetTech * (Number(g.acquisitionInheritRate) || 0.5);
+      return targetTech * (Number(g.acquisitionInheritRate) || TECHNOLOGY_CONFIG.gains.acquisitionInheritRate);
     }
     return 0;
   }
 
-  // 企業買収設定（GAMEPLAY-04A：国内PC事業買収・基本価格1,500億円＋シェア1%あたり100億円＋合併後運転資金3か月分）
+  // 企業買収設定（金額は万円単位）
   const ACQUISITION_CONFIG = {
-    baseCompanyValue: 15000000,     // 1,500億円（万円単位）
-    shareValuePerPercent: 1000000,  // シェア1%あたり100億円（万円単位）
+    baseCompanyValue: 30000000,
+    shareValuePerPercent: 2000000,
+    valuePerAbsorbedCompany: 15000000,
     requiredPayrollMonths: 3        // 買収後に残すべき合併後人件費の月数
   };
 
@@ -6425,7 +6429,7 @@
   }
 
   function monthlySalaryTechGain(staff, salary) {
-    return Math.min(1500, Math.round(staff * 0.008 * Math.min(60, Math.max(0, salary - 25))));
+    return Math.min(300, Math.round(staff * 0.001 * Math.min(60, Math.max(0, salary - 25))));
   }
 
   function normalizeAwareness(value) {
@@ -12916,6 +12920,7 @@
       this.actionHistory = [];
       this.shareHistory = [];
       this.pendingAcquisitions = [];
+      this.acquisitionLineage = null;
       this.lastMarketResolvedMonth = null;
       this.lastMarketResult = null;
       this.marketHistory = [];
@@ -12969,6 +12974,7 @@
       if (!Array.isArray(this.pendingAcquisitions)) this.pendingAcquisitions = [];
       const dup = this.pendingAcquisitions.some((a) => a.year === year && a.month === month && a.buyerId === buyerId && a.targetId === targetId);
       if (!dup) {
+        this.acquisitionLineage = null;
         this.pendingAcquisitions.push({
           year,
           month,
@@ -13097,11 +13103,54 @@
     }
 
     // 改修C：新しい買収価格計算（基本企業価値＋内部小数シェア×シェア単価）
-    getCompanyBuyPrice(targetId) {
+    getAcquisitionLineage() {
+      if (this.acquisitionLineage) return this.acquisitionLineage;
+      const acquiredBy = new Map();
+      const record = (entry) => {
+        const { buyerId, targetId } = entry || {};
+        if (!COMPANY_MAP[buyerId] || !COMPANY_MAP[targetId] || buyerId === targetId ||
+            this.ST[targetId][9] !== 0 || acquiredBy.has(targetId)) return;
+        // 循環を作る不正な履歴は採用しない。
+        for (let owner = buyerId; owner; owner = acquiredBy.get(owner)) {
+          if (owner === targetId) return;
+        }
+        acquiredBy.set(targetId, buyerId);
+      };
+      for (const row of this.shareHistory) {
+        for (const entry of row.acquisitions || []) record(entry);
+      }
+      for (const entry of this.pendingAcquisitions) record(entry);
+      // 旧セーブで買収マーカーが欠けた場合も、確認できる行動記録は復元する。
+      for (const action of this.actionHistory) {
+        if (action.action === "buy_company" && action.success === true) {
+          record({ buyerId: action.companyId, targetId: action.targetCompanyId });
+        }
+      }
+      const counts = Object.fromEntries(COMPANY_IDS.map(id => [id, 0]));
+      for (const owner of acquiredBy.values()) {
+        for (let id = owner; id; id = acquiredBy.get(id)) counts[id]++;
+      }
+      const unresolved = COMPANY_IDS.some(id => this.ST[id][9] === 0 && !acquiredBy.has(id));
+      this.acquisitionLineage = { counts, unresolved };
+      return this.acquisitionLineage;
+    }
+
+    getCompanyBuyPriceBreakdown(targetId, displayBefore = null) {
       const st = this.ST[targetId];
-      if (!st || st[9] === 0) return 0;
-      const exactShare = Math.max(0, Number(st[7]) || 0);
-      return Math.round(ACQUISITION_CONFIG.baseCompanyValue + exactShare * ACQUISITION_CONFIG.shareValuePerPercent);
+      if (!COMPANY_MAP[targetId] || !st || st[9] === 0) return null;
+      const targetShare = Math.max(0, Number(st[7]) || 0);
+      const base = ACQUISITION_CONFIG.baseCompanyValue;
+      const share = targetShare * ACQUISITION_CONFIG.shareValuePerPercent;
+      const targetCash = Math.max(0, displayBefore?.[targetId]?.cash ?? st[0]);
+      const lineage = this.getAcquisitionLineage();
+      const absorbedCount = lineage.counts[targetId];
+      const absorbed = absorbedCount * ACQUISITION_CONFIG.valuePerAbsorbedCompany;
+      return { targetShare, base, share, targetCash, absorbedCount, absorbed,
+        unresolved: lineage.unresolved, total: Math.round(base + share + targetCash + absorbed) };
+    }
+
+    getCompanyBuyPrice(targetId) {
+      return this.getCompanyBuyPriceBreakdown(targetId)?.total ?? 0;
     }
 
     // 改修C：共通の買収可否判定・必要資金・合併後給与算出関数（コマンド・CPU・UIすべてがこれを参照）
@@ -13131,8 +13180,10 @@
         };
       }
 
-      const targetShare = Math.max(0, Number(targetSt[7]) || 0);
-      const buyPrice = this.getCompanyBuyPrice(targetId);
+      // 年次演出では買収側・対象側の資金を同じ表示用スナップショットから読む。
+      const priceBreakdown = this.getCompanyBuyPriceBreakdown(targetId, displayBefore);
+      const targetShare = priceBreakdown.targetShare;
+      const buyPrice = priceBreakdown.total;
       const buyerCash = displayBefore?.[buyerId]?.cash ?? buyerSt[0];
       const mergedStaff = buyerSt[4] + targetSt[4];
       // 改修C：社員数による加重平均で合併後月給を算出（既存の整数・下限1万円制約と整合）
@@ -13159,6 +13210,7 @@
         validTarget: true,
         targetShare,
         buyPrice,
+        priceBreakdown,
         buyerCash,
         mergedStaff,
         mergedSalary,
@@ -13741,7 +13793,7 @@
         st[2] += price;
         this.ST[U][0] = 0;
 
-        // 社員数・技術力(50%継承)・歴代累計販売台数を引き継ぎ、月給は社員数加重平均で算出
+        // 社員数・技術力(設定割合を継承)・歴代累計販売台数を引き継ぎ、月給は社員数加重平均で算出
         const oldTech = st[6];
         const targetTech = this.ST[U][6];
         const techGain = calculateTechnologyGain("buy_company", { targetTech }, TECHNOLOGY_CONFIG);
@@ -13811,7 +13863,7 @@
         };
       }
 
-      // 2: パソコン開発（GAMEPLAY-04B1：年代解放＋5プリセット＋技術力に応じた6乱数ランダム開発＋技術+1000）
+      // 2: パソコン開発（GAMEPLAY-04B1：年代解放＋5プリセット＋技術力に応じた6乱数ランダム開発＋開発時に技術獲得）
       if (cmd === 2) {
         if (this.BE <= 0) {
           return { ok: false, turnConsumed: false, message: "通常手番中のみ開発を実行できます。", events };
@@ -15851,6 +15903,7 @@
             isVirtualBase: !!h.isVirtualBase
           }))
         : [];
+      this.acquisitionLineage = null;
       this.lastReportEvents = Array.isArray(snap.lastReportEvents)
         ? JSON.parse(JSON.stringify(snap.lastReportEvents))
         : [];
@@ -16086,7 +16139,7 @@
               break;
             }
 
-            // 3. 通常買収：合併後の残給与と自社製品生産継続余力を年間資金計画で再計算（技術は50%継承）
+            // 3. 通常買収：合併後の残給与と自社製品生産継続余力を年間資金計画で再計算（技術継承率は共通設定）
             const targetTech = Number(rival.tech) || 0;
             const buyTechGain = calculateTechnologyGain("buy_company", { targetTech }, TECHNOLOGY_CONFIG);
             const buyPlan = buildAnnualCashPlan(engine, own, market, pers, {
@@ -17891,6 +17944,18 @@
   }
 
   // 万円単位の完全な日本語表記（例: 154076668 -> "1兆5407億6668万円", 10000 -> "1億円", 0 -> "0万円"）
+  function formatAcquisitionPriceBreakdown(parts) {
+    const rows = [
+      ["基本", parts.base],
+      ["シェア加算", parts.share],
+      ["対象の保有資金", parts.targetCash],
+      ["吸収済み加算（" + parts.absorbedCount + "社）", parts.absorbed]
+    ];
+    return '<div class="acq-price-components">' + rows.map(([label, value]) =>
+      '<div><span>' + label + '</span><span>' + formatManYen(value) + '</span></div>'
+    ).join("") + (parts.unresolved ? '<small>履歴から確認できた買収分を加算しています。</small>' : '') + '</div>';
+  }
+
   function formatManYen(val, { signed = false } = {}) {
     const rounded = Math.round(Number(val) || 0);
     if (rounded === 0) return "0万円";
@@ -21082,6 +21147,7 @@
           <span class="pm-kv-label">買収代金（シェア ${formatShare(a.targetShare, { decimals: 1 })}）</span>
           <span class="pm-kv-val">${formatManYenApprox(a.buyPrice)}<span class="pm-kv-exact">${formatManYen(a.buyPrice)}</span></span>
         </div>
+        ${formatAcquisitionPriceBreakdown(a.priceBreakdown)}
         <div class="pm-kv-row">
           <span class="pm-kv-label">必要運転資金（合併後${ACQUISITION_CONFIG.requiredPayrollMonths}か月）</span>
           <span class="pm-kv-val">${formatManYenApprox(a.requiredWorkingCapital)}<span class="pm-kv-exact">${formatManYen(a.requiredWorkingCapital)}</span></span>
@@ -22958,7 +23024,7 @@
           <table class="info-table">
             <tbody>
               <tr><th>自社運営資金</th><td class="num val-pos">${formatManYen(a.buyerCash)}</td></tr>
-              <tr><th>買収代金</th><td class="num">${formatManYen(a.buyPrice)}<span class="sub">基本価値 + シェア${formatShare(a.targetShare, { decimals: 1 })}</span></td></tr>
+              <tr><th>買収代金</th><td class="num">${formatManYen(a.buyPrice)}${formatAcquisitionPriceBreakdown(a.priceBreakdown)}</td></tr>
               <tr><th>必要運転資金</th><td class="num">${formatManYen(a.requiredWorkingCapital)}<span class="sub">合併後 ${Math.round(a.mergedStaff).toLocaleString()}人 × 加重平均月給${formatManYen(a.mergedSalary)} × ${ACQUISITION_CONFIG.requiredPayrollMonths}か月</span></td></tr>
               <tr><th>必要資金合計</th><td class="num"><strong>${formatManYen(a.totalRequiredFunds)}</strong></td></tr>
               <tr><th>不足資金</th><td class="num ${a.shortfall > 0 ? "val-neg" : "val-pos"}">${a.shortfall > 0 ? formatManYen(a.shortfall) : "0万円（充足）"}</td></tr>

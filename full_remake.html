@@ -2907,13 +2907,227 @@
     .annual-venue.annual-career .annual-artwork { position:absolute; inset:0; object-fit:cover; }
   }
   .career-toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:5px 0; }
-  .career-table-wrap { width:100%; overflow-x:auto; margin:5px 0 10px; }
-  .career-table-wrap .info-table { width:100%; }
-  .career-table-wrap td { white-space:normal; }
-  .career-ceremony-board { overflow:auto; }
-  .career-ceremony-board .info-table { color:#0f172a; background:#f8fafc; }
-  .career-ceremony-board h3 { margin:0 0 4px; }
+  .career-table-wrap { max-width:100%; overflow-x:auto; margin:6px 0 10px; }
+  .career-scroll-hint { display:none; margin:4px 0; font-size:12px; }
+  .career-table {
+    width:100%; border-collapse:separate; border-spacing:0;
+    border:1px solid var(--career-line); border-radius:8px;
+    color:var(--career-ink); background:var(--career-surface); font-size:13px;
+  }
+  .career-table th, .career-table td {
+    padding:6px 8px; border-bottom:1px solid var(--career-line);
+    text-align:right; vertical-align:middle; white-space:nowrap;
+    word-break:normal; overflow-wrap:normal; font-variant-numeric:tabular-nums;
+  }
+  .career-table th { width:auto; background:var(--career-subtle); color:var(--career-muted); }
+  .career-table th:first-child, .career-table td:first-child { text-align:left; }
+  .career-table tr:last-child td { border-bottom:0; }
+  .career-table .career-prose { display:block; min-width:11ch; max-width:26ch; white-space:normal; overflow-wrap:break-word; }
+  #careerPane, .annual-venue .career-ceremony-board {
+    --career-surface:#f8fafc; --career-subtle:#e8eff7; --career-line:#c4d1e1;
+    --career-ink:#172940; --career-muted:#3b506a; --career-prize:#7a4a06;
+    --career-winner:#fff5db; --career-own:#dcecfb;
+    min-width:0; line-height:1.35;
+  }
+  .annual-venue .career-ceremony-board {
+    --career-surface:rgb(16 29 51 / .95); --career-subtle:#203754; --career-line:#516985;
+    --career-ink:#f4f7fc; --career-muted:#c3d3e7; --career-prize:#ffe2a0;
+    --career-winner:#49381f; --career-own:#233e5c;
+    overflow:auto;
+  }
+  #careerPane h3, .career-ceremony-board h3 { margin:4px 0 6px; font-size:1.12em; line-height:1.25; }
+  #careerPane p, .career-ceremony-board p { margin:5px 0 8px; }
   .career-ceremony-board details { font-size:inherit; }
+  .career-company {
+    display:inline-flex; align-items:center; flex-wrap:wrap; column-gap:6px;
+    color:var(--career-ink); font-weight:800; white-space:normal; word-break:normal; overflow-wrap:normal;
+  }
+  .career-logo { width:64px; height:auto; max-width:100%; background:white; border-radius:2px; image-rendering:pixelated; }
+  .career-figure, .career-rank-score, .career-status { white-space:nowrap; word-break:normal; overflow-wrap:normal; }
+  .career-figure, .career-rank-score { font-variant-numeric:tabular-nums; }
+  .career-status { font-size:12px; color:var(--career-muted); }
+  .career-currency { word-break:normal; overflow-wrap:normal; font-variant-numeric:tabular-nums; }
+  .career-sections { container-type:inline-size; min-width:0; }
+  .career-departments, .career-summary { display:grid; gap:8px; }
+  .career-departments { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .career-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .career-panel {
+    background:var(--career-surface); color:var(--career-ink);
+    border:1px solid var(--career-line); border-radius:8px; padding:8px 10px;
+  }
+  .career-department h4, .career-company-card h4 { margin:0 0 5px; font-size:14px; }
+  .career-department h4 span { color:var(--career-muted); font-weight:600; white-space:nowrap; }
+  .career-department ul, .career-champion ul { margin:0; padding:0; list-style:none; }
+  .career-department li + li, .career-champion li + li { border-top:1px solid var(--career-line); padding-top:5px; margin-top:5px; }
+  .career-department-line, .career-champion li {
+    display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:2px 9px;
+  }
+  .career-department .career-value-label { font-size:12px; color:var(--career-muted); margin-right:5px; }
+  .career-department .career-rank-score, .career-champion .career-rank-score { color:var(--career-prize); font-weight:900; }
+  .career-champion { margin:4px 0 7px; background:var(--career-winner); }
+  .career-champion .career-company, .career-champion .career-rank-score { font-size:clamp(16px,2.6vw,24px); }
+  .career-ranking-table { table-layout:fixed; }
+  .career-ranking-table col:nth-child(1) { width:4em; }
+  .career-ranking-table col:nth-child(2) { width:29%; }
+  .career-ranking-table :is(th,td):nth-child(2) { text-align:left; }
+  .career-ranking-table tr.career-rank-own td { background:var(--career-own); }
+  .career-ranking-table .career-rank-first .career-rank-score { color:var(--career-prize); }
+  .career-rank-label { display:none; }
+  .career-summary .career-panel:first-child.career-card-own { border-inline-start:4px solid #5593ce; }
+  .career-company-card header { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
+  .career-company-card dl { margin:6px 0 0; display:grid; gap:6px 10px; }
+  .career-primary { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .career-company-card .career-secondary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .career-company-card dt { font-size:12px; color:var(--career-muted); }
+  .career-company-card dd { margin:1px 0 0; font-weight:800; }
+  .career-company-card details { border-top:1px solid var(--career-line); margin-top:7px; padding-top:5px; }
+  .career-company-card summary { cursor:pointer; color:var(--career-muted); font-size:12px; }
+  @container (max-width: 620px) {
+    .career-summary { grid-template-columns:minmax(0,1fr); }
+  }
+  @container (max-width: 520px) {
+    .career-departments { grid-template-columns:minmax(0,1fr); gap:5px; }
+    .career-department { padding:5px 8px; }
+    .career-department h4 { margin-bottom:2px; }
+    .career-ranking-table, .career-ranking-table tbody { display:block; }
+    .career-ranking-table { border:0; background:none; }
+    .career-ranking-table colgroup { display:none; }
+    .career-ranking-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .career-ranking-table tbody { display:grid; gap:4px; }
+    .career-ranking-table tr {
+      display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px 5px;
+      padding:3px 7px; background:var(--career-surface); border:1px solid var(--career-line); border-radius:6px;
+    }
+    .career-ranking-table tr.career-rank-own { background:var(--career-own); }
+    .career-ranking-table td, .career-ranking-table tr.career-rank-own td { background:none; padding:0; border:0; }
+    .career-ranking-table td:nth-child(2) { grid-column:2 / -1; }
+    .career-ranking-table td:nth-child(n+3) { display:flex; align-items:baseline; justify-content:space-between; gap:3px; }
+    .career-rank-label { display:inline; color:var(--career-muted); font-size:11px; }
+    .career-ranking-table th, .career-ranking-table td { font-size:12px; }
+    .career-ranking-table .career-company { font-size:13px; }
+  }
+  @media (max-width:680px) {
+    .career-scroll-hint { display:block; }
+    .career-primary { grid-template-columns:minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.65fr); gap:4px; }
+    .career-department .career-logo, .career-champion .career-logo { width:52px; }
+  }
+  .career-reveal {
+    display:grid; grid-template-rows:auto 1fr; gap:8px; min-height:100%;
+    padding:6px clamp(4px, 1.6vw, 22px) 10px; box-sizing:border-box;
+  }
+  .career-reveal > h3 { font-size:clamp(17px,2vw,24px); align-self:center; }
+  .career-reveal .career-departments, .career-reveal-ranks {
+    grid-template-columns:minmax(0,1fr); grid-auto-rows:1fr; display:grid;
+    gap:clamp(5px,1.1vh,12px); padding:0; margin:0; list-style:none;
+  }
+  .career-reveal .career-reveal-slot {
+    display:flex; flex-direction:column; justify-content:center; min-height:62px;
+    padding:clamp(8px,1.1vw,18px) clamp(10px,1.8vw,24px);
+    background:rgb(17 31 55 / .84);
+  }
+  .career-reveal .career-reveal-slot h4 { font-size:clamp(14px,1.4vw,20px); }
+  .career-reveal .career-company, .career-reveal .career-rank-score { font-size:clamp(17px,2.3vw,30px); }
+  .career-reveal .career-logo { width:clamp(45px,8vw,105px); }
+  .career-reveal .career-department-line {
+    display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) max-content;
+    gap:3px 12px; align-items:center;
+  }
+  .career-result-value { text-align:right; font-weight:800; }
+  .career-result-value small { display:block; color:var(--career-muted); font-size:12px; }
+  .career-reveal-wait { color:var(--career-muted); font-weight:600; }
+  .career-reveal .career-reveal-ranks .career-reveal-slot {
+    display:grid; grid-template-columns:minmax(3ch,5em) minmax(0,1fr) max-content; align-items:center;
+    gap:4px 12px; min-height:44px;
+  }
+  .career-ranking-reveal .career-reveal { grid-template-rows:auto auto; align-content:start; }
+  .career-reveal-ranks { grid-auto-rows:clamp(57px,10.75dvh,100px); }
+  .career-reveal-place { white-space:nowrap; font-size:clamp(16px,2vw,24px); }
+  .career-reveal-place small { display:block; font-size:11px; }
+  .career-reveal .career-reveal-ranks .career-reveal-winner {
+    background:linear-gradient(95deg,#59431e,#312719); border-color:#c69c50; color:#ffe6a8;
+  }
+  .career-reveal-ranks .career-rank-score { text-align:right; }
+  .career-ranking-reveal .career-reveal { min-height:calc(100% - 38px); }
+  .career-ranking-reveal > .career-detail { margin:0 clamp(4px,1.6vw,22px) 8px; }
+  .career-tabs .ui-btn { min-height:30px; padding-inline:9px; }
+  .career-report-period { color:var(--career-muted); font-size:13px; }
+  .career-report-page h3 { margin-top:12px; }
+  .career-report-page .career-select { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; margin:3px 0 7px; }
+  .career-select select { max-width:100%; min-height:26px; font:inherit; }
+  .career-report-top { justify-content:flex-start; }
+  .career-report-top [data-career-download] { margin-inline-start:auto; }
+  .career-ceremony-export { display:flex; justify-content:flex-end; margin-top:8px; }
+  .career-chart, .career-bars { margin:4px 0 10px; padding:8px clamp(8px,1.6vw,18px); }
+  .career-chart header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; column-gap:12px; }
+  .career-chart h4, .career-bars h4, .career-market-sector h4 { margin:2px 0 6px; font-size:16px; }
+  .career-chart header small { color:var(--career-muted); }
+  .career-legend { display:flex; flex-wrap:wrap; gap:3px 12px; padding:3px 0 4px; }
+  .career-swatch { display:inline-flex; align-items:center; gap:3px; font-size:12px; font-weight:800; white-space:nowrap; }
+  .career-swatch svg { flex:none; }
+  .career-plot { width:100%; max-width:685px; display:block; margin:auto; color:var(--career-muted); }
+  .career-plot text { fill:currentColor; font-size:12px; font-weight:600; }
+  .career-gridline, .career-zero, .career-marker { fill:none; stroke:var(--career-line); stroke-width:1; }
+  .career-zero { stroke:var(--career-muted); stroke-width:1.25; }
+  .career-marker { stroke:#b87143; stroke-dasharray:3 3; }
+  .career-marker-cap { fill:#b87143; }
+  .career-series { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .career-point-label { display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; font-size:12px; }
+  .career-point-label input { flex:1 1 100px; min-width:0; accent-color:#618abe; }
+  .career-point-values {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(108px,1fr));
+    gap:4px; margin:5px 0 0; font-size:12px;
+  }
+  .career-point-values div { background:var(--career-subtle); border-radius:5px; padding:4px 7px; }
+  .career-point-values dt { color:var(--career-muted); }
+  .career-point-values dd { margin:1px 0 0; font-weight:800; }
+  .career-empty { padding:10px 0; color:var(--career-muted); }
+  .career-bar-row {
+    display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:baseline;
+    gap:3px 8px; padding:5px 0; border-top:1px solid var(--career-line);
+  }
+  .career-bar-row strong { justify-self:end; font-variant-numeric:tabular-nums; }
+  .career-bar-label { min-width:0; font-weight:800; overflow-wrap:break-word; }
+  .career-bar-label small { display:inline-block; color:var(--career-muted); font-weight:600; }
+  .career-report-page .career-bars .career-currency { white-space:nowrap; }
+  .career-track { display:block; grid-column:1/-1; height:7px; position:relative; background:var(--career-subtle); border-radius:3px; }
+  .career-track i { display:block; height:100%; }
+  .career-bar-fill { position:absolute; inset-inline-start:var(--at); width:var(--length); background:var(--bar); border-radius:3px; }
+  .career-bar-zero { position:absolute; inset-inline-start:var(--at); width:1px; background:var(--career-muted); z-index:1; }
+  .career-stacked { display:flex; overflow:hidden; }
+  .career-stacked i { width:var(--length); background:var(--bar); }
+  .career-bar-axis { display:flex; justify-content:space-between; position:relative; margin-top:5px; gap:5px; color:var(--career-muted); font-size:11px; }
+  .career-axis-zero { position:absolute; inset-inline-start:var(--at); transform:translateX(-50%); }
+  .career-breakdown { display:flex; grid-column:1/-1; flex-wrap:wrap; gap:2px 9px; color:var(--career-muted); font-size:12px; }
+  .career-breakdown i { display:inline-block; background:var(--bar); width:7px; height:7px; margin-right:4px; }
+  .career-report-page { container-type:inline-size; }
+  .career-market-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  @container (min-width:925px) { .career-market-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  @container (max-width:480px) { .career-market-grid { grid-template-columns:minmax(0,1fr); } }
+  .career-market-sector { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:4px; }
+  .career-market-fill { color:var(--career-prize); font-size:13px; white-space:nowrap; }
+  .career-market-measure { grid-column:1/-1; display:grid; grid-template-columns:1fr auto; gap:1px 6px; }
+  .career-detail { margin:6px 0; padding:4px 8px; border:1px solid var(--career-line); border-radius:6px; }
+  .career-detail > summary { cursor:pointer; color:var(--career-ink); font-weight:700; }
+  .career-timeline, .career-award-list { margin:0; padding:0; list-style:none; }
+  .career-timeline li { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:2px 9px; }
+  .career-timeline > li { border-bottom:1px solid var(--career-line); padding:5px 0; }
+  .career-timeline time, .career-timeline small { color:var(--career-muted); font-size:12px; }
+  .career-award-list li { display:block; padding:3px 0; }
+  @media (max-width:680px) {
+    .career-reveal { gap:4px; padding:5px 2px 6px; }
+    .career-reveal .career-reveal-slot { min-height:60px; padding:6px 8px; }
+    .career-reveal .career-department-line { grid-template-columns:minmax(0,1fr) max-content; gap:1px 6px; }
+    .career-result-value { grid-column:1/-1; grid-row:2; text-align:left; }
+    .career-result-value small { display:inline; margin-right:5px; }
+    .career-reveal .career-reveal-ranks .career-reveal-slot { grid-template-columns:max-content minmax(0,1fr) max-content; gap:4px 6px; min-height:36px; }
+    .career-reveal-ranks { grid-auto-rows:clamp(44px,7dvh,54px); }
+    .career-reveal .career-reveal-ranks .career-logo { width:38px; }
+    .career-tabs { gap:3px; }
+    .career-tabs .ui-btn { padding-inline:5px; min-height:29px; }
+    .career-report-page .career-bars .career-currency { white-space:normal; }
+    .career-bar-row { grid-template-columns:minmax(0,1fr) minmax(0,max-content); }
+    .career-market-sector h4 { font-size:14px; }
+  }
   .acq-price-components { display: grid; gap: 2px; margin-top: 4px; font-size: 11px; font-weight: 500; color: #475569; }
   .acq-price-components > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
   .acq-price-components > div span:last-child { overflow-wrap: anywhere; }
@@ -5028,8 +5242,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-05F-VICTORY-2000-CAREER-REPORT-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-05F-VICTORY-2000-CAREER-REPORT-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-05G-PRODUCTION-AND-WORKFORCE-EFFICIENCY-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-05F2-CEREMONY-AND-REPORT-PRESENTATION-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -7768,6 +7982,7 @@
       stock: Math.max(0, Math.floor(Number(p.stock) || 0)),
       developed: !!p.developed,
       lastSold: Number(p.lastSold) || 0,
+      totalSold: Number(p.totalSold) || 0,
       monthsActive: Number(p.monthsActive) || 0
     }));
 
@@ -8041,8 +8256,12 @@
     // 年度内生産可能資金（給与＋予備費を確保した残余）と今月の推奨生産予算
     const spendableAfterPayroll = cashAfterImmediate - futurePayrollTotal;
     const annualSafeProductionBudget = Math.max(0, spendableAfterPayroll - contingencyReserve);
-    const futureNeed = Math.max(0, seasonalUncByMonth.slice(1).reduce((sum,m)=>sum+Object.values(m).reduce((a,b)=>a+b,0),0) - simProducts.reduce((sum,p)=>sum+p.stock,0));
-    const plannedFutureProdTurns = Math.min(timing.remainingFutureActions, Math.ceil(futureNeed / Math.max(1,postMaxProduction*0.9)));
+    const futureNeedTurns = activeDevProds.reduce((turns,p) => {
+      if (!(p.unitCost>0&&p.price>p.unitCost*1.05)) return turns;
+      const units=seasonalUncByMonth.slice(1).reduce((sum,m)=>sum+(m[p.id]||0),0);
+      return turns+Math.ceil(Math.max(0,units-p.stock)/Math.max(1,postMaxProduction));
+    },0);
+    const plannedFutureProdTurns = Math.min(timing.remainingFutureActions,futureNeedTurns);
     const remainingProdTurnsIncludingThis = plannedFutureProdTurns + 1;
     const baseMonthlyProdBudget = remainingProdTurnsIncludingThis > 0
       ? annualSafeProductionBudget / remainingProdTurnsIncludingThis
@@ -8104,12 +8323,7 @@
       }
       return maxFutUnc >= 10;
     });
-    // 単位資金あたり粗利効率が高い製品を優先しつつ在庫不足製品を補充
-    futureProfitProds.sort((a, b) => {
-      const effA = ((a.price - a.unitCost) / Math.max(1, a.unitCost)) * Math.min(1, Math.max(a.uncDem, 100) / 5000);
-      const effB = ((b.price - b.unitCost) / Math.max(1, b.unitCost)) * Math.min(1, Math.max(b.uncDem, 100) / 5000);
-      return effB - effA;
-    });
+    const transitions = cpuProductionTransitions(futureProfitProds,p=>p.uncDem);
 
     for (let m = 1; m <= futureMonths; m++) {
       const payItem = payrollProj.schedule[m - 1];
@@ -8123,43 +8337,17 @@
       let remPayrollAfter = 0;
       for (let j = m; j < futureMonths; j++) remPayrollAfter += payrollProj.schedule[j].payroll;
       const remSafeBudget = Math.max(0, simCash - remPayrollAfter - contingencyReserve);
-      const remProdSlots = Math.max(1, plannedFutureProdTurns - futureProdTurnsUsed);
-
-      if (futureProdTurnsUsed < plannedFutureProdTurns && remSafeBudget > 0 && futureProfitProds.length > 0 && curMaxProd > 0) {
-        // 在庫カバー月数が最も低い黒字需要製品を1機種選んで補充（季節需要の先読み＋1か月1行動制約）
-        let targetProd = null;
-        let lowestCover = Infinity;
-        let targetHorizonNeed = 0;
-        const horizonLen = Math.max(1, Math.min(futureMonths - m + 1, Math.ceil(Math.max(3.5,personality.targetStockMonths || 1.8))));
-        for (const p of futureProfitProds) {
-          let sumHorizon = 0;
-          for (let h = 0; h < horizonLen && (m + h) <= futureMonths; h++) {
-            sumHorizon += (seasonalUncByMonth[m + h] ? (seasonalUncByMonth[m + h][p.id] || 0) : 0);
-          }
-          const avgDem = sumHorizon / Math.max(1, horizonLen);
-          const cover = avgDem > 1 ? p.stock / avgDem : 99;
-          if (cover < 1.0 && cover < lowestCover) {
-            lowestCover = cover;
-            targetProd = p;
-            targetHorizonNeed = Math.max(0, Math.ceil(sumHorizon) - p.stock);
-          }
-        }
-        if (targetProd && targetHorizonNeed > 0) {
-          const unitCostMan = targetProd.unitCost / 10000;
-          const budgetThisMonth = Math.min(remSafeBudget, (remSafeBudget / remProdSlots) * 1.25);
-          const affordableQty = Math.min(curMaxProd, Math.floor(budgetThisMonth / unitCostMan));
-          const qty = Math.min(affordableQty, targetHorizonNeed);
-          if (qty >= 10) {
-            const costMan = unitCostMan * qty;
-            simCash -= costMan;
-            if (simCash < minCashDuringYear) minCashDuringYear = simCash;
-            if (simCash < 0 && firstShortfallMonth === null) firstShortfallMonth = m;
-            targetProd.stock += qty;
-            futureProducedUnits += qty;
-            futureProdSpendMan += costMan;
-            futureProdTurnsUsed++;
-          }
-        }
+      const upcoming = seasonalUncByMonth[m] || {};
+      const choice = cpuChooseForecastProduction(futureProfitProds,p=>upcoming[p.id]||0,curMaxProd,remSafeBudget,transitions);
+      if(choice){
+        const {product,qty}=choice;
+        const costMan=product.unitCost/10000*qty;
+        simCash-=costMan;
+        minCashDuringYear=Math.min(minCashDuringYear,simCash);
+        product.stock+=qty;
+        futureProducedUnits+=qty;
+        futureProdSpendMan+=costMan;
+        futureProdTurnsUsed++;
       }
 
       // 月末販売（季節需要を反映した非在庫制約需要を上限とし、暦月総需要を超えない）
@@ -8219,6 +8407,7 @@
       futurePayrollTotal: Math.round(futurePayrollTotal),
       contingencyReserve: Math.round(contingencyReserve),
       annualSafeProductionBudget: Math.round(annualSafeProductionBudget),
+      productionBudgetExact: annualSafeProductionBudget,
       thisMonthRecommendedProdBudget: Math.round(thisMonthRecommendedProdBudget),
       plannedFutureProdTurns,
       futureProdTurnsUsed,
@@ -8257,11 +8446,103 @@
   // GAMEPLAY-04B2A Stage H: CPU社員採用を生産体制への長期投資として評価（暫定定数集約）
   //   ※CPU専用補助金・無料採用・強制行動・最低人数ノルマは一切なし。プレイヤーと完全同一ルール。
   // =========================================================================
+  const CPU_PRODUCTION = Object.freeze({
+    refillCover: 1, transitionLot: 0.5, transitionMonths: 6,
+    minimumDemand: 10, minimumReducedUnits: 1000, minimumReducedShare: 0.10,
+    downsidePayrollMonths: 3, observationCount: 3, minimumObservations: 2,
+    observationWindow: 6, shortageCover: 2, censoredDemandRatio: 1.25
+  });
+
+  // Quantities are integer units, including the exact command limit for a full lot.
+  function cpuProductionLot(capacity, normalCapacity, budget, unitCost, transition=false) {
+    const target = Math.floor(capacity * (transition ? CPU_PRODUCTION.transitionLot : 1));
+    if (!(target > 0 && budget >= 0 && unitCost > 0)) return { target, affordable: 0, qty: 0, tag: "no_budget" };
+    const affordable = Math.min(target, Math.floor(budget / unitCost));
+    if (affordable <= 0 || (affordable < target && (affordable < CPU_PRODUCTION.minimumReducedUnits ||
+        affordable < normalCapacity * CPU_PRODUCTION.minimumReducedShare))) {
+      return { target, affordable, qty: 0, tag: affordable ? "too_small" : "no_budget" };
+    }
+    return { target, affordable, qty: affordable, tag: affordable < target ? "cash_limited" : transition ? "transition_half" : "full" };
+  }
+
+  // A known replacement already selling, or a launchable specific successor. A lone
+  // proven revenue source remains full-size until there is a demonstrated alternative.
+  function cpuProductionTransitions(products, demandFor, prospect=null, canLaunch=()=>true) {
+    const profitable = p => p.developed && p.price > p.unitCost * 1.05;
+    const proven = products.filter(p=>profitable(p) && p.lastSold >= CPU_LIFECYCLE.weakSales);
+    const replacements = new Map();
+    for(const old of products){
+      if(!profitable(old)) continue;
+      const substitutes=products.filter(p=>p.presetId===old.presetId && p.bits>old.bits &&
+        p.monthsActive<old.monthsActive && profitable(p));
+      const live=substitutes.find(p=>p.lastSold>=CPU_LIFECYCLE.weakSales ||
+        (p.totalSold>0 && demandFor(p)>=CPU_LIFECYCLE.weakSales && p.monthsActive<=CPU_PRODUCTION.transitionMonths));
+      if(live){replacements.set(old.id,"同用途上位BIT機が実売");continue;}
+      if(!proven.some(p=>p.id!==old.id))continue;
+      const ready=substitutes.find(p=>p.monthsActive<=CPU_PRODUCTION.transitionMonths &&
+        demandFor(p)>=CPU_LIFECYCLE.weakSales && canLaunch(p));
+      if(ready)replacements.set(old.id,"同用途上位BIT機を生産可能");
+      else if(prospect?.presetId===old.presetId && prospect.bits>old.bits && prospect.demand>=CPU_LIFECYCLE.weakSales &&
+        !substitutes.length)replacements.set(old.id,"資金確保済みの同用途上位BIT開発候補");
+    }
+    return replacements;
+  }
+
+  function cpuChooseForecastProduction(products, demandFor, capacity, budget, transitions) {
+    let best=null;
+    for(const p of products){
+      const demand=demandFor(p);
+      if(demand<CPU_PRODUCTION.minimumDemand || p.stock>demand*CPU_PRODUCTION.refillCover)continue;
+      const lot=cpuProductionLot(capacity,capacity,budget,p.unitCost/10000,transitions.has(p.id));
+      if(!lot.qty)continue;
+      const missed=Math.max(1,demand-p.stock)*(p.price-p.unitCost);
+      if(!best||missed>best.missed)best={product:p,qty:lot.qty,missed};
+    }
+    return best;
+  }
+
+  function cpuExpansionEvidence(engine, own, estimates, transitions, capacity) {
+    const current=calcAbsMonth(own.year,own.month);
+    const history=engine.career;
+    const candidates=new Map();
+    for(const p of own.developedProducts){
+      if(transitions.has(p.id)||p.price<=p.unitCost*1.05)continue;
+      const demand=estimates[p.id]?.unconstrainedDemand??0;
+      if(demand<CPU_PRODUCTION.minimumDemand && p.lastSold<=0)continue;
+      const id=history.slots[(own.companyId-1)*MAX_PRODUCT_SLOTS+p.id];
+      const model=history.products[id-1];
+      if(model?.[0]!==own.companyId||model[1]!==p.id||model[2]!==p.name||
+         model[5]!==calcAbsMonth(p.developedYear,p.developedMonth))continue;
+      candidates.set(id,{demand,product:p});
+    }
+    const observations=[];
+    const prior=history.months.slice(-CPU_PRODUCTION.observationWindow).filter(([at])=>at<current);
+    for(let i=prior.length-1;i>=0&&observations.length<CPU_PRODUCTION.observationCount;i--){
+      const [at,market,,products]=prior[i];
+      const seen=products.filter(row=>candidates.has(row[0])&&row[6]>0&&row[8]>row[9]*1.05);
+      if(!seen.length)continue;
+      const actual=seen.reduce((n,r)=>n+r[1],0);
+      const estimate=seen.reduce((n,r)=>n+(r[11]?Math.max(r[1],Math.min(candidates.get(r[0]).demand,
+        r[1]*CPU_PRODUCTION.censoredDemandRatio)):r[1]),0);
+      const marketUnits=MARKET_SEGMENT_IDS.reduce((n,_,j)=>n+(market[j*4+1]??0),0);
+      observations.push({at,actual,demand:Math.min(estimate,marketUnits),slots:seen.length});
+    }
+    const demand=observations.length ? observations.map(row=>row.demand).sort((a,b)=>b-a)
+      [Math.floor(observations.length/2)] : 0; // with two months, use the lower value.
+    const shortageCount=observations.filter(row=>row.demand>0&&capacity<=row.demand*CPU_PRODUCTION.shortageCover).length;
+    const fullLots=history.actions.slice(-20).filter(([at,cid,cmd,id,qty,,, ,cap])=>
+      cid===own.companyId&&cmd===5&&at>=current-3&&candidates.has(id)&&qty===cap&&cap>0&&cap>=capacity*0.9);
+    const depleted=fullLots.some(([start,,,id])=>prior.some(([at,, ,rows])=>at>=start&&at<=start+1&&
+      rows.some(r=>r[0]===id&&r[11]&&r[1]>0)));
+    const verified=demand>0&&capacity<=demand*CPU_PRODUCTION.shortageCover&&observations.length>=CPU_PRODUCTION.minimumObservations&&
+      (shortageCount>=CPU_PRODUCTION.minimumObservations||depleted);
+    return {demand, shortageCount, depleted, observations, verified};
+  }
+
   const CPU_HIRE_CONFIG = {
     demandHorizonMonths: 6,            // 販売可能需要Dの推定先読み月数（3〜6か月）
-    targetCapacityMonthsPerProd: 3.2,  // 1回生産で確保したい月数目安（暫定2.5D：2〜3か月分）
+    targetCapacityMonthsPerProd: 4,    // 実証需要を4か月分生産できる能力
     rollingEvalMonths: 12,             // 全案共通の比較期間（年度跨ぎ12か月ローリング）
-    fixedCandidates: [500, 1000, 2000, 3000, 4000, 5000], // 共通採用候補セット（上限は共通10,000）
     minHireStep: 50,                   // 採用候補の標準正規化刻み（100人未満の小規模候補は10人刻み）
     smallCandidateStep: 10,
     payrollScaleFloorMan: 5000,        // スコア正規化用の月次給与下限（5,000万円）
@@ -8271,8 +8552,8 @@
     freedTurnBonusPerTurn: 1.8,        // 需要充足により空く生産手番1回あたりの評価点
     maxFreedTurnBonus: 10.0,
     maxRollingBonus: 36.0,
-    minSurplusGainRatio: 0.015,        // 最善生産比で有意な余剰改善とみなす最小改善率（1.5%）
-    targetStockMonthsForRolling: 4.0,  // ローリング計画内の補充目標在庫月数（全案共通）
+    expansionTurnValue: 7,            // 純自由手番の評価点／手番
+    surplusTolerance: 0.10,          // 黒字基準案から許容する年間余剰差（最低でも月給1回分）
     enableForecastCache: true          // 月内共通需要予測キャッシュ（検証時にON/OFF比較可能）
   };
 
@@ -8459,62 +8740,35 @@
     };
   }
 
-  // Stage H (H1): 社員採用候補生成（現在人数比例上限を廃止・共通上限10,000・正規化・重複除去）
   function generateCpuHireCandidates(own, demandInfo, baselinePlan, cfg = CPU_HIRE_CONFIG) {
-    const maxCap = Math.max(10, Math.floor(Number(ECONOMY_OPS_CONFIG.maxHirePerTurn) || 10000));
-    const step = Math.max(10, Math.floor(Number(cfg.minHireStep) || 50));
-    const smallStep = Math.max(10, Math.floor(Number(cfg.smallCandidateStep) || 10));
-
-    const normalizeCount = (raw) => {
-      const v = Math.floor(Number(raw) || 0);
-      if (v < smallStep) return 0;
-      const clamped = Math.min(maxCap, v);
-      if (clamped < 100) return Math.max(smallStep, Math.round(clamped / smallStep) * smallStep);
-      return Math.min(maxCap, Math.max(step, Math.round(clamped / step) * step));
-    };
-
-    const set = new Set();
-    const push = (raw) => {
-      const n = normalizeCount(raw);
-      if (n > 0 && n <= maxCap) set.add(n);
-    };
-
-    // 1. 共通固定候補グリッド (500, 1000, 2000, 3000, 4000, 5000)
-    for (const c of (cfg.fixedCandidates || [500, 1000, 2000, 3000, 4000, 5000])) {
-      push(c);
+    const maxHire=ECONOMY_OPS_CONFIG.maxHirePerTurn;
+    const salary=Math.max(1,own.salary);
+    const gap=Math.max(0,demandInfo.gapStaff);
+    if(!gap)return [];
+    const stepOf=n=>n<100?cfg.smallCandidateStep:cfg.minHireStep;
+    const ceiling=Math.min(maxHire,Math.ceil(gap/stepOf(gap))*stepOf(gap));
+    const reserveMonths=baselinePlan.contingencyReserve/Math.max(1,own.staff*salary);
+    let low=0,high=ceiling;
+    // Find the greatest candidate that can reserve payroll and a subsequent normal lot
+    // from present cash; the rolling evaluation below further tests each candidate.
+    while(low<high){
+      const mid=Math.ceil((low+high)/2);
+      const staff=own.staff+mid;
+      const wages=projectFuturePayroll(staff,salary,baselinePlan.remainingPayrollMonths);
+      const payrollReserve=staff*salary*reserveMonths;
+      const nextLot=Math.floor(staffAfterAttrition(staff,salary)*salary)*demandInfo.restockUnitCost;
+      if(wages.total+payrollReserve+nextLot<=own.cash)low=mid;
+      else high=mid-1;
     }
-
-    // 2. 必要人数との差（正数のみ）および中間候補
-    const gap = Math.max(0, Math.floor(Number(demandInfo && demandInfo.gapStaff) || 0));
-    if (gap > 0) {
-      push(gap);
-      push(own.staff);
-      push(own.staff * 0.5);
-      if (gap >= 200) push(Math.ceil(gap * 0.5));
-      if (gap < 500) {
-        push(100);
-        push(250);
-      }
-    }
-
-    // 3. 年度内給与安全上限に収まる候補（資金制約のある企業向け）
-    const salary = Math.max(1, Number(own.salary) || 1);
-    const remMonths = Math.max(3, Number(baselinePlan && baselinePlan.remainingPayrollMonths) || 3);
-    const safeHeadroomCash = Math.max(0, (Number(own.cash) || 0) - (Number(baselinePlan && baselinePlan.futurePayrollTotal) || 0) - (Number(baselinePlan && baselinePlan.contingencyReserve) || 0));
-    const safePayrollExtra = Math.floor(safeHeadroomCash / (salary * remMonths));
-    if (safePayrollExtra >= smallStep) {
-      push(safePayrollExtra);
-      if (safePayrollExtra >= 200) push(Math.floor(safePayrollExtra * 0.6));
-    }
-
-    return [...set].sort((a, b) => a - b);
+    const safe=Math.floor(low/stepOf(low))*stepOf(low);
+    const double=Math.floor(Math.min(own.staff,ceiling)/stepOf(own.staff))*stepOf(own.staff);
+    const stage=Math.floor(safe/2/stepOf(safe/2))*stepOf(safe/2);
+    return [...new Set([ceiling,double,safe,stage])].filter(n=>n>=cfg.smallCandidateStep&&n<=maxHire);
   }
-
-  // Stage H (H2): 全案共通12か月ローリング評価（年度跨ぎ・1月1手・月1%減・97%決算現金化・余剰在庫の利益計上禁止・無副作用）
   function evaluateRolling12MonthWorkforcePlan(engine, own, personality, baseMarket, rollingForecast, actionSpec = { type: "baseline" }, cfg = CPU_HIRE_CONFIG) {
     const H = rollingForecast.horizonMonths || 12;
     const contMonths = Number.isFinite(personality && personality.contingencyPayrollMonths) ? personality.contingencyPayrollMonths : 0.50;
-    const targetStockMonths = Number(cfg.targetStockMonthsForRolling) || 2.2;
+    const transitions = new Set(rollingForecast.transitionSlots ?? []);
 
     const profSet = new Set(rollingForecast.profitableSlotIds || []);
     const simProds = (own.developedProducts || own.products || [])
@@ -8523,11 +8777,8 @@
         id: p.id,
         price: Number(p.price) || 0,
         unitCost: Number(p.unitCost) || 0,
-        unitCostMan: (Number(p.unitCost) || 0) / 10000,
         stock: Math.max(0, Math.floor(Number(p.stock) || 0))
       }));
-    // 粗利効率順（全案共通の補充優先度）
-    simProds.sort((a, b) => ((b.price - b.unitCost) / Math.max(1, b.unitCost)) - ((a.price - a.unitCost) / Math.max(1, a.unitCost)));
 
     let simStaff = Math.max(1, Number(own.staff) || 1);
     const spec = actionSpec || { type: "baseline" };
@@ -8560,6 +8811,7 @@
     let totalSoldUnits12m = 0;
     let totalMissedUnits12m = 0;
     let totalMissedGrossMan12m = 0;
+    let firstMonthGrossMan = 0;
     let prodTurnsUsed12m = spec.type === "produce" ? 1 : 0;
     let freedTurns12m = 0;
 
@@ -8587,51 +8839,17 @@
         const safeProdBudget = Math.max(0, simCash - remPayNeeded - simStaff * postSalary * contMonths);
         const curMaxProd = Math.max(0, Math.floor(simStaff * postSalary));
 
-        // 1か月1手：需要をカバーできていない最優先機種を1つ選んで補充（残期間需要上限・余剰在庫の利益計上なし）
-        let bestTarget = null;
-        let lowestCover = Infinity;
-        let needQty = 0;
-        let anyUncovered = false;
-
-        for (const p of simProds) {
-          let remHorizonDemand = 0;
-          for (let h = m; h < H; h++) remHorizonDemand += (rollingForecast.perMonthBySlot[h][p.id] || 0);
-          if (remHorizonDemand < 10) continue;
-
-          const lookAheadEnd = Math.min(H, m + Math.ceil(targetStockMonths));
-          let nearDemand = 0;
-          for (let h = m; h < lookAheadEnd; h++) nearDemand += (rollingForecast.perMonthBySlot[h][p.id] || 0);
-          const avgNear = nearDemand / Math.max(1, lookAheadEnd - m);
-          const cover = avgNear > 1 ? (p.stock / avgNear) : 99;
-          const mDem = monthDemMap[p.id] || 0;
-          if (mDem >= 10 && p.stock < mDem * 0.95) anyUncovered = true;
-
-          if (cover < 1.0 && cover < lowestCover) {
-            const desiredTotal = Math.min(Math.ceil(remHorizonDemand), Math.ceil(nearDemand));
-            const short = Math.max(0, desiredTotal - p.stock);
-            if (short >= 10) {
-              lowestCover = cover;
-              bestTarget = p;
-              needQty = short;
-            }
-          }
-        }
-
-        if (bestTarget && needQty >= 10 && curMaxProd >= 10 && safeProdBudget >= bestTarget.unitCostMan * 10) {
-          const affordable = Math.floor(safeProdBudget / bestTarget.unitCostMan);
-          const qty = Math.min(curMaxProd, affordable, needQty);
-          if (qty >= 10) {
-            const spend = qty * bestTarget.unitCostMan;
-            simCash -= spend;
-            if (simCash < minCash12m) minCash12m = simCash;
-            totalProdSpend12m += spend;
-            bestTarget.stock += qty;
-            prodTurnsUsed12m++;
-          } else if (!anyUncovered) {
-            freedTurns12m++;
-          }
-        } else if (!anyUncovered && rollingForecast.perMonthTotal[m] >= 10) {
-          // 当月の全黒字需要を在庫で賄えるため生産手番が空いた
+        const choice = cpuChooseForecastProduction(simProds,p=>monthDemMap[p.id]||0,curMaxProd,safeProdBudget,transitions);
+        if(choice){
+          const {product,qty}=choice;
+          const spend=qty*product.unitCost/10000;
+          simCash-=spend;
+          minCash12m=Math.min(minCash12m,simCash);
+          totalProdSpend12m+=spend;
+          product.stock+=qty;
+          prodTurnsUsed12m++;
+        } else if (rollingForecast.perMonthTotal[m]>=CPU_PRODUCTION.minimumDemand &&
+                   simProds.every(p=>p.stock >= Math.floor(monthDemMap[p.id]||0))) {
           freedTurns12m++;
         }
       }
@@ -8661,6 +8879,7 @@
         totalSoldUnits12m += sold;
         totalMissedUnits12m += missed;
         totalMissedGrossMan12m += missed * ((p.price - p.unitCost) / 10000);
+        if(m===0)firstMonthGrossMan+=sold*(p.price-p.unitCost)/10000;
       }
 
       // 3月末決算（年間売上の97%が4月初に現金化）
@@ -8687,6 +8906,7 @@
       totalSoldUnits12m: Math.floor(totalSoldUnits12m),
       totalMissedUnits12m: Math.floor(totalMissedUnits12m),
       totalMissedGrossMan12m: Math.round(totalMissedGrossMan12m),
+      firstMonthGrossMan,
       prodTurnsUsed12m,
       freedTurns12m,
       minCash12m: Math.round(minCash12m),
@@ -10131,9 +10351,8 @@
     _orchHeavyLead(midi, time, duration, strength, barIdx) {
       if (!this.partSettings.melody.enabled || !this.ctx) return;
 
-      // 音域モード：heavy の場合は planets4_jupiter.mid 3分付近の重厚中低域（A3〜A4主体）へ据える
-      const isHeavyReg = (this.orchRegister !== "original");
-      const mainMidi = (isHeavyReg && midi >= 70) ? (midi - 12) : midi;
+      // 中間部の音程を保ち、13小節目からの主題再現だけを同じ音域へ戻す。
+      const mainMidi = midi - (this.orchRegister !== "original" && barIdx >= 12 ? 12 : 0);
       const subMidi = mainMidi - 12;
       // 同音連打（D4→D4等）時の位相差干渉を防ぐため、直接音は軽く切りつつホール残響で自然に繋ぐ
       const dur = duration * 0.96;
@@ -16499,6 +16718,7 @@
       const lifecycleBySlot = new Map(lifecycle.map(row => [row.product.id,row]));
       const stopEvaluations = [];
       let firstProductionProspect = null;
+      let productionTransitionProspect = null;
       const stockCoverMonths = totalUnconstrainedDemand > 10 ? own.totalStock / totalUnconstrainedDemand : 0;
 
       // 他社公開製品のBIT別最安価格（公開情報のみ使用）
@@ -17122,12 +17342,13 @@
 
             if (safe && positiveReason && score > bestDevScore) {
               bestDevScore = score;
-              bestDev = { bits, presetId, presetLabel, devCost, unitCost: expUnitCost, price: bestCandPrice, plan: bestCandPlan,
+              bestDev = { bits, presetId, presetLabel, devCost, unitCost: expUnitCost, price: bestCandPrice, plan: bestCandPlan, demand:cand.screenUnc,
                 reason: evalReason, breakdown: bd + (bonus ? " / 製品戦略 +" + bonus : "") };
             }
           }
 
           if (bestDev && bestDevScore > 12) {
+            if(!bestDev.plan.payrollDeficitRisk&&!bestDev.plan.contingencyBreached)productionTransitionProspect=bestDev;
             addCandidate(
               2, "develop", "新機種開発", bestDevScore,
               { slot, bits: bestDev.bits, presetId: bestDev.presetId, price: bestDev.price },
@@ -17141,177 +17362,98 @@
         }
       }
 
-      // -------------------------------------------------------------------
-      // 候補5: パソコン生産 (cmd = 5・年間配分予算＋複数数量候補の同時評価)
-      // -------------------------------------------------------------------
+      // 候補5: 生産の必要性を判定してから、1機種につき安全な1ロットを評価。
+      const normalCapacity = engine.getMaxProduction(companyId, {withEvents:false});
+      const productionBudget = baselinePlan.productionBudgetExact;
+      const demandFor = p => ownPredictBySlot[p.id]?.unconstrainedDemand ?? 0;
+      const transitions = cpuProductionTransitions(own.developedProducts,demandFor,productionTransitionProspect,
+        p=>p.stock>0||cpuProductionLot(own.maxProduction,normalCapacity,productionBudget,
+          engine.getProductionUnitCostMan(p.id,companyId)).qty>0);
       {
-        if (own.developedCount === 0) {
-          addExcluded(5, "パソコン生産", "開発済み機種なし");
-        } else if (own.maxProduction <= 0) {
-          addExcluded(5, "パソコン生産", "生産可能台数が0");
-        } else {
-          let bestProd = null;
-          let bestProdScore = -Infinity;
-          let rejectReason = "在庫十分・需要不足または年間安全生産予算不足";
+        let bestProd = null;
+        let bestProdScore = -Infinity;
+        let rejectReason = own.developedCount===0 ? "開発済み機種なし" : "需要・在庫・財務の条件を満たす生産候補なし";
+        for(const p of own.developedProducts){
+          const life=lifecycleBySlot.get(p.id);
+          const unitCost=engine.getProductionUnitCostMan(p.id,companyId);
+          const firstProduction=cpuNeedsFirstProduction(engine.actionHistory,own,p);
+          const wasSoldOut=p.stock===0&&p.lastSold>0;
+          const demandBasis=Math.max(demandFor(p),wasSoldOut ? p.lastSold*1.1 : 0);
+          const cover=demandBasis>0?p.stock/demandBasis:null;
+          const transition=firstProduction?null:transitions.get(p.id);
+          let budget=Math.min(own.cash,productionBudget);
+          let lot=cpuProductionLot(own.maxProduction,normalCapacity,budget,unitCost,!!transition);
+          const diagnostic={slot:p.id,productName:p.name,capacity:own.maxProduction,normalCapacity,
+            demand:demandBasis,estimatedDemand:demandFor(p),lastSold:p.lastSold,stock:p.stock,cover,
+            firstProduction,wasSoldOut,transition:transition??null,unitCost,target:lot.target};
+          const reject=reason=>{
+            rejectReason=reason;
+            produceComparisons.push({...diagnostic,eligible:false,reason,financialBudget:budget,
+              affordable:lot.affordable,tag:lot.tag});
+          };
+          if(life.weak&&life.successor){reject("低迷・後継機実売を確認済み");continue;}
+          if(!(unitCost>0&&p.price>unitCost*10000*1.05)){reject("原価に対する採算不足");continue;}
+          if(demandBasis<CPU_PRODUCTION.minimumDemand){reject("販売見込不足");continue;}
+          if(cover>CPU_PRODUCTION.refillCover){reject("機種別在庫が十分");continue;}
+          if(!lot.qty){reject(lot.tag==="too_small"?"資金で許される数量が極小":"給与・予備費を残すと生産資金不足");continue;}
 
-          const baseMonthlyBudget = baselinePlan.remainingFutureActions >= 0
-            ? baselinePlan.annualSafeProductionBudget / Math.max(1, baselinePlan.plannedFutureProdTurns + 1)
-            : 0;
-          const recBudget = baselinePlan.thisMonthRecommendedProdBudget;
-          const safeAnnualBudget = baselinePlan.annualSafeProductionBudget;
-
-          for (const p of own.developedProducts) {
-            const life = lifecycleBySlot.get(p.id);
-            if (life.weak && life.successor) {
-              produceComparisons.push({ slot: p.id, eligible: false, reason: "低迷・後継機実売を確認済み" });
-              continue;
-            }
-            const unitCostMan = engine.getProductionUnitCostMan(p.id, companyId);
-            if (unitCostMan <= 0) continue;
-            if (p.price <= unitCostMan * 10000 * 1.05) {
-              rejectReason = `${p.name}は赤字価格のため生産対象外`;
-              continue;
-            }
-
-            const predInfo = ownPredictBySlot[p.id] || { unconstrainedDemand: 0, predictedSold: 0 };
-            const uncDem = predInfo.unconstrainedDemand;
-            const prevSold = p.lastSold || 0;
-            const wasSoldOut = prevSold > 0 && p.stock === 0;
-            const demandBasis = Math.max(uncDem, wasSoldOut ? prevSold * 1.1 : 0);
-
-            if (demandBasis < 10) continue;
-
-            // Stage D (§7): 予測月間販売に対する在庫月数で経営判断（十分な在庫月数があれば生産を控え他行動へ手番を回す）
-            const curStockMonths = demandBasis > 0 ? (p.stock / demandBasis) : 99;
-            const desiredStockMonths = Math.min(
-              Math.max(1.0, timing.remainingSalesMonths),
-              Math.max(3.5, (pers.targetStockMonths || 2.2) + 1.5)
-            );
-            const maxNeededRestOfYear = Math.ceil(demandBasis * desiredStockMonths);
-            if (p.stock >= maxNeededRestOfYear || (curStockMonths >= 2.0 && timing.remainingSalesMonths >= 2)) {
-              rejectReason = `${p.name}は既存在庫(${Math.floor(p.stock).toLocaleString()}台 / 約${curStockMonths.toFixed(1)}か月分)が十分`;
-              continue;
-            }
-
-            const cashHardMax = Math.min(own.maxProduction, Math.floor(Math.max(0, own.cash) / unitCostMan));
-            if (cashHardMax < 10) {
-              rejectReason = "現金不足により最小ロット生産不可";
-              continue;
-            }
-
-            const roundQty = (q) => {
-              const c = Math.min(cashHardMax, Math.max(0, Math.floor(q)));
-              if (c < 10) return 0;
-              return c >= 500 ? Math.max(10, Math.floor(c / 50) * 50) : c;
-            };
-
-            const shortage = Math.max(0, maxNeededRestOfYear - p.stock);
-            const qtyCandidatesMap = new Map();
-            const registerQty = (tag, rawQ) => {
-              const q = roundQty(Math.min(rawQ, shortage));
-              if (q >= 10 && !qtyCandidatesMap.has(q)) qtyCandidatesMap.set(q, tag);
-            };
-
-            // 複数数量候補を生成（小ロット / 1か月 / 2か月まとめ買い / 年間均等配分 / 推奨前倒し / 目標補充 / 商機前倒し）
-            registerQty("small", Math.min(demandBasis * 0.55, Math.max(recBudget * 0.45 / unitCostMan, cashHardMax * 0.20)));
-            registerQty("one_month", Math.max(0, Math.ceil(demandBasis * 1.0) - p.stock));
-            registerQty("multi_month", Math.max(0, Math.ceil(demandBasis * Math.min(2.5, desiredStockMonths)) - p.stock));
-            registerQty("budget_paced", baseMonthlyBudget / unitCostMan);
-            registerQty("recommended", recBudget / unitCostMan);
-            registerQty("target_fill", Math.min(shortage, safeAnnualBudget * 0.75 / unitCostMan));
-            registerQty("turn_efficiency", Math.min(shortage, cashHardMax, safeAnnualBudget / unitCostMan));
-            if (baselinePlan.rivalSupplyWeakness >= 0.25 || wasSoldOut || timing.BE === 12) {
-              registerQty("frontload", Math.min(shortage, safeAnnualBudget * (0.55 + riskTol * 0.35) / unitCostMan));
-            }
-            // 安全予算が極小でも、現金に余力があり在庫0の緊急時は極小ロットを比較対象へ含める
-            if (qtyCandidatesMap.size === 0 && p.stock === 0 && cashHardMax >= 10) {
-              registerQty("emergency_tiny", Math.min(demandBasis * 0.35, cashHardMax * 0.15));
-            }
-
-            const firstProduction = cpuNeedsFirstProduction(engine.actionHistory, own, p);
-            for (const [qty, tag] of qtyCandidatesMap.entries()) {
-              const plan = buildAnnualCashPlan(engine, own, market, pers, { type: "produce", slot: p.id, qty }, cfCfg);
-              const { penalty: riskPen, note: riskNote } = calcRiskPenalty(plan, { isImmediateSpend: true });
-
-              const cashGainNorm = (plan.postSettlementCash - baselinePlan.postSettlementCash) / annualPayrollScale;
-              const downsideGainNorm = (plan.downsidePostSettlementCash - baselinePlan.downsidePostSettlementCash) / annualPayrollScale;
-              const soldDelta = Math.max(0, plan.projectedSoldUnits - baselinePlan.projectedSoldUnits);
-              const stockoutReduced = Math.max(0, baselinePlan.stockoutMonths - plan.stockoutMonths);
-              const supplyContinuity = plan.activeSupplyMonths / Math.max(1, timing.remainingSalesMonths);
-
-              // 競合供給不足商機（確定扱いせず控えめな商機評価・リスク許容度で積極度を差別化）
-              const oppBonus = baselinePlan.rivalSupplyWeakness > 0
-                ? baselinePlan.rivalSupplyWeakness * (5.5 + riskTol * 6.5) * Math.min(1, qty / Math.max(1, demandBasis))
-                : 0;
-
-              let score = 44;
-              if (own.totalStock < 50) score += 26;
-              else if (wasSoldOut || p.stock === 0) score += 20;
-              else if (curStockMonths < 0.7) score += 12;
-              else if (curStockMonths >= 1.3) score -= 10; // 既に1.3か月分以上の在庫があれば研究・開発・価格改定と比較されやすくする
-
-              // 在庫過多（生産後に4か月超の在庫を抱える）リスク評価
-              const afterStockMonths = demandBasis > 0 ? ((p.stock + qty) / demandBasis) : 99;
-              const overstockPen = afterStockMonths > 4.0 ? Math.min(18, (afterStockMonths - 4.0) * 6) : 0;
-
-              score += Math.min(25, qty / Math.max(1,demandBasis) * 8) + Math.max(-10, Math.min(24, cashGainNorm * 14))
-                + Math.max(-6, Math.min(10, downsideGainNorm * 8))
-                + Math.min(12, soldDelta / 25000)
-                + stockoutReduced * 3.5
-                + supplyContinuity * 8
-                + oppBonus
-                - overstockPen
-                - riskPen;
-
-              const launchBonus = firstProduction && !plan.payrollDeficitRisk && !plan.contingencyBreached &&
-                qty * unitCostMan <= safeAnnualBudget ? CPU_LIFECYCLE.firstProductionBonus : 0;
-              score += launchBonus;
-
-              // 当月1回に安全生産予算の大部分を使い切り年度後半の供給が途切れる過剰ロットを抑制
-              const spendRatioOfAnnual = safeAnnualBudget > 0 ? (qty * unitCostMan) / safeAnnualBudget : 2.0;
-              if (timing.remainingFutureActions >= 3 && spendRatioOfAnnual > (0.45 + riskTol * 0.25) && plan.stockoutMonths > 0) {
-                const pacePen = 12 * caution;
-                score -= pacePen;
-              }
-
-              const bd = `[${tag}] 決算現金${cashGainNorm >= 0 ? "+" : ""}${(cashGainNorm * 14).toFixed(1)} / 継続+${(supplyContinuity * 8).toFixed(1)} / 商機+${oppBonus.toFixed(1)}${riskNote ? " / " + riskNote : ""}`;
-              produceComparisons.push({
-                slot: p.id,
-                productName: p.name,
-                tag,
-                qty,
-                launchBonus,
-                costMan: Math.round(qty * unitCostMan),
-                endCashBeforeSettlement: plan.endCashBeforeSettlement,
-                postSettlementCash: plan.postSettlementCash,
-                projectedSoldUnits: plan.projectedSoldUnits,
-                stockoutMonths: plan.stockoutMonths,
-                riskLevel: plan.riskLevel,
-                score: Math.round(score * 10) / 10
-              });
-
-              if (score > bestProdScore) {
-                bestProdScore = score;
-                bestProd = { product: p, qty, tag, plan, demandBasis, wasSoldOut,
-                  breakdown: bd + (launchBonus ? " / 初回生産 +" + launchBonus : "") };
-              }
-            }
+          const check=(qty)=>buildAnnualCashPlan(engine,own,market,pers,{type:"produce",slot:p.id,qty},cfCfg);
+          let plan=check(lot.qty);
+          let cutReason=lot.tag==="cash_limited"?"手持現金・残給与・予備費":null;
+          const safe=value=>!value.payrollDeficitRisk&&!value.contingencyBreached&&
+            value.downsideContinuityMonths>=CPU_PRODUCTION.downsidePayrollMonths;
+          if(!safe(plan)){
+            // Only reduce when the first lot fails the cash test. Accrued sales
+            // may fund next April, but may never pay for production this month.
+            const noNewSalesLimit=productionBudget+(own.sales||0)-(own.fiscalSalesTax||0)-
+              baselinePlan.nextYearFirstPayroll*CPU_PRODUCTION.downsidePayrollMonths;
+            budget=Math.min(budget,noNewSalesLimit);
+            const reduced=cpuProductionLot(own.maxProduction,normalCapacity,budget,unitCost,!!transition);
+            if(!reduced.qty||reduced.qty>=lot.qty){reject("下振れ時の翌期資金・給与不足");continue;}
+            lot=reduced;
+            plan=check(lot.qty);
+            cutReason="下振れ時の翌期資金";
+            if(!safe(plan)){reject("縮小後も下振れ時の翌期資金・給与不足");continue;}
           }
 
-          if (bestProd && bestProdScore > 15) {
-            bestProdRef = bestProd;
-            bestProdScoreRef = bestProdScore;
-            addCandidate(
-              5, "produce", "パソコン生産", bestProdScore,
-              { slot: bestProd.product.id, qty: bestProd.qty },
-              `${bestProd.product.name} を ${bestProd.qty.toLocaleString()}台生産（${bestProd.tag}・年間予測販売 ${bestProd.plan.projectedSoldUnits.toLocaleString()}台）`,
-              bestProd.plan,
-              bestProd.breakdown
-            );
-          } else {
-            addExcluded(5, "パソコン生産", rejectReason, bestProd ? bestProd.plan : null);
+          const cash=(plan.postSettlementCash-baselinePlan.postSettlementCash)/annualPayrollScale;
+          const downside=(plan.downsidePostSettlementCash-baselinePlan.downsidePostSettlementCash)/annualPayrollScale;
+          const sold=Math.max(0,plan.projectedSoldUnits-baselinePlan.projectedSoldUnits);
+          const lessStockout=Math.max(0,baselinePlan.stockoutMonths-plan.stockoutMonths);
+          const supply=Math.min(1,lot.qty/Math.max(1,demandBasis));
+          const risk=calcRiskPenalty(plan,{isImmediateSpend:true});
+          const launchBonus=firstProduction?CPU_LIFECYCLE.firstProductionBonus:0;
+          const breakdown={
+            base:44,
+            scarcity:(p.stock===0?20:cover<0.7?12:0)*supply,
+            coverage:Math.min(25,lot.qty/Math.max(1,demandBasis)*8),
+            cash:Math.max(-10,Math.min(24,cash*14)),
+            downside:Math.max(-6,Math.min(10,downside*8)),
+            sold:Math.min(12,sold/25000),
+            stockout:lessStockout*3.5,
+            continuity:plan.activeSupplyMonths/Math.max(1,timing.remainingSalesMonths)*8,
+            opportunity:baselinePlan.rivalSupplyWeakness*(5.5+riskTol*6.5)*supply,
+            risk:-risk.penalty, launch:launchBonus
+          };
+          const score=Object.values(breakdown).reduce((n,v)=>n+v,0);
+          produceComparisons.push({...diagnostic,tag:lot.tag,qty:lot.qty,affordable:lot.affordable,
+            ratio:lot.qty/own.maxProduction,eligible:true,financialBudget:budget,cutReason,launchBonus,
+            costMan:Math.round(unitCost*lot.qty),minCash:plan.minCashDuringYear,
+            endCashBeforeSettlement:plan.endCashBeforeSettlement,postSettlementCash:plan.postSettlementCash,
+            downsidePostSettlementCash:plan.downsidePostSettlementCash,projectedSoldUnits:plan.projectedSoldUnits,
+            stockoutMonths:plan.stockoutMonths,riskLevel:plan.riskLevel,score:Math.round(score*10)/10, breakdown});
+          if(score>bestProdScore){
+            bestProdScore=score;
+            bestProd={product:p,qty:lot.qty,tag:lot.tag,plan,demandBasis,wasSoldOut,
+              breakdown:Object.entries(breakdown).map(([k,v])=>k+" "+v.toFixed(1)).join(" / ")};
           }
         }
+        if(bestProd&&bestProdScore>15){
+          bestProdRef=bestProd;
+          bestProdScoreRef=bestProdScore;
+          addCandidate(5,"produce","パソコン生産",bestProdScore,{slot:bestProd.product.id,qty:bestProd.qty},
+            bestProd.product.name+" を "+bestProd.qty.toLocaleString()+"台生産（"+bestProd.tag+"）",bestProd.plan,bestProd.breakdown);
+        } else addExcluded(5,"パソコン生産",rejectReason,bestProd?.plan??null);
       }
 
       // -------------------------------------------------------------------
@@ -17542,32 +17684,43 @@
       {
         const hCfg = CPU_HIRE_CONFIG;
         const demandInfo = estimateCpuSellableMonthlyDemand(engine, own, baseMarket, hCfg);
-        const rollingForecast = demandInfo.rollingForecast;
+        const rollingForecast = {...demandInfo.rollingForecast,transitionSlots:[...transitions.keys()]};
         workforceForecast = rollingForecast;
         const staffBefore = Math.floor(Number(own.staff) || 0);
         const salaryCur = Math.max(1, Number(own.salary) || 1);
-        const maxProdBefore = Math.floor(staffBefore * salaryCur);
+        const maxProdBefore = normalCapacity;
+        const evidence = cpuExpansionEvidence(engine,own,ownPredictBySlot,transitions,maxProdBefore);
+        const observedDemand=evidence.demand;
+        const targetProdPerTurn=observedDemand*hCfg.targetCapacityMonthsPerProd;
+        const neededStaff=Math.ceil(targetProdPerTurn/salaryCur);
+        const gapStaff=Math.max(0,neededStaff-staffBefore);
+        const revenueProducts=own.developedProducts.filter(p=>!transitions.has(p.id)&&p.price>p.unitCost*1.05&&
+          (p.lastSold>0||demandFor(p)>=CPU_PRODUCTION.minimumDemand));
+        const restockUnitCost=revenueProducts.reduce((cost,p)=>Math.max(cost,p.unitCost/10000),0);
 
         hireContext = {
           staffBefore,
           salary: salaryCur,
           maxProdBefore,
+          observedDemand,
+          capacityCover:observedDemand>0?maxProdBefore/observedDemand:null,
+          evidence,
           profitableProductCount: demandInfo.profitableProductCount,
           demandHorizonMonths: demandInfo.demandHorizonMonths,
           activeDemandMonths: demandInfo.activeDemandMonths,
           month0Demand: demandInfo.month0Demand,
           estMonthlyDemandD: demandInfo.avgMonthlyDemandD,
-          targetProdPerTurn: demandInfo.targetProdPerTurn,
-          neededStaff: demandInfo.neededStaff,
-          gapStaff: demandInfo.gapStaff,
+          targetProdPerTurn,
+          neededStaff,
+          gapStaff,
           profitableStock: demandInfo.profitableStock,
           avgStockMonths: demandInfo.avgStockMonths
         };
 
         const specialHire = cpuLifecycleHireCounts(own, firstProductionProspect);
-        const ordinaryHire = demandInfo.profitableProductCount > 0 && demandInfo.avgMonthlyDemandD >= 50;
+        const ordinaryHire = evidence.verified && gapStaff>0;
         if (!ordinaryHire && specialHire.maintenance <= 0 && specialHire.prospective <= 0) {
-          addExcluded(7, "社員雇用", "採算需要・維持雇用・初回生産向けの増員根拠なし");
+          addExcluded(7, "社員雇用", "能力2か月以下の実証需要・維持雇用・初回生産向けの増員根拠なし");
         } else {
           // 共通12か月ローリング比較：採用なし(baseline) vs 当月最善生産(bestProdRef) vs 各採用人数候補
           const baselineRolling = evaluateRolling12MonthWorkforcePlan(
@@ -17602,11 +17755,11 @@
           hireContext.refMissedUnits12m = refRolling.totalMissedUnits12m;
           hireContext.refFreedTurns12m = refRolling.freedTurns12m;
 
-          const hireCounts = ordinaryHire ? generateCpuHireCandidates(own, demandInfo, baselinePlan, hCfg) : [];
+          const expansionCounts = new Set(ordinaryHire ? generateCpuHireCandidates(own,{gapStaff,restockUnitCost},baselinePlan,hCfg) : []);
+          const hireCounts = [...expansionCounts];
           for (const count of [specialHire.maintenance, specialHire.prospective]) {
             if (count > 0 && count <= ECONOMY_OPS_CONFIG.maxHirePerTurn && !hireCounts.includes(count)) hireCounts.push(count);
           }
-          const observedDemand = own.developedProducts.reduce((sum,p) => sum + (p.price > p.unitCost ? Math.max(0,p.lastSold) : 0),0);
           const launchUnitCost = Math.max(0,
             ...own.developedProducts.filter(p => p.price > p.unitCost).map(p => engine.getProductionUnitCostMan(p.id, companyId)));
 
@@ -17620,7 +17773,7 @@
 
           const currentWorkforce = cpuSalaryWorkforce(own, own.salary);
           for (const hireCount of hireCounts) {
-            const staffAfter = staffBefore + hireCount;
+            const staffAfter = own.staff + hireCount;
             const maxProdAfter = Math.floor(staffAfter * salaryCur);
             const hirePlan = buildAnnualCashPlan(engine, own, market, pers, { type: "hire", count: hireCount }, cfCfg);
             const rollingHire = evaluateRolling12MonthWorkforcePlan(
@@ -17635,8 +17788,9 @@
               ? (missedReducedMan / refRolling.totalMissedGrossMan12m)
               : 0;
             const freedTurnsDelta = rollingHire.freedTurns12m - refRolling.freedTurns12m - 1;
-            const maintenance = hireCount === specialHire.maintenance;
-            const prospective = hireCount === specialHire.prospective;
+            const expansion=expansionCounts.has(hireCount);
+            const maintenance = !expansion && hireCount === specialHire.maintenance;
+            const prospective = !expansion && hireCount === specialHire.prospective;
             const special = maintenance || prospective;
             const launchNeed = firstProductionProspect
               ? firstProductionProspect.devCost + Math.min(maxProdAfter, firstProductionProspect.lot) * firstProductionProspect.unitCost
@@ -17644,9 +17798,10 @@
             const launchUnsafe = special && (rollingHire.minCash12m < launchNeed ||
               hirePlan.annualSafeProductionBudget < launchNeed);
 
-            const capacityGain = Math.min(12,observedDemand*12/Math.max(1,maxProdBefore)) - Math.min(12,observedDemand*12/Math.max(1,maxProdAfter)) - 1;
-            const expansion = observedDemand>=10000 && capacityGain>=1 && maxProdBefore<observedDemand*2.8 && maxProdAfter<=Math.max(own.initialStaff*salaryCur*1.3, observedDemand*4.0);
-            const strategicHire = expansion && rollingHire.rollingSurplusMan>0 && hirePlan.annualSafeProductionBudget>=own.monthlyPayroll && (own.totalStock>=observedDemand*0.5 || hirePlan.postSettlementCash>0);
+            const surplusAllowance=Math.max(payrollNormScale,Math.max(0,refRolling.rollingSurplusMan)*hCfg.surplusTolerance);
+            const foregoneGross=Math.max(0,refRolling.firstMonthGrossMan-rollingHire.firstMonthGrossMan);
+            const nextLotReserve=Math.max(0,Math.floor(staffAfterAttrition(staffAfter,salaryCur)*salaryCur))*restockUnitCost;
+            const reserveAfterSettlement=hirePlan.downsidePostSettlementCash-hirePlan.nextYearPayroll3M;
 
             const nextYearUnsafe = hirePlan.nextYearContinuityMonths < minNextYearMonths || hirePlan.downsideContinuityMonths < 3;
             const rollingCashUnsafe = rollingHire.minCash12m < 0;
@@ -17658,9 +17813,15 @@
             let score = 0;
             let riskNote = "";
 
-            if (!special && (!ordinaryHire || !expansion || maxProdAfter > Math.max(own.initialStaff*salaryCur*1.3, observedDemand*3.5))) {
-              eligible = false;
-              rejectReason = "実売に裏付けられない過剰増員・自由ターン回収不足";
+            if (!special && (!expansion || freedTurnsDelta<=0)) {
+              eligible=false;
+              rejectReason="雇用手番を差し引くと自由手番が増えない";
+            } else if(expansion && (rollingHire.rollingSurplusMan<0 || surplusDiffMan < -surplusAllowance)) {
+              eligible=false;
+              rejectReason="年間事業余剰の減少が許容範囲を超える";
+            } else if(expansion && reserveAfterSettlement < nextLotReserve) {
+              eligible=false;
+              rejectReason="下振れ時の次年度給与・次回生産費不足";
             } else if (hirePlan.payrollDeficitRisk) {
               eligible = false;
               rejectReason = `年度内給与不足リスク（残給与計 ${formatManYenShort(hirePlan.futurePayrollTotal)}）`;
@@ -17677,9 +17838,6 @@
             } else if (launchUnsafe) {
               eligible = false;
               rejectReason = "残給与・下振れ予備費を残すと開発・初回生産資金不足";
-            } else if (!special && !strategicHire && (surplusDiffMan <= 0 || surplusGainRatio < (Number(hCfg.minSurplusGainRatio) || 0.015))) {
-              eligible = false;
-              rejectReason = `12か月余剰差 ${formatManYenShort(surplusDiffMan)}（${(surplusGainRatio * 100).toFixed(1)}%）が基準案(${refType})を有意に上回らず`;
             } else {
               const rpObj = calcRiskPenalty(hirePlan, { isImmediateSpend: false });
               riskNote = rpObj.note || "";
@@ -17689,7 +17847,8 @@
                 + Math.max(0, surplusGainRatio) * (Number(hCfg.improvementRatioWeight) || 18.0)
                 + missedReductionRatio * (Number(hCfg.missedReductionWeight) || 10.0)
                 + Math.min(Number(hCfg.maxFreedTurnBonus) || 10.0, Math.max(0, freedTurnsDelta) * (Number(hCfg.freedTurnBonusPerTurn) || 1.8));
-              const strategicBonus = strategicHire && !special ? Math.max(0,capacityGain)*7 + Math.max(0,freedTurnsDelta)*2 - Math.max(0,-surplusDiffMan)/Math.max(1,payrollNormScale)*0.15 : 0;
+              const strategicBonus = expansion ? freedTurnsDelta*hCfg.expansionTurnValue -
+                Math.min(12,foregoneGross/payrollNormScale*3) : 0;
               const hireAnchor = special ? 40 : anchorScore;
               const maintenanceBonus = maintenance ? CPU_LIFECYCLE.maintenanceBonus : 0;
               rawScore = hireAnchor + rawRollingBonus + strategicBonus + maintenanceBonus - rpObj.penalty;
@@ -17709,7 +17868,11 @@
               staffAfter,
               maxProdBefore,
               maxProdAfter,
-              estMonthlyDemandD: demandInfo.avgMonthlyDemandD,
+              estMonthlyDemandD: expansion ? observedDemand : demandInfo.avgMonthlyDemandD,
+              capacityCover: observedDemand>0?maxProdBefore/observedDemand:null,
+              targetStaff:neededStaff, targetCapacity:targetProdPerTurn,
+              foregoneGross:Math.round(foregoneGross),nextLotReserve:Math.round(nextLotReserve),
+              totalPayroll12m:rollingHire.totalPayroll12m,refPayroll12m:refRolling.totalPayroll12m,
               avgStockMonths: demandInfo.avgStockMonths,
               futurePayrollTotal: hirePlan.futurePayrollTotal,
               nextYearCashNormal: hirePlan.postSettlementCash,
@@ -19541,7 +19704,8 @@
   function isTextOrNumberInput(el) {
     if (!el || !el.tagName) return false;
     const tag = String(el.tagName).toUpperCase();
-    if (tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (tag === "SELECT") return !el.matches("[data-career-option], [data-career-cut]");
+    if (tag === "TEXTAREA") return true;
     if (tag === "INPUT") {
       const t = String(el.type || "text").toLowerCase();
       return !["range", "checkbox", "radio", "button", "submit", "reset", "file", "hidden", "color"].includes(t);
@@ -25537,26 +25701,99 @@
     value===null||value===undefined?"—":format(value);
   const careerMoney = value => careerField(value,formatManYen);
   const careerCompanyName = id => escapeHtml(COMPANY_NAMES[id]??"該当なし");
-  const careerTable = (head,rows) => '<div class="career-table-wrap"><table class="info-table"><thead><tr>'+
-    head.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+
+  const careerProse = html => '<span class="career-prose">'+html+'</span>';
+  const careerCurrency = value => '<span class="career-currency">'+careerMoney(value)
+    .replace(/(-?\d+[兆億万](?:円)?)/g,'<span class="career-figure">$1</span>')
+    .replace(/<\/span>(?=<span)/g,'</span><wbr>')+'</span>';
+  const careerLogo = id => '<canvas width="90" height="12" class="career-logo" data-career-logo="'+id+'" aria-hidden="true"></canvas>';
+  const careerIdentity = (id, logo=false) => '<span class="career-company">'+(logo?careerLogo(id):"")+
+    '<span>'+careerCompanyName(id)+'</span></span>';
+  const careerPaintLogos = root => root.querySelectorAll("[data-career-logo]").forEach(
+    canvas=>drawDotLogo(canvas,Number(canvas.dataset.careerLogo)));
+  const careerTable = (head,rows) => '<p class="career-scroll-hint">詳細表は横にスクロールできます</p>'+
+    '<div class="career-table-wrap" role="region" aria-label="'+head[0]+'から始まる詳細表" tabindex="0">'+
+    '<table class="career-table"><thead><tr>'+head.map(h=>'<th scope="col">'+h+'</th>').join("")+'</tr></thead><tbody>'+
     rows.map(row=>'<tr>'+row.map(t=>'<td>'+t+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
 
-  function careerRankingHTML(result, title) {
+  const CAREER_DEPARTMENTS = [
+    ["経営収益力",40,"平均通常経営利益"], ["市場競争力",35,"確定シェア"], ["企業資本力",25,"決算後資金"]
+  ];
+
+  function careerDepartmentHTML(result, step) {
+    let speech="", ownAward=false;
+    const html=CAREER_DEPARTMENTS.map(([title,weight,label],i)=>{
+      const opening='<article class="career-panel career-department career-reveal-slot"><h4>'+title+' <span>'+weight+'点</span></h4>';
+      if(i>=step)return opening+'<p class="career-reveal-wait">発表待ち</p></article>';
+      const high=Math.max(0,...result.rows.map(row=>row.points[i]));
+      const leaders=high>0?result.rows.filter(row=>Math.abs(row.points[i]-high)<=1e-9):[];
+      if(i===step-1){
+        ownAward=leaders.some(row=>row.id===engine.PM);
+        speech=title+'部門'+(leaders.length?'は、'+leaders.map(row=>COMPANY_NAMES[row.id]).join('、')+'です。':'は該当なしです。');
+      }
+      return opening+(leaders.length?'<ul>'+leaders.map(row=>{
+        const value=i===1?'<span class="career-figure">'+row.metric[i].toFixed(2)+'%</span>':careerCurrency(row.metric[i]);
+        return '<li class="career-department-line">'+careerIdentity(row.id,true)+
+          '<span class="career-result-value"><small>'+label+'</small>'+value+'</span>'+
+          '<strong class="career-rank-score">'+row.points[i].toFixed(2)+'点</strong></li>';
+      }).join("")+'</ul>':'<p class="career-reveal-wait">該当なし</p>')+'</article>';
+    }).join("");
+    return {ownAward,speech,html:'<div class="career-reveal"><h3>部門別発表</h3><div class="career-departments">'+html+'</div></div>'};
+  }
+
+  function careerRankReveals(rows) {
+    if(!rows.length)return [[]];
+    const topRank=rows[Math.min(rows.length-1,1)].rank;
+    const ranks=[...new Set(rows.map(row=>row.rank))].filter(rank=>rank>topRank).reverse();
+    return [...ranks.map(rank=>rows.filter(row=>row.rank===rank)),rows.filter(row=>row.rank<=topRank)];
+  }
+
+  function careerRankPresentation(result, index) {
+    const reveals=careerRankReveals(result.rows);
+    const final=index===reveals.length-1, newest=reveals[index];
+    const shown=new Set(reveals.slice(0,index+1).flat().map(row=>row.id));
+    const ownAward=final&&newest.some(row=>row.rank===1&&row.id===engine.PM);
+    const winners=newest.filter(row=>row.rank===1).map(row=>COMPANY_NAMES[row.id]).join('、');
+    const speech=final?(winners?'総合優勝は、'+winners+'です。'+(ownAward?' おめでとうございます！':''):'発表できる成績がありません。'):
+      newest[0].rank+'位は、'+newest.map(row=>COMPANY_NAMES[row.id]).join('、')+'です。';
+    const html='<div class="career-reveal"><h3>総合順位</h3><ol class="career-reveal-ranks">'+result.rows.map(row=>{
+      const first=final&&row.rank===1;
+      return '<li class="career-panel career-reveal-slot'+(first?' career-reveal-winner':'')+'"><strong class="career-reveal-place">'+
+        row.rank+'位'+(first?' <small>総合優勝</small>':'')+'</strong>'+
+        (shown.has(row.id)?careerIdentity(row.id,true)+'<strong class="career-rank-score">'+row.total.toFixed(2)+'点</strong>':
+          '<span class="career-reveal-wait">発表待ち</span>')+'</li>';
+    }).join("")+'</ol></div>'+
+      (final?careerDetails("得点内訳・評価規則",careerRankingHTML(result,"得点内訳")):"");
+    return {ownAward,speech,html,final};
+  }
+
+  function careerRankingHTML(result, title, showChampion=false) {
     if(!result)return '<p>このセーブには2000年の確定成績がありません。</p>';
     const own=result.rows.find(r=>r.id===engine.PM);
+    const winners=result.rows.filter(r=>r.rank===1);
     const scored=result.years.length?result.years.join("・")+"年度":"未集計（利益点0）";
     const gap=result.requested.filter(y=>!result.years.includes(y));
-    const detail=result.rows.map(row=>[
-      row.rank+"位",careerCompanyName(row.id),
-      row.points[0].toFixed(2),row.points[1].toFixed(2),row.points[2].toFixed(2),"<strong>"+row.total.toFixed(2)+"</strong>"
-    ]);
-    return '<h3>'+title+'</h3><p>利益対象 '+scored+(gap.length?" ／ 不足 "+gap.join("・")+"年度":"")+
+    const champion=showChampion&&winners.length?'<section class="career-panel career-champion"><h3>'+
+      (winners.length>1?"総合優勝・共同受賞":"総合優勝")+'</h3><ul>'+
+      winners.map(row=>'<li>'+careerIdentity(row.id,true)+'<span class="career-rank-score">'+row.total.toFixed(2)+'点</span></li>').join("")+'</ul></section>':"";
+    const head=["順位","企業","利益 40","シェア 35","資金 25","合計"];
+    const labels=["利益","シェア","資金","合計"];
+    const rows=result.rows.map(row=>{
+      const isOwn=row.id===engine.PM;
+      return '<tr role="row" class="'+(isOwn?"career-rank-own ":"")+(row.rank===1?"career-rank-first":"")+'">'+
+        '<td role="cell"><strong>'+row.rank+'位</strong></td><td role="cell">'+careerIdentity(row.id)+
+        (isOwn?' <span class="career-status">自社</span>':'')+'</td>'+
+        [...row.points,row.total].map((value,i)=>'<td role="cell"><span aria-hidden="true" class="career-rank-label">'+labels[i]+
+          '</span><'+(i===3?"strong":"span")+' class="career-rank-score">'+value.toFixed(2)+'</'+(i===3?"strong":"span")+'></td>').join("")+'</tr>';
+    }).join("");
+    return '<div class="career-sections">'+champion+'<h3>'+title+'</h3><p>利益対象 '+scored+(gap.length?" ／ 不足 "+gap.join("・")+"年度":"")+
       (own?" ／ 自社 "+own.rank+"位":"")+'</p>'+
-      careerTable(["順位","企業","利益 40","シェア 35","資金 25","合計"],detail)+
+      '<table class="career-table career-ranking-table" role="table" aria-label="'+title+'">'+
+      '<colgroup><col><col><col span="4"></colgroup><thead role="rowgroup"><tr role="row">'+
+      head.map(label=>'<th role="columnheader" scope="col">'+label+'</th>').join("")+'</tr></thead><tbody role="rowgroup">'+rows+'</tbody></table>'+
       '<details><summary>評価値と同点規則</summary><p>表示は小数2桁。総点差が1e-9以下なら、丸め前の利益、シェア、資金の順で比較し、全て一致なら同順位。</p>'+
       careerTable(["企業","利益","確定シェア","運営資金"],result.rows.map(row=>[
         careerCompanyName(row.id),row.metric[0].toPrecision(15)+"万円",row.metric[1].toPrecision(15)+"%",row.metric[2].toPrecision(15)+"万円"
-      ]))+'</details>';
+      ]))+'</details></div>';
   }
 
   function careerRollup(report) {
@@ -25606,72 +25843,417 @@
     return {companies,products};
   }
 
-  function careerPane(report, view, company=engine.PM, order="sold") {
+  const CAREER_TRENDS = {
+    share:["市場シェア",8,"%",false,100], cash:["月末資金",1,"円"], staff:["社員数",5,"人"],
+    salary:["月給",6,"円"], technology:["技術力",7,""], reputation:["評判",9,"点",false,100],
+    sales:["年度売上",1,"円",true], profit:["通常経営利益",5,"円",true], capital:["決算後資金",8,"円",true]
+  };
+  const CAREER_SERIES_DASH = ["","8 3","2 3","10 3 2 3","5 3","12 3"];
+  const careerKpiIds = report => [report.playerId,...COMPANY_IDS.filter(id=>id!==report.playerId)].filter(id=>COMPANY_IDS.includes(id));
+  const careerFiscalYear = at => Math.floor((at-3)/12);
+  const careerDetails = (title,html,extra="") => '<details class="career-detail"'+extra+'><summary>'+title+'</summary>'+html+'</details>';
+  const careerEmpty = text => '<p class="career-empty">'+text+'</p>';
+  const careerSelect = (name,label,entries,current) => '<label class="career-select">'+label+
+    ' <select data-career-option="'+name+'">'+entries.map(([id,title])=>
+      '<option value="'+escapeHtml(String(id))+'"'+(String(id)===String(current)?' selected':'')+'>'+escapeHtml(title)+'</option>').join("")+'</select></label>';
+  const careerNumber = (value,unit) => value==null?'—':unit==="円"?careerCurrency(value):
+    '<span class="career-figure">'+(unit==="%"?value.toFixed(1):careerField(value))+unit+'</span>';
+  const careerSwatch = (label,color,dash="") => '<span class="career-swatch"><svg width="22" height="9" aria-hidden="true">'+
+    '<path d="M1 4.5H21" stroke="'+color+'" stroke-width="3" stroke-dasharray="'+dash+'"/></svg>'+escapeHtml(label)+'</span>';
+  const careerCompanySeries = ids => ids.map(id=>[COMPANY_NAMES[id],COMPANY_COLORS[id],id]);
+  const careerDateLabel = (at,annual) => annual?at+"年度":careerDate(at);
+
+  function careerSeriesChart(title, entries, series, {unit="", annual=false, own=0, limit=0, marks=[]}={}) {
+    const values=entries.flatMap(([,row])=>row.filter(Number.isFinite));
+    if(!values.length)return '<section class="career-panel career-chart"><h4>'+title+'</h4>'+
+      '<div class="career-legend">'+series.map(([label,color],i)=>careerSwatch(label,color,CAREER_SERIES_DASH[i])).join("")+'</div>'+
+      careerEmpty('この期間の記録はありません。')+'</section>';
+    const w=420,h=196,left=57,right=385,top=19,bottom=159;
+    const [from]=entries[0], [to]=entries.at(-1);
+    const x=at=>to===from?(left+right)/2:left+(at-from)/(to-from)*(right-left);
+    const maxAbs=values.reduce((n,v)=>Math.max(n,Math.abs(v)),0);
+    const magnitude=unit==="円"?(maxAbs>=1e8?1e8:maxAbs>=1e4?1e4:1):unit==="台"&&maxAbs>=10000?10000:1;
+    const axisUnit=unit==="円"?({1:"万円",10000:"億円",100000000:"兆円"})[magnitude]:unit==="台"&&magnitude>1?"万台":unit;
+    let min=values.reduce((n,v)=>Math.min(n,v),0),max=values.reduce((n,v)=>Math.max(n,v),limit);
+    const raw=(max-min)/4||1;
+    const power=10**Math.floor(Math.log10(raw));
+    const stride=( [1,2,2.5,5,10].find(n=>n>=raw/power) || 10)*power;
+    min=Math.floor(min/stride)*stride;
+    max=limit&&min===0&&max<=limit?limit:Math.max(min+stride,Math.ceil(max/stride)*stride);
+    const y=v=>bottom-(v-min)/(max-min)*(bottom-top);
+    const g=Array.from({length:Math.floor((max-min)/stride+1e-7)+1},(_,i)=>min+i*stride);
+    if(g.at(-1)<max-1e-7)g.push(max);
+    const tick=(value)=>Number((value/magnitude).toPrecision(5)).toLocaleString();
+    const startIndex=Math.max(0,entries.length-1);
+    const ticks=[...new Set([0,Math.round(startIndex/3),Math.round(startIndex*2/3),startIndex])];
+    const grid=g.map(v=>'<path class="'+(Math.abs(v)<1e-8?'career-zero':'career-gridline')+'" d="M'+left+' '+y(v)+'H'+right+'"/>'+
+      '<text x="'+(left-5)+'" y="'+(y(v)+4)+'" text-anchor="end">'+tick(v)+'</text>').join("");
+    const axis=ticks.map((idx,i)=>{
+      const at=entries[idx][0], label=annual?at:Math.floor(at/12)+"/"+(at%12+1);
+      const anchor=i===0&&ticks.length>1?"start":i===ticks.length-1&&ticks.length>1?"end":"middle";
+      return '<text x="'+x(at)+'" y="181" text-anchor="'+anchor+'">'+label+'</text>';
+    }).join("");
+    const visibleMarks=[...new Set(marks.filter(at=>at>=from&&at<=to))];
+    const markers=visibleMarks.map(at=>'<path class="career-marker" d="M'+x(at)+' '+top+'V'+bottom+'"/>'+
+      '<path class="career-marker-cap" d="M'+x(at)+' '+(top-4)+'l4 4 -4 4 -4 -4Z"/>').join("");
+    const paths=series.map(([label,color,id],i)=>{
+      let path="", last=null, dots="";
+      for(const [at,row] of entries){
+        const value=row[i];
+        if(!Number.isFinite(value)){last=null;continue;}
+        const joins=last!==null&&at===last+1;
+        path+=(joins?'L':'M')+x(at).toFixed(2)+' '+y(value).toFixed(2);
+        if(!joins||entries.length<=12)dots+='<circle cx="'+x(at)+'" cy="'+y(value)+'" r="2.3" fill="'+color+'"/>';
+        last=at;
+      }
+      return '<g><path class="career-series" d="'+path+'" stroke="'+color+'" stroke-width="'+(id===own?3.4:2.2)+
+        '" stroke-dasharray="'+CAREER_SERIES_DASH[i]+'"/>'+dots+'</g>';
+    }).join("");
+    const firstLabel=careerDateLabel(from,annual), lastLabel=careerDateLabel(to,annual);
+    const data=escapeHtml(JSON.stringify({unit,annual,series:series.map(x=>x[0]),entries}));
+    return '<section class="career-panel career-chart" data-career-chart="'+data+'"><header><h4>'+title+
+      '</h4><small>'+firstLabel+'〜'+lastLabel+(axisUnit?' ／ '+axisUnit:'')+'</small></header>'+
+      '<div class="career-legend">'+series.map(([label,color,id],i)=>careerSwatch(label+(id===own?'（自社）':''),color,CAREER_SERIES_DASH[i])).join("")+
+      (visibleMarks.length?careerSwatch("◆ 年表の節目","#b87143","3 3"):"")+'</div>'+
+      '<svg class="career-plot" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+title+' '+firstLabel+'から'+lastLabel+'">'+grid+axis+markers+paths+'</svg>'+
+      '<label class="career-point-label">時点 <output data-career-date>'+lastLabel+'</output><input aria-label="表示する時点" data-career-point type="range" min="0" max="'+startIndex+
+      '" value="'+startIndex+'"'+(startIndex?'':' disabled')+'></label>'+
+      '<dl class="career-point-values" data-career-values>'+careerPointValues(series.map(row=>row[0]),entries.at(-1)[1],unit)+'</dl></section>';
+  }
+
+  const careerPointValues = (labels,values,unit) => labels.map((label,i)=>
+    '<div><dt>'+escapeHtml(label)+'</dt><dd>'+careerNumber(values[i],unit)+'</dd></div>').join("");
+
+  function careerActivate(root) {
+    careerPaintLogos(root);
+    for(const slider of root.querySelectorAll("[data-career-point]")){
+      const card=slider.closest("[data-career-chart]");
+      const {unit,annual,series,entries}=JSON.parse(card.getAttribute("data-career-chart"));
+      slider.oninput=()=>{
+        const [at,row]=entries[Number(slider.value)];
+        const label=careerDateLabel(at,annual);
+        slider.setAttribute("aria-valuetext",label);
+        card.querySelector("[data-career-date]").textContent=label;
+        card.querySelector("[data-career-values]").innerHTML=careerPointValues(series,row,unit);
+      };
+      slider.setAttribute("aria-valuetext",careerDateLabel(entries.at(-1)[0],annual));
+    }
+  }
+
+  function careerBarChart(title, rows, unit="") {
+    if(!rows.some(row=>Number.isFinite(row.value)))return '<section class="career-panel career-bars"><h4>'+title+'</h4>'+careerEmpty("この期間の記録はありません。")+'</section>';
+    const min=rows.reduce((n,r)=>Number.isFinite(r.value)?Math.min(n,r.value):n,0);
+    const actualMax=rows.reduce((n,r)=>Number.isFinite(r.value)?Math.max(n,r.value):n,0);
+    const max=unit==="%"?Math.max(100,actualMax):actualMax;
+    const span=max-min||1, zero=-min/span*100;
+    return '<section class="career-panel career-bars"><h4>'+title+'</h4>'+rows.map(r=>{
+      const has=Number.isFinite(r.value);
+      const start=(Math.min(r.value,0)-min)/span*100, width=Math.abs(r.value)/span*100;
+      return '<div class="career-bar-row"><div class="career-bar-label">'+r.label+'</div><strong>'+careerNumber(r.value,unit)+'</strong>'+
+        '<div class="career-track" aria-hidden="true"><i class="career-bar-zero" style="--at:'+zero+'%"></i>'+
+        (has?'<i class="career-bar-fill" style="--at:'+start+'%;--length:'+width+'%;--bar:'+r.color+'"></i>':"")+'</div></div>';
+    }).join("")+
+      '<div class="career-bar-axis"><span>'+careerNumber(min,unit)+'</span>'+
+      (zero>18&&zero<82?'<span class="career-axis-zero" style="--at:'+zero+'%">0</span>':"")+
+      (max!==min?'<span>'+careerNumber(max,unit)+'</span>':"")+'</div></section>';
+  }
+
+  function careerStack(title, categories, rows, axisMax=null) {
+    const totals=rows.map(row=>row.values.reduce((a,b)=>a+b,0));
+    const max=axisMax??Math.max(1,...totals);
+    return '<section class="career-panel career-bars"><h4>'+title+'</h4><div class="career-legend">'+
+      categories.map(([label,color])=>careerSwatch(label,color)).join("")+'</div>'+rows.map((row,i)=>{
+        const values=row.values.map((n,j)=>n>0?'<span><i style="--bar:'+categories[j][1]+'"></i>'+
+          escapeHtml(categories[j][0])+' '+careerField(n,v=>v.toLocaleString("ja-JP",{maximumFractionDigits:2}))+
+          (axisMax?'点':"回（"+(n/totals[i]*100).toFixed(1)+"%）")+'</span>':"").join("");
+        return '<div class="career-bar-row"><div class="career-bar-label">'+row.label+'</div><strong>'+careerField(totals[i],v=>axisMax?v.toFixed(2):v.toLocaleString())+
+          (axisMax?'点':'回')+'</strong><div class="career-track career-stacked" aria-hidden="true">'+row.values.map((n,j)=>
+          n>0?'<i style="--length:'+(n/max*100)+'%;--bar:'+categories[j][1]+'"></i>':"").join("")+'</div>'+
+          (values?'<div class="career-breakdown">'+values+'</div>':"")+'</div>';
+      }).join("")+'</section>';
+  }
+
+  function careerSummaryCharts(report, companies, mode) {
+    const fields={share:["最終シェア","%",id=>companies[id].last?.[8]],
+      cash:["最終運営金","円",id=>companies[id].last?.[1]],
+      profit:["最新年度の通常経営利益","円",id=>companies[id].lastYear?.[1][5]]};
+    const entries=Object.entries(fields).map(([id,[name]])=>[id,name]);
+    if(report.victory?.rows.length)entries.push(["score","2000年の総合得点"]);
+    const chooser=careerSelect("summaryMetric","比較する項目",entries,mode);
+    if(mode==="score"&&report.victory?.rows.length){
+      return chooser+careerStack("2000年 総合得点（100点満点）",
+        CAREER_DEPARTMENTS.map(([title,weight],i)=>[title+" "+weight+"点",["#427cc0","#339f93","#b57532"][i]]),
+        report.victory.rows.map(row=>({label:row.rank+"位 "+careerCompanyName(row.id),values:row.points})),100)+
+        '<p>2000年の確定評価対象 '+report.victory.rows.length+'社</p>';
+    }
+    const [title,unit,value]=fields[mode]??fields.share;
+    return chooser+careerBarChart(title,careerKpiIds(report).map(id=>{
+      const c=companies[id];
+      return {label:careerCompanyName(id)+(id===report.playerId?' <span class="career-status">自社</span>':'')+
+        (c.eliminated!=null?' <small>'+careerDate(c.eliminated)+' 買収直前</small>':'')+
+        (mode==="profit"&&c.lastYear?' <small>'+c.lastYear[0]+'年度</small>':''),
+        value:value(id),color:COMPANY_COLORS[id]};
+    }),unit);
+  }
+
+  function careerTrendData(report, key) {
+    const [title,column,unit,annual=false,limit=0]=CAREER_TRENDS[key]??CAREER_TRENDS.share;
+    const dates=annual?report.fiscal:report.months.map(([at,,companies])=>[at,companies]);
+    const ends=new Map(report.acquisitions.map(([at,,target])=>[target,at]));
+    const entries=dates.map(([at,companies])=>[at,COMPANY_IDS.map(id=>{
+      const end=ends.get(id);
+      if(!annual&&end!=null&&at>=end)return null;
+      return companies.find(company=>company[0]===id)?.[column]??null;
+    })]);
+    const marks=report.acquisitions.map(([at])=>annual?careerFiscalYear(at):at);
+    return {title,entries,options:{unit,annual,limit,own:report.playerId,marks}};
+  }
+
+  function careerActionCompare(report, year, labels) {
+    const start=careerFiscalYear(report.recordedFrom), last=careerFiscalYear(report.until);
+    const years=Array.from({length:Math.max(0,last-start+1)},(_,i)=>[last-i,(last-i)+"年度"]);
+    const picks=report.actions.filter(([at])=>year==="all"||careerFiscalYear(at)===Number(year));
+    const commandIds=[...new Set(picks.map(row=>row[2]))].sort((a,b)=>a-b);
+    const colors=["#4f7cc1","#3d9b8d","#ba6e56","#9672b8","#c48630","#527d83","#b55e87","#799953","#7e7aa8","#84745f","#64748b","#627eaf"];
+    const records=new Map(COMPANY_IDS.map(id=>[id,{counts:new Map(),production:0}]));
+    for(const [,id,cmd,,qty] of picks){
+      const record=records.get(id);
+      if(!record)continue;
+      record.counts.set(cmd,(record.counts.get(cmd)??0)+1);
+      if(cmd===5&&Number.isFinite(qty))record.production+=qty;
+    }
+    const rows=careerKpiIds(report).map(id=>{
+      const {counts,production}=records.get(id);
+      const target=report.acquisitions.find(row=>row[2]===id)?.[0];
+      const purchases=target==null?"":"<small> "+careerDate(target)+" 買収</small>";
+      return {label:'<b>'+careerCompanyName(id)+'</b>'+purchases+'<small> 総生産 '+careerField(production)+
+        '台 ／ 生産1手平均 '+(counts.has(5)?careerField(production/counts.get(5))+"台":"—")+'</small>',
+        values:commandIds.map(cmd=>counts.get(cmd)??0)};
+    });
+    return careerSelect("actionYear","集計年度",[["all","全期間"],...years],year)+
+      careerStack("消費手番の内訳",commandIds.map((id,i)=>[labels[id]??"その他の行動",colors[i%colors.length]]),rows);
+  }
+
+  function careerMarketStats(report, sector="all") {
+    const indices=[...MARKET_SEGMENT_IDS.keys()].filter(i=>sector==="all"||MARKET_SEGMENT_IDS[i]===sector);
+    const total=MARKET_SEGMENT_IDS.map(()=>({demand:0,sold:0,unmet:0,unknown:0,pairs:0}));
+    const yearly=new Map();
+    const months=report.months;
+    for(const [at,market] of months){
+      const fy=careerFiscalYear(at);
+      if(!yearly.has(fy))yearly.set(fy,[0,0,0]);
+      const year=yearly.get(fy);
+      total.forEach((row,i)=>{
+        const [d,s,u]=market.slice(i*4,i*4+3);
+        if(Number.isFinite(u))row.unmet+=u;
+        else row.unknown++;
+        if(!Number.isFinite(d)||!Number.isFinite(s))return;
+        row.pairs++;
+        row.demand+=d;
+        row.sold+=s;
+        if(indices.includes(i)){year[0]+=d;year[1]+=s;year[2]++;}
+      });
+    }
+    const entries=[...yearly].map(([year,[demand,sold,n]])=>[year,n?[demand,sold]:[null,null]]);
+    return {total,entries,months:months.length};
+  }
+
+  function careerMarketChart(report, sector) {
+    const {total,entries,months}=careerMarketStats(report,sector);
+    const labels=MARKET_SEGMENT_IDS.map(id=>MARKET_SEGMENTS_CONFIG.segments[id].label);
+    const maximum=Math.max(1,...total.flatMap(r=>[r.demand,r.sold]));
+    const compare=months?total.map((r,i)=>{
+      const fill=r.demand>0&&(r.pairs===months)?(r.sold/r.demand*100).toFixed(1)+"%":"—";
+      function track(label,value,color){
+        return '<div class="career-market-measure"><small>'+label+'</small><strong>'+careerNumber(value,"台")+'</strong>'+
+          '<span class="career-track"><i class="career-bar-fill" style="--at:0%;--length:'+(value==null?0:value/maximum*100)+'%;--bar:'+color+'"></i></span></div>';
+      }
+      return '<article class="career-panel career-market-sector"><h4>'+escapeHtml(labels[i])+
+        '</h4><strong class="career-market-fill">充足率 '+fill+'</strong>'+
+        track("確定需要",r.pairs?r.demand:null,"#758eba")+track("実売",r.pairs?r.sold:null,"#218d7d")+'</article>';
+    }).join(""):careerEmpty("市場の記録はありません。");
+    const table=careerTable(["用途","確定需要","実売","記録上の未充足","算出した需要差"],total.map((r,i)=>[
+      escapeHtml(labels[i]),careerNumber(r.pairs?r.demand:null,"台"),careerNumber(r.pairs?r.sold:null,"台"),
+      r.unknown||!months?"—（欠測）":careerNumber(r.unmet,"台"),
+      r.unknown&&r.pairs===months&&months?careerField(r.demand-r.sold)+"台（算出値）":"—"
+    ]));
+    return '<h3>市場の実績</h3><div class="career-market-grid">'+compare+'</div>'+
+      careerSelect("marketSector","年次推移",[["all","全用途"],...MARKET_SEGMENT_IDS.map((id,i)=>[id,labels[i]])],sector)+
+      careerSeriesChart("年度別の確定需要と実売",entries,[["確定需要","#758eba"],["実売","#218d7d"]],
+        {unit:"台",annual:true,marks:careerUnlocks(report).map(([at])=>careerFiscalYear(at))})+
+      careerDetails("用途別の詳細数値",table);
+  }
+
+  const careerUnlocks = report => [32,64].flatMap(bits=>{
+    const {year,month}=getBitUnlockInfo(bits);
+    const at=calcAbsMonth(year,month);
+    return at>=report.began&&at<=report.until?[[at,bits]]:[];
+  });
+
+  function careerTimeline(report, mode, company) {
+    const events=new Map(EVENT_DEFINITIONS.map(({id,name})=>[id,name]));
+    const awards=new Map(PC_AWARDS.map(([id,title])=>[id,title]));
+    const entries=report.acquisitions.map(([at,id,target,price])=>[at,id,"key",
+      careerCompanyName(target)+"を買収"+(Number.isFinite(price)?' ／ '+careerCurrency(price):"")]);
+    for(const [at,bits] of careerUnlocks(report))entries.push([at,0,"key",bits+"BIT解禁（システム上の解禁日）"]);
+    const productName=id=>escapeHtml(report.products[id-1]?.[2]??"機種の記録なし");
+    const grouped=new Map();
+    for(const [at,id,kind,value,extra,number,qty,net,transfer] of report.events){
+      if(kind==="pcAward"){
+        const key=at+":"+id;
+        const list=grouped.get(key)??[];
+        list.push(escapeHtml(awards.get(extra)??"賞名の記録なし")+"： "+productName(value)+
+          (Number.isFinite(number)?"（賞金 "+careerCurrency(number)+"）":""));
+        grouped.set(key,list);
+      } else if(kind==="exhibition"){
+        entries.push([at,id,"key","夏のパソコン展示会： "+productName(value)+
+          (Number.isFinite(extra)?"（審査首位 "+careerField(extra)+"部門）":"")]);
+      } else if(kind==="contract"){
+        const title=Object.hasOwn(CONTRACT_CONFIG.types,value)?CONTRACT_CONFIG.types[value].label:
+          value==="era_development"?"時代別の新規開発依頼":"種類不明の特別依頼";
+        const state=Object.hasOwn(CONTRACT_STATUS_LABELS,extra)?CONTRACT_STATUS_LABELS[extra][0]:
+          extra==="expired"?"期限切れ":"状態の記録なし";
+        const amount=value==="patent"?(Number.isFinite(transfer)?"（技術力 "+careerField(transfer)+"）":""):
+          Number.isFinite(qty)?"（"+careerField(qty)+"台）":"";
+        entries.push([at,id,"key",escapeHtml(title)+"・"+escapeHtml(state)+amount+
+          (Number.isFinite(net)?" ／ 収支 "+careerCurrency(net):"")]);
+      } else {
+        const name=(kind==="event"?events.get(value):null)??"詳細不明のイベント";
+        entries.push([at,id,"event",escapeHtml(name)]);
+      }
+    }
+    for(const [key,list] of grouped){
+      const [at,id]=key.split(":").map(Number);
+      entries.push([at,id,"key",careerDetails("年間PCアワード "+list.length+"賞",
+        '<ul class="career-award-list">'+list.map(x=>'<li>'+x+'</li>').join("")+'</ul>')]);
+    }
+    const filtered=entries.sort((a,b)=>b[0]-a[0]).filter(([,id,type])=>
+      (mode==="all"||type===mode)&&(company==="all"||Number(company)===id));
+    return '<h3>年表</h3><div class="career-toolbar">'+
+      careerSelect("timeline","表示",[
+        ["key","重要事項"],["event","通常イベント"],["all","すべて"]],mode)+
+      careerSelect("timelineCompany","企業",[["all","全社・業界"],[0,"業界全体"],...COMPANY_IDS.map(id=>[id,COMPANY_NAMES[id]])],company)+
+      '</div>'+(filtered.length?'<ol class="career-timeline">'+filtered.map(([at,id,,title])=>
+        '<li><time>'+careerDate(at)+'</time><div><small>'+(id===0?"業界全体":careerCompanyName(id))+'</small><div>'+title+'</div></div></li>').join("")+
+        '</ol>':careerEmpty("該当する出来事はありません。"));
+  }
+
+  function careerPane(report, view, options={}) {
+    const {company=report.playerId,order="sold",trend="share",summaryMetric="share",
+      actionYear="all",marketSector="all",timeline="key",timelineCompany="all"}=options;
     const {companies,products}=careerRollup(report);
     const titles={summary:"総合成績",trend:"経営推移",products:"製品実績",actions:"行動分析",market:"市場・年表"};
-    const tools='<div class="career-toolbar">'+Object.entries(titles).map(([key,name])=>
-      '<button type="button" class="ui-btn sm'+(key===view?' primary':'')+'" data-career-tab="'+key+'">'+name+'</button>').join("")+'</div>';
-    const intro='<p>'+careerDate(report.began)+'〜'+careerDate(report.until)+' ／ 記録 '+careerDate(report.recordedFrom)+'〜'+
-      (report.missingBefore!==null?'（以前の詳細は欠測）':'')+(report.boundary.partialMonth?' ／ 当月は途中':'')+'</p>';
-    const dropdown='<label>企業 <select data-career-company>'+COMPANY_IDS.map(id=>'<option value="'+id+'"'+
-      (id===company?' selected':'')+'>'+careerCompanyName(id)+'</option>').join("")+'</select></label>';
+    const tools='<nav class="career-toolbar career-tabs" aria-label="経営レポート">'+Object.entries(titles).map(([key,name])=>
+      '<button type="button" class="ui-btn sm'+(key===view?' primary':'')+'" aria-current="'+(key===view?"page":"false")+'" data-career-tab="'+key+'">'+name+'</button>').join("")+'</nav>';
+    const intro='<p class="career-report-period">'+careerDate(report.began)+'〜'+careerDate(report.until)+' ／ 記録 '+careerDate(report.recordedFrom)+'〜'+
+      (report.missingBefore!=null?'（以前の詳細は欠測）':'')+(report.boundary.partialMonth?' ／ 当月は途中':'')+'</p>';
+    const dropdown=careerSelect("company","詳細数値の企業",COMPANY_IDS.map(id=>[id,COMPANY_NAMES[id]]),company);
     let content="";
     if(view==="summary"){
       const heading=report.cut==="award"?"2000年 総合経営大賞":report.cut==="conquest"?"全社制覇":report.cut==="gameOver"?"GAME OVER":"現在の経営記録";
-      content='<h3>'+heading+'</h3>'+careerTable(["企業／状態","最終運営金","年度利益","記録内自社販売／売上","シェア","社員／給与","技術／評判","開発／買収","展示首位／アワード／依頼"],COMPANY_IDS.map(id=>{
+      const ids=careerKpiIds(report);
+      const metric=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
+      content='<div class="career-sections"><h3>'+heading+'</h3>'+careerSummaryCharts(report,companies,summaryMetric)+'<div class="career-summary">'+ids.map(id=>{
         const c=companies[id], row=c.last, alive=report.snapshot.some(r=>r[0]===id);
-        return [careerCompanyName(id)+"<br>"+(alive?"継続中":c.eliminated?"買収 "+careerDate(c.eliminated):"消滅時期の詳細なし"),
-          careerMoney(row?.[1]),careerMoney(c.lastYear?.[1][3]),careerField(c.sold)+"台／"+careerMoney(c.revenue)+(row?"<br>引継込み "+careerField(row[11])+"台":""),
-          row?row[8].toFixed(1)+"%":"—",row?careerField(row[5])+"人／"+careerMoney(row[6]):"—",
-          row?careerField(row[7])+"／"+careerField(row[9]):"—",c.developed+"／"+c.bought,c.exhibitions+"／"+c.awards+"／"+c.contracts];
-      }))+'<p>自社販売は記録開始以降の実売。買収で引き継ぐゲーム内累計と区別しています。</p>';
+        const own=id===report.playerId;
+        const status=alive?"継続中":c.eliminated?"買収 "+careerDate(c.eliminated)+"・消滅直前の値":"消滅時期の詳細なし";
+        const recorded=report.missingBefore===null||row||c.initial;
+        const count=(value,unit)=>recorded?'<span class="career-figure">'+careerField(value)+unit+'</span>':"—";
+        const latest=c.lastYear;
+        return '<article class="career-panel career-company-card'+(own?' career-card-own':'')+'"><header><h4>'+
+          careerIdentity(id)+(own?' <span class="career-status">自社</span>':'')+'</h4><span class="career-status">'+status+'</span></header>'+
+          '<dl class="career-primary">'+metric("最終運営金",careerCurrency(row?.[1]))+
+          metric(latest?latest[0]+"年度利益":"最新年度利益",careerCurrency(latest?.[1][3]))+
+          metric("シェア",row?'<span class="career-figure">'+row[8].toFixed(1)+"%</span>":"—")+'</dl>'+
+          '<details><summary>営業実績・経営指標</summary><dl class="career-secondary">'+
+          metric("記録内の自社実売",count(c.sold,"台"))+metric("記録内の自社売上",careerCurrency(recorded?c.revenue:null))+
+          metric("引継込み累計",row?count(row[11],"台"):"—")+
+          metric("社員数",row?count(row[5],"人"):"—")+metric("月給",careerCurrency(row?.[6]))+
+          metric("技術力",row?count(row[7],""):"—")+metric("評判",row?count(row[9],""):"—")+
+          metric("開発",count(c.developed,"機種"))+metric("買収",count(c.bought,"社"))+
+          metric("展示首位",count(c.exhibitions,"件"))+metric("アワード",count(c.awards,"賞"))+
+          metric("達成依頼",count(c.contracts,"件"))+'</dl></details></article>';
+      }).join("")+'</div><p>自社実売・売上は記録開始以降の実績です。引継込み累計には買収で継承した台数も含まれます。</p></div>';
     } else if(view==="trend"){
-      const c=companies[company];
-      const yearCash=report.fiscal.flatMap(([,rows])=>rows.filter(r=>r[0]===company).map(r=>r[8]));
-      content=dropdown+'<p>決算後最低資金 '+careerMoney(yearCash.length?Math.min(...yearCash):null)+' ／ 月末最低資金 '+careerMoney(c.cashMin)+' ／ マイナス '+c.negative+'か月</p>'+
-        '<details open><summary>年度決算</summary>'+careerTable(["年度","売上","元の利益","買収代金加算","通常経営利益","決算後資金"],report.fiscal.flatMap(([y,rows])=>
-          rows.filter(r=>r[0]===company).map(r=>[y,careerMoney(r[1]),careerMoney(r[3]),careerMoney(r[4]),careerMoney(r[5]),careerMoney(r[8])])))+'</details>'+
-        '<details><summary>月末実績</summary>'+careerTable(["年月","資金","年度内売上","年度内利益","シェア","社員","月給","技術","評判"],report.months.flatMap(([at,,rows])=>
-          rows.filter(r=>r[0]===company).map(r=>[careerDate(at),careerMoney(r[1]),careerMoney(r[2]),careerMoney(r[4]),r[8].toFixed(1)+"%",
-            careerField(r[5]),careerMoney(r[6]),careerField(r[7]),careerField(r[9])])))+'</details>';
+      const c=companies[company], chart=careerTrendData(report,trend);
+      const yearCash=report.fiscal.flatMap(([,rows])=>rows.filter(r=>r[0]===company&&Number.isFinite(r[8])).map(r=>r[8]));
+      content=careerSelect("trend","比較する項目",Object.entries(CAREER_TRENDS).map(([id,[name]])=>[id,name]),trend)+
+        careerSeriesChart(chart.title,chart.entries,careerCompanySeries(COMPANY_IDS),chart.options)+
+        careerDetails("年度決算・月末実績の詳細",dropdown+'<p>決算後最低資金 '+careerMoney(yearCash.length?Math.min(...yearCash):null)+
+          ' ／ 月末最低資金 '+careerMoney(c.cashMin)+' ／ マイナス '+c.negative+'か月</p>'+
+          careerDetails("年度決算",careerTable(["年度","売上","元の利益","買収代金加算","通常経営利益","決算後資金"],report.fiscal.flatMap(([y,rows])=>
+            rows.filter(r=>r[0]===company).map(r=>[y,careerMoney(r[1]),careerMoney(r[3]),careerMoney(r[4]),careerMoney(r[5]),careerMoney(r[8])]))))+
+          careerDetails("月末実績",careerTable(["年月","資金","年度内売上","年度内利益","シェア","社員","月給","技術","評判"],report.months.flatMap(([at,,rows])=>
+            rows.filter(r=>r[0]===company).map(r=>[careerDate(at),careerMoney(r[1]),careerMoney(r[2]),careerMoney(r[4]),careerNumber(r[8],"%"),
+              careerField(r[5]),careerMoney(r[6]),careerField(r[7]),careerField(r[9])])))),' data-career-company-details');
     } else if(view==="products"){
-      const metric={sold:p=>p.sold,revenue:p=>p.revenue,gross:p=>p.gross,specs:p=>p.last?.slice(7,11).reduce((a,b)=>a+b,0)??0};
-      content='<label>並べ替え <select data-career-order>'+Object.entries({sold:"販売台数",revenue:"売上",gross:"推計粗利",specs:"4性能合計"}).map(([k,v])=>
-        '<option value="'+k+'"'+(k===order?' selected':'')+'>'+v+'</option>').join("")+'</select></label>'+
-        careerTable(["製品／企業","BIT／用途","実売／売上","推計粗利","4性能","開発／初生産／初実売／最終生産／終了","改良／受賞"],
-          products.sort((a,b)=>metric[order](b)-metric[order](a)||a.id-b.id).map(p=>[
-            escapeHtml(p.meta[2])+"<br>"+careerCompanyName(p.meta[0])+" #"+p.id,p.meta[3]+"／"+escapeHtml(p.meta[4]??""),
-            careerField(p.sold)+"／"+careerMoney(p.revenue),careerMoney(p.gross),p.last?.slice(7,11).join("／")??"—",
-            [p.meta[5],p.production,p.first,p.lastProduction,p.end].map(careerDate).join("／"),p.improvements+"／"+p.awards
-          ]))+'<p>粗利は販売時の原価による推計です。</p>';
+      const metric={
+        sold:["販売台数","台",p=>p.sold],revenue:["売上","円",p=>p.revenue],gross:["推計粗利","円",p=>p.gross],
+        specs:["4性能合計","",p=>p.last?.slice(7,11).reduce((a,b)=>a+b,0)??null]
+      };
+      const [title,unit,get]=metric[order]??metric.sold;
+      const sorted=products.sort((a,b)=>(get(b)??-Infinity)-(get(a)??-Infinity)||a.id-b.id);
+      const preset=p=>escapeHtml(getPresetSpec(p.meta[4])?.label??MARKET_SEGMENTS_CONFIG.segments[p.meta[4]]?.label??(p.meta[4]==="balanced"?"バランス":"用途不明"));
+      const identity=(p,i)=>'<b>'+(i+1)+'位　'+escapeHtml(p.meta[2])+'</b><small>'+careerCompanyName(p.meta[0])+' ／ '+p.meta[3]+'BIT ／ '+preset(p)+'</small>';
+      const top=sorted.slice(0,10).map((p,i)=>({label:identity(p,i),value:get(p),color:COMPANY_COLORS[p.meta[0]]}));
+      content=careerSelect("order","並べ替え",Object.entries(metric).map(([id,[label]])=>[id,label]),order)+
+        careerBarChart(title+"・上位10機種",top,unit)+
+        (order==="gross"?'<p>推計粗利は販売時の原価を用いた製品単位の推計です。</p>':"")+
+        careerDetails("全製品の詳細（"+products.length+"機種）",careerTable(["製品／企業","BIT／用途","実売／売上","推計粗利","4性能","開発／初生産／初実売／最終生産／終了","改良／受賞"],
+          sorted.map(p=>[careerProse(escapeHtml(p.meta[2])+"<br>"+careerCompanyName(p.meta[0])),p.meta[3]+"BIT／"+preset(p),
+           careerField(p.sold)+"台<br>"+careerMoney(p.revenue),careerMoney(p.gross),p.last?.slice(7,11).join("／")??"—",
+           [p.meta[5],p.production,p.first,p.lastProduction,p.end].map(careerDate).join(" ／ "),p.improvements+"／"+p.awards]))+
+          '<p>粗利は販売時の原価による推計です。</p>');
     } else if(view==="actions"){
       const c=companies[company], total=Object.values(c.byAction).reduce((a,b)=>a+b,0);
       const acts=Object.fromEntries(Object.values(ACTION_META).map(x=>[x.cmd,x.label]));
       const yearly={};
       for(const [at,id,cmd] of report.actions)if(id===company){
-        const y=Math.floor(at/12)-(at%12<3?1:0);
+        const y=careerFiscalYear(at);
         const one=yearly[y]??={};one[cmd]=(one[cmd]??0)+1;
       }
-      content=dropdown+'<p>消費手番 '+total+' ／ 生産1手平均 '+careerField(c.produced&&c.byAction[5]?c.produced/c.byAction[5]:null)+
-        '台 ／ 達成依頼 '+c.contracts+'件（手番外）</p>'+
-        careerTable(["コマンド","通算","比率"],Object.entries(c.byAction).map(([cmd,n])=>[escapeHtml(acts[cmd]??cmd),n,(n/total*100).toFixed(1)+"%"]))+
-        '<details><summary>年度別行動</summary>'+careerTable(["年度","コマンド","回数","年度内比率"],Object.entries(yearly).flatMap(([y,counts])=>{
-          const sum=Object.values(counts).reduce((a,b)=>a+b,0);
-          return Object.entries(counts).map(([cmd,n])=>[y,escapeHtml(acts[cmd]??cmd),n,(n/sum*100).toFixed(1)+"%"]);
-        }))+'</details>';
+      content=careerActionCompare(report,actionYear,acts)+
+        careerDetails("個社の手番・依頼の詳細",dropdown+'<p>消費手番 '+total+' ／ 生産1手平均 '+
+          (c.byAction[5]?careerField((c.produced??0)/c.byAction[5])+"台":"—")+' ／ 達成依頼 '+c.contracts+'件（手番外）</p>'+
+          careerTable(["コマンド","通算","比率"],Object.entries(c.byAction).map(([cmd,n])=>[escapeHtml(acts[cmd]??"その他の行動"),n,(n/total*100).toFixed(1)+"%"]))+
+          careerDetails("年度別行動",careerTable(["年度","コマンド","回数","年度内比率"],Object.entries(yearly).flatMap(([y,counts])=>{
+            const sum=Object.values(counts).reduce((a,b)=>a+b,0);
+            return Object.entries(counts).map(([cmd,n])=>[y,escapeHtml(acts[cmd]??"その他の行動"),n,(n/sum*100).toFixed(1)+"%"]);
+          }))),' data-career-company-details');
     } else {
-      const totals=MARKET_SEGMENT_IDS.map((id,i)=>{
-        const a=report.months.reduce((sum,[,m])=>sum.map((n,j)=>n+m[i*4+j]),[0,0,0]);
-        return [MARKET_SEGMENTS_CONFIG.segments[id].label,...a.map(n=>careerField(n))];
-      });
-      content=careerTable(["部門","確定需要","実売","未充足"],totals)+
-        '<details open><summary>買収・受賞・イベント</summary>'+careerTable(["年月","企業","出来事"],
-         [...report.acquisitions.map(([at,id,target])=>[at,id,careerCompanyName(target)+"を買収"]),
-          ...report.events.map(([at,id,kind,label])=>[at,id,escapeHtml(kind+" "+label)])].sort((a,b)=>b[0]-a[0]).map(([at,id,msg])=>
-          [careerDate(at),careerCompanyName(id),msg]))+'</details>'+
-        '<details><summary>BIT解禁</summary>'+[32,64].map(bits=>{const row=getBitUnlockInfo(bits);return '<p>'+row.year+'年'+row.month+'月 '+bits+'BIT</p>';}).join("")+'</details>';
+      content=careerMarketChart(report,marketSector)+careerTimeline(report,timeline,timelineCompany);
     }
-    return tools+intro+content;
+    return tools+intro+'<div class="career-report-page">'+content+'</div>';
+  }
+
+  function careerUpdateOption(event, options, draw) {
+    const name=event.target.dataset.careerOption;
+    if(!name)return;
+    options[name]=name==="company"?Number(event.target.value):event.target.value;
+    draw();
+    if(name==="company"){
+      const detail=event.currentTarget.querySelector("[data-career-company-details]");
+      if(detail)detail.open=true;
+    }
+    event.currentTarget.querySelector('[data-career-option="'+name+'"]')?.focus({preventScroll:true});
+  }
+
+  function careerMountPane(pane, report, initial="summary", options={}, selectTab=()=>{}) {
+    let view=initial;
+    const draw=()=>{
+      pane.innerHTML=careerPane(report,view,options);
+      careerActivate(pane);
+    };
+    pane.onclick=event=>{
+      const selected=event.target.closest("[data-career-tab]");
+      if(!selected)return;
+      view=selected.dataset.careerTab;
+      selectTab(view);
+      draw();
+      pane.querySelector('[data-career-tab="'+view+'"]')?.focus({preventScroll:true});
+    };
+    pane.onchange=event=>careerUpdateOption(event,options,draw);
+    draw();
   }
 
   function downloadCareer(key=null) {
@@ -25685,38 +26267,37 @@
   }
 
   function openCareerModal(initial="summary", snapshotKey=null) {
-    let tab=initial, key=snapshotKey, company=engine.PM, order="sold";
-    const show=()=>openModal(tab==="rank"?"総合経営順位":"経営レポート",
-      '<div id="careerPane"></div>',{dialogue:{message:"これまでの経営成績をご確認いただけます。"},
-        onReady:()=>{
-          const pane=$("careerPane");
-          const draw=()=>{
-            const v=engine.career.victory;
-            const rank=tab==="rank";
-            pane.innerHTML='<div class="career-toolbar"><button type="button" class="ui-btn sm" data-career-tab="'+(rank?"summary":"rank")+'">'+
-              (rank?"経営レポート":"総合経営順位")+'</button>'+
-              '<label>記録 <select data-career-cut><option value="">現在</option>'+
-              [["award","2000年成績"],["conquest","全社制覇"],["gameOver","GAME OVER"]].filter(([k])=>engine.career.moments[k]||(k==="award"&&v?.stage==="missing")).map(([k,t])=>
-                '<option value="'+k+'"'+(key===k?' selected':'')+'>'+t+'</option>').join("")+
-              '</select></label><button type="button" class="ui-btn sm" data-career-download>分析JSON</button></div>'+
-              (key==="award"&&!v?.result?careerRankingHTML(null,"") : rank?careerRankingHTML(key==="award"?v?.result:careerRanking(engine),key==="award"?"2000年の確定成績":"暫定評価"):
-                careerPane(careerReport(engine,key),tab,company,order));
-          };
-          pane.onclick=event=>{
-            const button=event.target.closest("button");
-            if(button?.dataset.careerTab){tab=button.dataset.careerTab;draw();}
-            if(button?.hasAttribute("data-career-download"))downloadCareer(key);
-          };
-          pane.onchange=event=>{
-            const el=event.target;
-            if(el.hasAttribute("data-career-cut")){key=el.value||null;if(key==="award")tab="rank";}
-            if(el.hasAttribute("data-career-company"))company=Number(el.value);
-            if(el.hasAttribute("data-career-order"))order=el.value;
-            draw();
-          };
-          draw();
-        }});
-    show();
+    let rank=initial==="rank", key=snapshotKey, tab=rank?"summary":initial;
+    const options={};
+    openModal(rank?"総合経営順位":"経営レポート",'<div id="careerPane"></div>',{
+      dialogue:{message:"これまでの経営成績をご確認いただけます。"},
+      onReady:()=>{
+        const pane=$("careerPane");
+        const draw=()=>{
+          const v=engine.career.victory;
+          pane.innerHTML='<div class="career-toolbar career-report-top"><button type="button" class="ui-btn sm" data-career-toggle>'+
+            (rank?"経営レポート":"総合経営順位")+'</button>'+
+            '<label>記録 <select data-career-cut><option value="">現在</option>'+
+            [["award","2000年成績"],["conquest","全社制覇"],["gameOver","GAME OVER"]].filter(([k])=>engine.career.moments[k]||(k==="award"&&v?.stage==="missing")).map(([k,t])=>
+              '<option value="'+k+'"'+(key===k?' selected':'')+'>'+t+'</option>').join("")+
+            '</select></label><button type="button" class="ui-btn sm" data-career-download>分析JSON</button></div>'+
+            (key==="award"&&!v?.result?careerRankingHTML(null,""):rank?
+              careerRankingHTML(key==="award"?v?.result:careerRanking(engine),key==="award"?"2000年の確定成績":"暫定評価"):
+              '<div data-career-report></div>');
+          const reportPane=pane.querySelector("[data-career-report]");
+          if(reportPane)careerMountPane(reportPane,careerReport(engine,key),tab,options,selected=>{tab=selected;});
+        };
+        pane.onclick=event=>{
+          const button=event.target.closest("button");
+          if(button?.hasAttribute("data-career-toggle")){rank=!rank;draw();pane.querySelector("[data-career-toggle]").focus({preventScroll:true});}
+          if(button?.hasAttribute("data-career-download"))downloadCareer(key);
+        };
+        pane.onchange=event=>{
+          if(event.target.hasAttribute("data-career-cut")){key=event.target.value||null;draw();pane.querySelector("[data-career-cut]").focus({preventScroll:true});}
+        };
+        draw();
+      }
+    });
   }
 
   function renderCareerBeat() {
@@ -25728,48 +26309,36 @@
     annualDialog.classList.toggle("annual-results-visible",visible);
     let text="2000年 総合経営大賞を開会します。";
     let mood="normal";
+    board.classList.toggle("career-ranking-reveal",step===4);
     if(step>=1&&step<=3) {
-      const i=step-1, high=Math.max(0,...result.rows.map(r=>r.points[i]));
-      const winners=high>0?result.rows.filter(r=>Math.abs(r.points[i]-high)<=1e-9):[];
-      text=CAREER_SCORE_LABELS[i]+"部門"+(winners.length?"は "+winners.map(r=>COMPANY_NAMES[r.id]).join("・")+" です。":"に該当する企業はありません。");
-      mood=winners.some(r=>r.id===engine.PM)?"happy":"normal";
-      board.innerHTML='<h3>'+CAREER_SCORE_LABELS[i]+'部門</h3>'+careerTable(["首位企業","実数","評価点"],winners.map(r=>[
-        '<canvas width="90" height="12" class="career-logo" data-career-logo="'+r.id+'"></canvas> <span class="annual-company" style="--company:'+COMPANY_COLORS[r.id]+'">'+careerCompanyName(r.id)+'</span>',
-        i===1?r.metric[i].toFixed(2)+"%":careerMoney(r.metric[i]),r.points[i].toFixed(2)
-      ]))+(winners.length?'':'<p>該当なし</p>');
+      const announcement=careerDepartmentHTML(result,step);
+      text=announcement.speech;
+      mood=announcement.ownAward?"happy":"normal";
+      board.innerHTML=announcement.html;
     } else if(step===4) {
-      const winners=result.rows.filter(r=>r.rank===1);
-      mood=winners.some(r=>r.id===engine.PM)?"happy":"normal";
-      text="総合優勝は "+winners.map(r=>COMPANY_NAMES[r.id]).join("・")+" です。おめでとうございます！";
-      board.innerHTML=careerRankingHTML(result,"総合順位");
+      const announcement=careerRankPresentation(result,annualView.careerRankIndex??0);
+      text=announcement.speech;
+      mood=announcement.ownAward?"happy":"normal";
+      board.innerHTML=announcement.html;
     } else if(step===5){
       text="これまでの経営を振り返りましょう。";
-      board.innerHTML='<button type="button" class="ui-btn sm" id="careerCeremonyDownload">分析JSON</button>'+
-        '<div id="careerCeremonyPane">'+careerPane(careerReport(engine,"award"),"summary")+'</div>';
+      board.innerHTML='<div id="careerCeremonyPane"></div>'+
+        '<div class="career-ceremony-export"><button type="button" class="ui-btn sm" id="careerCeremonyDownload">分析JSON</button></div>';
       $("careerCeremonyDownload").onclick=()=>downloadCareer("award");
-      const pane=$("careerCeremonyPane");
-      let tab="summary", company=engine.PM, order="sold";
-      const refresh=()=>{pane.innerHTML=careerPane(careerReport(engine,"award"),tab,company,order);};
-      pane.onclick=event=>{const picked=event.target.closest("button")?.dataset.careerTab;if(picked){tab=picked;refresh();}};
-      pane.onchange=event=>{
-        const el=event.target;
-        if(el.hasAttribute("data-career-company"))company=Number(el.value);
-        if(el.hasAttribute("data-career-order"))order=el.value;
-        refresh();
-      };
+      careerMountPane($("careerCeremonyPane"),careerReport(engine,"award"));
     } else if(step===6){
       text="成績発表を閉会します。引き続き経営を続けられます。";
-      board.innerHTML=careerRankingHTML(result,"総合順位");
+      board.innerHTML='<div class="career-panel"><h3>閉会</h3><p>総合経営大賞の発表を終了しました。</p></div>';
     }
-    board.querySelectorAll("[data-career-logo]").forEach(canvas=>drawDotLogo(canvas,Number(canvas.dataset.careerLogo)));
+    careerPaintLogos(board);
     board.scrollTop=0;
     const all=$("annualAll");
-    all.hidden=all.disabled=!(annualView.ready&&step>=1&&step<=3);
+    all.hidden=all.disabled=true;
     $("annualNext").textContent=step===6?"経営に戻る":"次へ";
     setModalDialogue({message:text,mood,animate:true});
   }
 
-  function advanceCareerBeat(all) {
+  function advanceCareerBeat() {
     const v=engine.career.victory;
     if(v.step===6){
       const view=annualView;
@@ -25787,7 +26356,16 @@
       },duration);
       return;
     }
-    v.step=all?4:v.step+1;
+    if(v.step===4){
+      const idx=annualView.careerRankIndex??0;
+      if(idx+1<careerRankReveals(v.result.rows).length){
+        annualView.careerRankIndex=idx+1;
+        renderCareerBeat();
+        $("annualNext").focus({preventScroll:true});
+        return;
+      }
+    }
+    v.step++;
     engine.lastTurnSnapshot=engine.captureSnapshot();
     saveAutosave();
     renderCareerBeat();
@@ -25801,7 +26379,6 @@
   }
 
   function canRevealAnnualAll(view) {
-    if(view?.notice.kind==="career")return view.ready&&engine.career.victory.step>=1&&engine.career.victory.step<=3;
     return !!view?.ready && view.notice.kind === "awards" && view.notice.stage === "results" &&
       annualPresentationPhase(view.notice) === "board" && view.notice.revealed < view.notice.rows.length;
   }
@@ -25883,7 +26460,7 @@
     if (!view?.ready || (all && !canRevealAnnualAll(view)) ||
         event.repeat || event.detail > 1 || event.timeStamp - view.lastClick < annualTiming.repeat) return;
     view.lastClick = event.timeStamp;
-    if(view.notice.kind==="career")return advanceCareerBeat(all);
+    if(view.notice.kind==="career")return advanceCareerBeat();
     if (modalDialogue?.index < modalDialogue?.message.length) {
       stopModalTyping();
       modalDialogue.index = modalDialogue.message.length;
@@ -25936,6 +26513,9 @@
       '<footer class="annual-actions">' + annualButton("annualNext", "次へ") + annualButton("annualAll", "一括発表", true) + '</footer>',
       { role: "secretary", hideHeaderClose: true, dialogue: { message: "" } });
     $("annualNext").onclick = event => advanceAnnualBeat(event);
+    if (career) $("annualNext").onkeydown = event => {
+      if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+    };
     $("annualAll").onclick = event => advanceAnnualBeat(event, true);
     const black = annualMotionTime(annualTiming.black), venue = annualMotionTime(annualTiming.venue);
     if (awards) audio.setAnnualFade(0, black);

@@ -2906,6 +2906,190 @@
     }
     .annual-venue.annual-career .annual-artwork { position:absolute; inset:0; object-fit:cover; }
   }
+  .annual-career .career-opening-title[hidden] { display:none; }
+  .annual-career .career-opening-title {
+    position:absolute; inset:0; display:grid; place-content:center; margin:0;
+    text-align:center; pointer-events:none; color:#fff3d2;
+    background:linear-gradient(transparent 15%, rgb(8 15 28 / .56) 50%, transparent 85%);
+  }
+  .career-opening-title strong {
+    display:block; border-block:1px solid rgb(255 221 151 / .72); padding:.2em .38em .26em;
+    font-family:"Yu Mincho", "Hiragino Mincho ProN", serif; font-weight:800;
+    font-size:clamp(32px, 7vw, 86px); letter-spacing:.09em; line-height:1.22;
+    text-shadow:0 2px 12px #070a11, 0 2px 2px #2d1b13;
+  }
+  .annual-venue.annual-career #annualResults.career-basic-fixed:not([hidden]) {
+    display:grid; inset:4% 4%; padding:0; background:none; overflow:visible;
+    scrollbar-gutter:auto; animation:none;
+  }
+  .career-basic-board {
+    display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:clamp(4px, 1dvh, 10px);
+    margin:0; padding:0; min-height:0; list-style:none;
+  }
+  .career-basic-row {
+    display:grid; grid-template-columns:minmax(0,.89fr) minmax(0,2.11fr); align-items:stretch; min-height:0;
+    border:1px solid #7d775b; border-radius:6px;
+    background:linear-gradient(100deg,rgb(15 27 48 / .97),rgb(26 43 67 / .92));
+    box-shadow:0 2px 8px rgb(6 13 25 / .4);
+  }
+  .career-basic-label {
+    display:grid; align-content:center; gap:2px; min-width:0;
+    padding:2px clamp(5px, 2vw, 24px); border-inline-end:1px solid #675b43; color:#fff1cb;
+  }
+  .career-basic-label strong { font-size:clamp(18px, 2.55vw, 34px); line-height:1.18; }
+  .career-basic-label small { color:#d7c8a3; font-size:clamp(11px, 1.25vw, 16px); }
+  .career-basic-result {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    gap:3px clamp(4px, 1.4vw, 18px); padding:2px clamp(6px, 1.6vw, 20px); min-width:0;
+    color:#fcf9f0; font-size:clamp(13px, 1.7vw, 24px); line-height:1.18;
+  }
+  .career-basic-result > .career-company { gap:3px 8px; min-width:0; }
+  .career-basic-result .career-logo { width:clamp(43px, 6vw, 86px); flex:none; }
+  .career-basic-numbers {
+    display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; gap:2px 12px;
+    text-align:right; min-width:0;
+  }
+  .career-basic-numbers .career-rank-score { color:#ffdf94; }
+  .career-basic-result.career-basic-tied { grid-template-columns:minmax(0,1fr); align-content:center; }
+  .career-basic-tied .career-basic-companies { display:flex; flex-wrap:wrap; gap:1px 12px; }
+  .career-basic-tied .career-company { font-size:clamp(12px, 1.35vw, 19px); white-space:nowrap; }
+  .career-basic-tied .career-logo { width:clamp(23px, 3vw, 46px); }
+  .career-basic-tied .career-basic-numbers { justify-content:flex-start; }
+  @media (max-width:680px) {
+    .annual-venue.annual-career #annualResults.career-basic-fixed:not([hidden]) { inset:2% 3%; }
+    .career-basic-row { grid-template-columns:minmax(0,.9fr) minmax(0,2.1fr); }
+    .career-basic-label { padding-inline:7px; }
+    .career-basic-result { grid-template-columns:minmax(0,1fr); align-content:center; }
+    .career-basic-result > .career-company { font-size:15px; }
+    .career-basic-numbers { justify-content:flex-start; }
+    .career-basic-tied .career-basic-companies { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px 4px; }
+    .career-basic-tied .career-company {
+      display:flex; flex-wrap:nowrap; align-items:center; gap:2px; min-width:0; white-space:normal;
+      font-size:11px; line-height:1.08; overflow-wrap:anywhere;
+    }
+  }
+  @media (max-width:680px) {
+    .career-basic-tied .career-logo { width:16px; }
+    .career-basic-tied .career-company:has([data-career-logo="5"]) { grid-column:span 2; }
+  }
+  @media (min-width:681px) and (max-height:600px) {
+    .career-basic-label strong { font-size:clamp(18px, 4dvh, 24px); }
+    .career-basic-result { font-size:clamp(12px, 3dvh, 16px); }
+    .career-basic-tied .career-company { font-size:clamp(11px, 2.7dvh, 14px); }
+  }
+
+  .annual-venue.annual-career #annualResults.career-special-fixed:not([hidden]) {
+    display:grid; grid-template-rows:minmax(0,1fr); inset:4% 4%; padding:0; background:none;
+    overflow:visible; scrollbar-gutter:auto; animation:none;
+  }
+  .annual-venue.annual-career.career-special-dialogue #modalMsgMain {
+    white-space:pre-line;
+  }
+  .career-special-board {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(5,minmax(0,1fr));
+    gap:clamp(4px, 1dvh, 10px); list-style:none; margin:0; padding:0; min-height:0;
+  }
+  .career-special-cell {
+    display:grid; grid-template-rows:auto minmax(0,1fr); min-width:0; min-height:0;
+    border:1px solid #7d775b; border-radius:6px;
+    background:linear-gradient(100deg,rgb(15 27 48 / .97),rgb(26 43 67 / .92));
+    box-shadow:0 2px 8px rgb(6 13 25 / .4);
+  }
+  .career-special-cell:last-child { grid-column:1 / -1; }
+  .career-special-label {
+    display:flex; align-items:baseline; justify-content:space-between; gap:3px; min-width:0;
+    margin:0; padding:4px clamp(5px, 1.4vw, 18px) 3px; border-bottom:1px solid #675b43;
+    color:#fff1cb; font-size:clamp(15px, 1.66vw, 23px); line-height:1.15;
+  }
+  .career-special-label small { flex:none; white-space:nowrap; color:#d7c8a3; font-size:clamp(10px, 1.1vw, 15px); }
+  .career-special-result {
+    display:grid; align-content:center; min-width:0; min-height:0;
+    padding:2px clamp(5px, 1.4vw, 18px); color:#fcf9f0;
+    font-size:clamp(13px, 1.4vw, 20px); line-height:1.16;
+  }
+  .career-special-single, .career-special-individual {
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1px 9px; min-width:0;
+  }
+  .career-special-numbers { display:inline-flex; gap:4px 10px; align-items:baseline; white-space:nowrap; }
+  .career-special-numbers .career-rank-score { color:#ffdf94; }
+  .career-special-result .career-logo { width:clamp(29px, 4.8vw, 72px); flex:none; }
+  .career-special-winners, .career-special-multiple { display:grid; gap:2px; min-width:0; }
+  .career-special-winners .career-company, .career-special-multiple .career-company { min-width:0; }
+  .career-special-companies { display:flex; flex-wrap:wrap; gap:1px 8px; }
+  .career-special-companies .career-company, .career-special-individual .career-company {
+    font-size:clamp(11px,1.18vw,16px);
+  }
+  .career-special-companies .career-logo, .career-special-individual .career-logo { width:clamp(17px,2vw,38px); }
+  .career-special-multiple .career-special-numbers { font-size:clamp(11px,1.18vw,16px); }
+  @media (max-width:680px) {
+    .annual-venue.annual-career #annualResults.career-special-fixed:not([hidden]) { inset:2% 3%; }
+    .annual-venue.annual-career.career-special-dialogue #modalMsgMain { line-height:1.28; }
+    .career-special-label { font-size:clamp(11px,3.4vw,16px); padding:3px 4px 2px; }
+    .career-special-label small { font-size:10px; }
+    .career-special-result { padding-inline:4px; }
+    .career-special-single { gap:3px 6px; }
+    .career-special-single .career-company { column-gap:4px; }
+    .career-special-single .career-logo { width:25px; }
+    .career-special-companies {
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px 2px;
+    }
+    .career-special-companies .career-company {
+      display:grid; gap:1px; justify-items:start; white-space:nowrap; font-size:10px; line-height:1.06;
+    }
+    .career-special-companies .career-company:has([data-career-logo="5"]) { grid-column:span 2; }
+    .career-special-companies .career-logo { width:16px; }
+    .career-special-winners .career-special-numbers { font-size:11px; }
+    .career-special-individual .career-company { column-gap:2px; }
+    .career-special-individual .career-logo { width:14px; }
+    .career-special-multiple .career-special-numbers { column-gap:4px; }
+  }
+  @media (min-width:681px) and (max-height:600px) {
+    .career-special-label { font-size:clamp(13px,2.7dvh,17px); padding-block:2px; }
+    .career-special-result { font-size:clamp(11px,2.5dvh,15px); }
+  }
+
+  .annual-venue.annual-career #annualResults.career-final-fixed:not([hidden]) {
+    display:grid; grid-template-rows:minmax(0,1fr); inset:4% 4%; padding:0; background:none;
+    overflow:visible; scrollbar-gutter:auto; animation:none;
+  }
+  .career-final-ranks {
+    display:grid; grid-template-rows:repeat(var(--career-rank-count),minmax(0,1fr)); gap:clamp(4px,1dvh,10px);
+    list-style:none; min-height:0; margin:0; padding:0;
+  }
+  .career-final-row {
+    display:grid; grid-template-columns:minmax(2.5em,.55fr) minmax(0,2fr) minmax(4.7em,1fr);
+    align-items:center; gap:4px clamp(5px,2vw,26px); min-width:0; min-height:0;
+    padding:3px clamp(8px,2vw,26px); border:1px solid #7d775b; border-radius:6px;
+    background:linear-gradient(100deg,rgb(15 27 48 / .97),rgb(26 43 67 / .92));
+    box-shadow:0 2px 8px rgb(6 13 25 / .4);
+    font-size:clamp(15px,2.12vw,28px);
+  }
+  .career-final-row.career-final-champion {
+    background:linear-gradient(100deg,#614520,#2f2418); border-color:#d7a956;
+  }
+  .career-final-place { color:#fff1cb; font-size:clamp(23px,4vw,53px); line-height:1; white-space:nowrap; }
+  .career-final-identity { min-width:0; }
+  .career-final-identity .career-company { gap:2px clamp(4px,1vw,12px); line-height:1.2; }
+  .career-final-identity .career-logo { width:clamp(34px,7vw,106px); flex:none; }
+  .career-final-points { text-align:right; white-space:nowrap; color:#ffdf94; font-variant-numeric:tabular-nums; }
+  .annual-career .career-closing-title {
+    justify-items:center; gap:clamp(6px,1.4dvh,16px); padding:4% 6%;
+    font-family:"Yu Mincho","Hiragino Mincho ProN",serif; font-weight:800;
+    text-shadow:0 2px 10px #070a11, 0 1px 2px #2d1b13;
+  }
+  .career-opening-title.career-closing-title > strong {
+    font-size:clamp(32px,8vw,92px); letter-spacing:.06em; padding:.11em .38em .16em;
+  }
+  .career-closing-kicker { font-size:clamp(15px,2.5vw,31px); }
+  .career-closing-caption { font-size:clamp(17px,3vw,37px); }
+  .career-closing-summary { font-size:clamp(14px,2vw,27px); }
+  @media (max-width:680px) {
+    .annual-venue.annual-career #annualResults.career-final-fixed:not([hidden]) { inset:2% 3%; }
+    .career-final-row { grid-template-columns:minmax(2.7em,.76fr) minmax(0,1.55fr) minmax(4.7em,1fr); }
+    .career-final-identity .career-company { font-size:15px; }
+    .annual-venue.annual-career.career-finale-dialogue #modalMsgMain { line-height:1.28; }
+  }
+
   .career-toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:5px 0; }
   .career-table-wrap { max-width:100%; overflow-x:auto; margin:6px 0 10px; }
   .career-scroll-hint { display:none; margin:4px 0; font-size:12px; }
@@ -2935,6 +3119,14 @@
     --career-winner:#49381f; --career-own:#233e5c;
     overflow:auto;
   }
+  .career05h-bar { display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--career-subtle); }
+  .career05h-bar > span { display:block; background:#397db5; }
+  .career05h-bar > span + span { background:#e6aa51; }
+  .career05h-breakdown { display:grid; gap:4px; margin-block:8px; }
+  .career05h-breakdown > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px;
+    padding:4px 0; border-bottom:1px solid var(--career-line); }
+  .career05h-breakdown dd { margin:0; min-width:0; overflow-wrap:anywhere; }
+  .career05h-breakdown strong { white-space:nowrap; }
   #careerPane h3, .career-ceremony-board h3 { margin:4px 0 6px; font-size:1.12em; line-height:1.25; }
   #careerPane p, .career-ceremony-board p { margin:5px 0 8px; }
   .career-ceremony-board details { font-size:inherit; }
@@ -5242,8 +5434,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-05G-PRODUCTION-AND-WORKFORCE-EFFICIENCY-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-05F2-CEREMONY-AND-REPORT-PRESENTATION-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-05H-FINAL-SCORE-AND-AWARD-CEREMONY-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-05H3-CEREMONY-UI-POLISH-FINAL-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -13059,6 +13251,123 @@
       moments:{}, victory:null };
   }
 
+  const FINAL_BASIC = [
+    ["運営資金",35,"今年の決算を終え、最も多くの運営資金を持つ企業に贈られる賞です。","money"],
+    ["市場シェア",30,"国内パソコン市場で、最も大きなシェアを獲得した企業を表彰します。","share"],
+    ["技術力",15,"長年の研究開発を通じて、最も高い技術力に到達した企業に贈られる賞です。","tech"],
+    ["企業評判",10,"直近3年間を平均して、最も高い評判を維持した企業を表彰します。","reputation"],
+    ["社員数",10,"こちらは直近3年間を平均して、最も社員の多かった企業に贈られる賞です。","staff"]
+  ];
+  const FINAL_SPECIAL = [
+    ["企業買収賞",10,"競争を勝ち抜き、他社との企業統合を成し遂げた企業を表彰します。","acquisitions"],
+    ["展示会最多受賞賞",5,"夏のパソコン展示会で、審査部門の首位を最も多く獲得した企業に贈る賞です。","exhibition"],
+    ["PCアワード最多受賞賞",5,"歴代の年間PCアワードで、最も多くの賞に輝いた企業を表彰します。","pcAwards"],
+    ["最多グランプリ賞",5,"年間PCアワードの最高賞、グランプリを最も多く獲得した企業に贈る賞です。","grandPrix"],
+    ["最多製品開発賞",5,"これまでに最も多くの新製品を開発した企業を表彰します。","development"],
+    ["最多製品改良賞",5,"製品の改良を最も多く手がけた企業に贈られる賞です。","improvement"],
+    ["技術発展賞",5,"創業時から今日まで、最も大きく技術力を伸ばした企業を表彰します。","techGrowth"],
+    ["市場開拓賞",5,"創業時から今日まで、最も大きく市場シェアを伸ばした企業に贈る賞です。","shareGrowth"],
+    ["累計販売台数賞",5,"創業から今日まで、自社で最も多くのパソコンを販売した企業を表彰します。","sales"]
+  ];
+  const FINAL_AVERAGE_START=CAREER_AWARD-36;
+  const FINAL_SPECIAL_INTRO=FINAL_BASIC.length*4+1;
+  const FINAL_RANK_START=FINAL_SPECIAL_INTRO+FINAL_SPECIAL.length*4+1;
+
+  function finalCareerScores(values) {
+    if(!values.length)return [];
+    const maxFor = key => values[0][key].map((_,i)=>Math.max(0,...values.map(row=>row[key][i]??0)));
+    const basicMax=maxFor("metric"), specialMax=maxFor("special");
+    const sum = values => values.reduce((n,v)=>n+(v??0),0);
+    const rows=values.map(({id,metric,special})=>{
+      const points=metric.map((v,i)=>v===null?null:basicMax[i]>0?Math.max(0,v)/basicMax[i]*FINAL_BASIC[i][1]:0);
+      const bonus=special.map((v,i)=>v===null?null:i===0?v*FINAL_SPECIAL[i][1]:
+        v>0&&v===specialMax[i]?FINAL_SPECIAL[i][1]:0);
+      const basic=sum(points), extra=sum(bonus);
+      return {id,metric,special,points,bonus,basic,extra,total:basic+extra,rank:0};
+    });
+    rows.sort((a,b)=>b.total-a.total||b.basic-a.basic||b.metric[0]-a.metric[0]||
+      b.metric[1]-a.metric[1]||b.metric[2]-a.metric[2]||a.id-b.id);
+    rows.forEach((row,i)=>row.rank=i+1);
+    return rows;
+  }
+
+  function finalCareerResult(snapshot, career) {
+    const ids=snapshot.map(row=>row[0]);
+    const monthly=new Map(career.months.filter(([at])=>at>=CAREER_START&&at<CAREER_AWARD)
+      .map(([at,,companies,products])=>[at,{companies:new Map(companies.map(row=>[row[0],row])),products}]));
+    const averageMonths=[...monthly].filter(([at,m])=>at>=FINAL_AVERAGE_START&&ids.every(id=>{
+      const row=m.companies.get(id);
+      return Number.isFinite(row?.[5])&&Number.isFinite(row?.[9]);
+    })).map(([at])=>at).sort((a,b)=>a-b);
+    const lifetimeComplete=!career.legacy&&career.start===CAREER_START&&monthly.size===CAREER_AWARD-CAREER_START;
+    const values=snapshot.map(current=>{
+      const [id,cash]=current;
+      const average=i=>averageMonths.length?averageMonths.reduce((sum,at)=>sum+monthly.get(at).companies.get(id)[i],0)/averageMonths.length:null;
+      const start=!career.legacy?career.initial.find(row=>row[0]===id):null;
+      const special=Array(9).fill(null);
+      if(lifetimeComplete) {
+        const own=(at,cid)=>cid===id&&at>=CAREER_START&&at<CAREER_AWARD;
+        const awards=career.notes.filter(([at,cid,kind])=>own(at,cid)&&kind==="pcAward");
+        special[0]=career.purchases.filter(([at,buyer])=>own(at,buyer)).length;
+        special[1]=career.notes.reduce((total,[at,cid,kind,,wins])=>total+(own(at,cid)&&kind==="exhibition"?wins:0),0);
+        special[2]=awards.length;
+        special[3]=awards.filter(row=>row[4]==="grandPrix").length;
+        special[4]=career.actions.filter(([at,cid,cmd])=>own(at,cid)&&cmd===2).length;
+        special[5]=career.actions.filter(([at,cid,cmd])=>own(at,cid)&&cmd===13).length;
+        special[8]=[...monthly.values()].reduce((total,m)=>total+m.products.reduce((sold,[model,units])=>
+          sold+(career.products[model-1]?.[0]===id?units:0),0),0);
+      }
+      if(start) {
+        special[6]=current[7]-start[7];
+        special[7]=current[8]-start[8];
+      }
+      return {id,metric:[cash,current[8],current[7],average(9),average(5)],special};
+    });
+    // Compare growth among companies only when every entrant has its original baseline.
+    for(const i of [6,7])if(values.some(row=>row.special[i]===null))for(const row of values)row.special[i]=null;
+    return {scoreVersion:2,at:CAREER_AWARD,requestedMonths:[FINAL_AVERAGE_START,CAREER_AWARD-1],
+      averageMonths,lifetimeComplete,recordedFrom:career.start,rows:finalCareerScores(values)};
+  }
+
+  function finalRankGroups(rows) {
+    return [...rows.slice(2).reverse().map(row=>[row]),rows.slice(0,2)];
+  }
+
+  function finalCeremonyPosition(result, step) {
+    if(step===0)return {phase:"opening"};
+    if(step<FINAL_SPECIAL_INTRO)return {phase:"basic",index:Math.floor((step-1)/4),beat:(step-1)%4};
+    if(step===FINAL_SPECIAL_INTRO)return {phase:"specialIntro"};
+    if(step<FINAL_RANK_START) {
+      const offset=step-FINAL_SPECIAL_INTRO-1;
+      return {phase:"special",index:Math.floor(offset/4),beat:offset%4};
+    }
+    const ranks=finalRankGroups(result.rows), index=step-FINAL_RANK_START;
+    return index<ranks.length?{phase:"rank",index}:index===ranks.length?{phase:"report"}:{phase:"close"};
+  }
+
+  function careerLastStep(result) {
+    return result?.scoreVersion===2?FINAL_RANK_START+finalRankGroups(result.rows).length+1:6;
+  }
+
+  function validFinalCareerResult(result) {
+    if(result.at!==CAREER_AWARD||!Number.isInteger(result.recordedFrom)||result.recordedFrom<CAREER_START||
+      result.recordedFrom>CAREER_AWARD||typeof result.lifetimeComplete!=="boolean"||
+      result.lifetimeComplete&&result.recordedFrom!==CAREER_START||
+      !Array.isArray(result.requestedMonths)||result.requestedMonths.join()!==[FINAL_AVERAGE_START,CAREER_AWARD-1].join()||
+      !Array.isArray(result.averageMonths)||!result.averageMonths.every((at,i,months)=>Number.isInteger(at)&&
+        at>=Math.max(FINAL_AVERAGE_START,result.recordedFrom)&&at<CAREER_AWARD&&(!i||at>months[i-1])))return false;
+    const rows=result.rows;
+    if(!Array.isArray(rows)||!rows.length||rows.length>5||
+      new Set(rows.map(row=>row?.id)).size!==rows.length||!rows.every(row=>row&&COMPANY_IDS.includes(row.id)&&
+        Array.isArray(row.metric)&&row.metric.length===5&&row.metric.every((v,i)=>i>=3&&!result.averageMonths.length?v===null:Number.isFinite(v))&&
+        Array.isArray(row.special)&&row.special.length===9&&row.special.every((v,i)=>i===6||i===7?
+          v===null||Number.isFinite(v):result.lifetimeComplete?Number.isSafeInteger(v)&&v>=0&&(i!==0||v<=4):v===null)))return false;
+    if([6,7].some(i=>rows.some(r=>r.special[i]===null)&&rows.some(r=>r.special[i]!==null)))return false;
+    return finalCareerScores(rows).every((row,i)=>["id","basic","extra","total","rank"].every(k=>row[k]===rows[i][k])&&
+      ["points","bonus"].every(k=>Array.isArray(rows[i][k])&&row[k].length===rows[i][k].length&&row[k].every((v,j)=>v===rows[i][k][j])));
+  }
+
+
   function migrateCareer(snap) {
     const copy = { ...snap };
     const start = calcAbsMonth(copy.BC,calcDisplayMonth(copy.BE));
@@ -13078,9 +13387,17 @@
         copy.BC === 2000 && copy.BE === 0 && copy.savePhase !== "settlement") {
       c.victory = {stage:"missing", step:0, result:null};
     } else if (copy.BC===2000 && copy.savePhase==="settlement" && copy.lastSettlement?.fiscalYear===1999) {
-      const rows=COMPANY_IDS.filter(cid=>copy.ST[cid][9]!==0).map(cid=>[cid,0,copy.ST[cid][7],copy.ST[cid][0]]);
-      c.victory={stage:copy.postClear?"reference":"pending",step:0,presenting:false,
-        result:careerScores(rows,[],[1997,1998,1999])};
+      const companies=COMPANY_IDS.filter(cid=>copy.ST[cid][9]!==0).map(cid=>{
+        const st=copy.ST[cid];
+        // Only the three directly observed settlement values can score in this older snapshot.
+        return [cid,...st.slice(0,8),copy.companyMeta?.[cid]?.reputation??getInitialCompanyReputation(cid,REPUTATION_CONFIG),(copy.monthlySalesHistory?.[cid]??[]).reduce((total,row)=>total+(Number(row.units)||0),0),st[8]];
+      });
+      if(companies.length) {
+        c.victory={stage:companies.length<2||copy.postClear?"reference":"pending",step:0,presenting:false,
+          result:finalCareerResult(companies,c)};
+        c.moments.award={at:CAREER_AWARD,companies,counts:Object.fromEntries(
+          ["months","years","actions","changes","cpu","notes","fixed","purchases","products"].map(k=>[k,0]))};
+      } else c.victory={stage:"missing",step:0,result:null};
     }
     copy.career=c;
     return copy;
@@ -13135,11 +13452,12 @@
           Number.isInteger(m.counts[k])&&m.counts[k]>=0&&m.counts[k]<=c[k].length))) return false;
     const v=c.victory;
     if(v===null)return true;
-    if(!v||!["pending","done","reference","missing"].includes(v.stage)||!Number.isInteger(v.step)||v.step<0||v.step>6)return false;
-    if(v.stage==="missing")return v.result===null;
+    if(!v||!["pending","done","reference","missing"].includes(v.stage)||!Number.isInteger(v.step)||v.step<0)return false;
+    if(v.stage==="missing")return v.step===0&&v.result===null;
     if(v.stage==="pending"&&(snap.BC!==2000||snap.BE!==0||snap.savePhase!=="settlement"))return false;
     const r=v.result;
-    return !!r&&Array.isArray(r.years)&&r.years.every(y=>[1997,1998,1999].includes(y))&&
+    if(r?.scoreVersion===2)return validFinalCareerResult(r)&&r.recordedFrom===c.start&&v.step<=careerLastStep(r);
+    return v.step<=6&&!!r&&r.scoreVersion===undefined&&Array.isArray(r.years)&&r.years.every(y=>[1997,1998,1999].includes(y))&&
       Array.isArray(r.requested)&&r.requested.join(",")==="1997,1998,1999"&&Array.isArray(r.rows)&&r.rows.length>0&&r.rows.length<=5&&
       new Set(r.rows.map(row=>row?.id)).size===r.rows.length&&r.rows.every(row=>row&&COMPANY_IDS.includes(row.id)&&
       finite(row.metric,3)&&finite(row.points,3)&&Number.isFinite(row.total)&&row.total>=0&&row.total<=100+1e-9&&
@@ -13238,7 +13556,7 @@
     }
     if(r.nextYear!==2000||c.victory)return;
     c.victory={stage:e.getAliveCompanyIds().length<2||e.allCpuMode?"reference":"pending",
-      presenting:false,step:0,result:careerRanking(e,true)};
+      presenting:false,step:0,result:finalCareerResult(e.getAliveCompanyIds().map(cid=>careerCompany(e,cid)),c)};
     markCareer(e,"award");
   }
 
@@ -15181,7 +15499,7 @@
 
     finishCareerAward() {
       const v=this.career.victory;
-      if(this.phase!=="settlement"||v?.stage!=="pending"||!v.presenting||v.step!==6)return {ok:false,events:[]};
+      if(this.phase!=="settlement"||v?.stage!=="pending"||!v.presenting||v.step!==careerLastStep(v.result))return {ok:false,events:[]};
       v.stage="done";
       v.presenting=false;
       return this.confirmSettlement();
@@ -25748,7 +26066,7 @@
   }
 
   function careerRankPresentation(result, index) {
-    const reveals=careerRankReveals(result.rows);
+    const reveals=result.scoreVersion===2?finalRankGroups(result.rows):careerRankReveals(result.rows);
     const final=index===reveals.length-1, newest=reveals[index];
     const shown=new Set(reveals.slice(0,index+1).flat().map(row=>row.id));
     const ownAward=final&&newest.some(row=>row.rank===1&&row.id===engine.PM);
@@ -25766,8 +26084,141 @@
     return {ownAward,speech,html,final};
   }
 
+  const finalMetricText=(value,unit)=>{
+    if(value===null)return "記録不足";
+    if(unit==="money")return careerCurrency(value);
+    const suffix={share:"%",shareGrowth:"ポイント",reputation:"点",staff:"人",acquisitions:"件",
+      exhibition:"賞",pcAwards:"賞",grandPrix:"賞",development:"回",improvement:"回",sales:"台"}[unit]??"";
+    const decimals=["share","shareGrowth","reputation","staff","tech","techGrowth"].includes(unit)?2:0;
+    return '<span class="career-figure">'+value.toLocaleString("ja-JP",{minimumFractionDigits:decimals,maximumFractionDigits:decimals})+suffix+'</span>';
+  };
+  const finalPointText=value=>value===null?"—":value.toFixed(2)+"点";
+  const finalAwardLeaders=(result,isSpecial,index)=>result.rows.filter(row=>
+    (isSpecial?row.bonus[index]:row.points[index]===FINAL_BASIC[index][1])>0);
+  const finalAwardUnavailable=(result,isSpecial,index)=>
+    result.rows.every(row=>(isSpecial?row.special:row.metric)[index]===null);
+
+  function finalCoverageHTML(result) {
+    const months=result.averageMonths;
+    const period=months.length?careerDate(months[0])+"〜"+careerDate(months.at(-1))+"（共通"+months.length+"か月）":"全対象企業で共通する記録なし";
+    const missing=[
+      ...FINAL_BASIC.filter((_,i)=>finalAwardUnavailable(result,false,i)),
+      ...FINAL_SPECIAL.filter((_,i)=>finalAwardUnavailable(result,true,i))
+    ].map(([title])=>title);
+    return '<p>評判・社員数の評価期間 '+period+'。対象は2000年4月決算後に存続する企業です。'+
+      (months.length<36||missing.length?" 記録が一部不足しているため暫定評価です。":"")+'</p>'+
+      (missing.length?'<p>配点対象外 '+missing.join("、")+'。欠測を示す「—」は合計に加えません。</p>':"");
+  }
+
+  function finalRulesHTML() {
+    return '<section class="career-panel"><h3>2000年の勝利条件</h3>'+
+      '<p>2000年4月の決算後、存続企業を基本5部門と特別賞の合計で表彰します。賞は順位のための加点です。</p>'+
+      '<p>'+FINAL_BASIC.map(([title,weight])=>title+" "+weight+"点").join(" ／ ")+'。評判と社員数は直近3年間の月末を平均します。</p>'+
+      '<p>企業買収は直接成立1件につき10点。展示会・PCアワード・グランプリの受賞数、新製品の開発・改良回数、技術力・シェアの伸び、累計実売の各最多企業に5点を加えます。</p>'+
+      '<p>同点時は基本点、運営資金、市場シェア、技術力、企業IDの順で決めます。完全制覇と経営の継続も従来どおり可能です。</p></section>';
+  }
+
+  function finalRankingHTML(result,title,showChampion=false) {
+    const scale=Math.max(100,...result.rows.map(row=>row.total));
+    const cards=result.rows.map(row=>{
+      const fields=(defs,raw,points)=>defs.map(([label,, ,unit],i)=>
+        '<div><dt>'+label+'</dt><dd>'+finalMetricText(raw[i],unit)+' <strong>'+finalPointText(points[i])+'</strong></dd></div>').join("");
+      return '<article class="career-panel career-company-card'+(row.rank===1?" career-reveal-winner":"")+'">'+
+        '<header><h4>'+row.rank+'位 '+careerIdentity(row.id)+' / '+finalPointText(row.total)+'</h4>'+
+        (row.id===engine.PM?'<span class="career-status">自社</span>':'')+'</header>'+
+        '<div class="career05h-bar" aria-hidden="true"><span style="width:'+row.basic/scale*100+'%"></span>'+
+        '<span style="width:'+row.extra/scale*100+'%"></span></div>'+
+        '<p>基本 '+finalPointText(row.basic)+' ／ 特別 '+finalPointText(row.extra)+'</p>'+
+        '<details><summary>基本5部門・特別賞の内訳</summary><dl class="career05h-breakdown">'+
+        fields(FINAL_BASIC,row.metric,row.points)+fields(FINAL_SPECIAL,row.special,row.bonus)+'</dl></details></article>';
+    }).join("");
+    return '<div class="career-sections"><h3>'+title+'</h3>'+
+      (showChampion?'<p>総合優勝 '+careerCompanyName(result.rows[0].id)+'</p>':'')+
+      finalCoverageHTML(result)+'<p>棒グラフの共通上限 '+finalPointText(scale)+' ／ 青は基本点、金は特別点</p>'+
+      '<div class="career-summary">'+cards+'</div>'+careerDetails("勝利条件",finalRulesHTML())+'</div>';
+  }
+
+  function careerBasicBoard(result, revealed) {
+    return '<ol class="career-basic-board" aria-label="基本5部門">'+FINAL_BASIC.map(([label,weight,,unit],i)=>{
+      const open=i<revealed;
+      const leaders=open?finalAwardLeaders(result,false,i):[];
+      const tied=leaders.length>1;
+      let outcome="";
+      if(leaders.length) {
+        const identities=leaders.toSorted((a,b)=>a.id-b.id).map(row=>careerIdentity(row.id,true)).join("");
+        const leader=leaders[0];
+        outcome=(tied?'<div class="career-basic-companies">'+identities+'</div>':identities)+
+          '<div class="career-basic-numbers">'+finalMetricText(leader.metric[i],unit)+
+          '<strong class="career-rank-score">'+finalPointText(leader.points[i])+'</strong></div>';
+      } else if(open) {
+        outcome='<span>'+(finalAwardUnavailable(result,false,i)?"評価対象外・記録不足":"該当なし")+'</span>';
+      }
+      return '<li class="career-basic-row"><div class="career-basic-label"><strong>'+label+
+        '</strong><small>'+weight+'点</small></div><div class="career-basic-result'+
+        (tied?' career-basic-tied':'')+'">'+outcome+'</div></li>';
+    }).join("")+'</ol>';
+  }
+
+  function finalDepartmentPresentation(result, {index,beat}) {
+    const [title,,explanation]=FINAL_BASIC[index];
+    let speech, ownAward=false;
+    if(beat===0)speech=(index===0?"まずは、":"続いて、")+title+"部門の発表です。";
+    if(beat===1)speech=index>=3&&result.averageMonths.length<36?
+      (result.averageMonths.length?"対象企業すべてでそろう記録に基づき、"+(index===3?"企業の評判":"社員数")+"を平均して評価します。":"この部門は各社を比較できる月次記録がそろっていません。"):
+      explanation;
+    if(beat===2)speech="この部門で表彰される企業は――";
+    if(beat===3) {
+      const leaders=finalAwardLeaders(result,false,index);
+      ownAward=leaders.some(row=>row.id===engine.PM);
+      speech=leaders.length?title+"は、"+leaders.map(row=>COMPANY_NAMES[row.id]).join("、")+"です！"+
+        (ownAward?" おめでとうございます！":""):
+        finalAwardUnavailable(result,false,index)?"記録不足のため、こちらの部門は参考扱いです。":"こちらの部門は該当なしです。";
+    }
+    return {html:careerBasicBoard(result,index+(beat===3?1:0)),speech,ownAward};
+  }
+
+  function finalSpecialPresentation(result, position) {
+    const {index,beat}=position;
+    const completed=index===undefined?0:index+(beat===3?1:0);
+    let speech="続きまして、特別賞の発表です！", ownAward=false;
+    const html='<ol class="career-special-board" aria-label="特別賞">'+FINAL_SPECIAL.map(([title,weight,description,unit],i)=>{
+      const opened=i<completed;
+      const leaders=opened?finalAwardLeaders(result,true,i).toSorted((a,b)=>a.id-b.id):[];
+      let content="";
+      if(leaders.length) {
+        const numbers=row=>'<span class="career-special-numbers">'+finalMetricText(row.special[i],unit)+
+          '<strong class="career-rank-score">+'+finalPointText(row.bonus[i])+'</strong></span>';
+        const identity=row=>careerIdentity(row.id,true);
+        if(leaders.length===1) {
+          content='<div class="career-special-single">'+identity(leaders[0])+numbers(leaders[0])+'</div>';
+        } else if(leaders.every(row=>row.special[i]===leaders[0].special[i])) {
+          content='<div class="career-special-winners"><div class="career-special-companies">'+
+            leaders.map(identity).join("")+'</div>'+numbers(leaders[0])+'</div>';
+        } else {
+          content='<div class="career-special-multiple">'+leaders.map(row=>'<div class="career-special-individual">'+
+            identity(row)+numbers(row)+'</div>').join("")+'</div>';
+        }
+      } else if(opened) {
+        content=finalAwardUnavailable(result,true,i)?"評価対象外・記録不足":"該当なし";
+      }
+      if(i===index) {
+        if(beat<2)speech=title+"の発表です。\n"+description;
+        else if(beat===2)speech="受賞企業は――";
+        else if(leaders.length) {
+          ownAward=leaders.some(row=>row.id===engine.PM);
+          speech=leaders.map(row=>COMPANY_NAMES[row.id]).join("、")+"です！ おめでとうございます！";
+        } else if(finalAwardUnavailable(result,true,i))speech="記録不足のため、この賞は評価の対象外です。";
+        else speech=i===0?"企業統合を成し遂げた企業はありませんでした。":"この賞は、該当する企業がありませんでした。";
+      }
+      return '<li class="career-special-cell"><h4 class="career-special-label"><span>'+title+'</span><small>'+
+        (i===0?"1件につき":"")+weight+'点</small></h4><div class="career-special-result">'+content+'</div></li>';
+    }).join("")+'</ol>';
+    return {html,speech,ownAward};
+  }
+
   function careerRankingHTML(result, title, showChampion=false) {
     if(!result)return '<p>このセーブには2000年の確定成績がありません。</p>';
+    if(result.scoreVersion===2)return finalRankingHTML(result,title,showChampion);
     const own=result.rows.find(r=>r.id===engine.PM);
     const winners=result.rows.filter(r=>r.rank===1);
     const scored=result.years.length?result.years.join("・")+"年度":"未集計（利益点0）";
@@ -26282,10 +26733,16 @@
               '<option value="'+k+'"'+(key===k?' selected':'')+'>'+t+'</option>').join("")+
             '</select></label><button type="button" class="ui-btn sm" data-career-download>分析JSON</button></div>'+
             (key==="award"&&!v?.result?careerRankingHTML(null,""):rank?
-              careerRankingHTML(key==="award"?v?.result:careerRanking(engine),key==="award"?"2000年の確定成績":"暫定評価"):
+              (v?.result?careerRankingHTML(v.result,"2000年の確定成績",true):finalRulesHTML()):
               '<div data-career-report></div>');
           const reportPane=pane.querySelector("[data-career-report]");
-          if(reportPane)careerMountPane(reportPane,careerReport(engine,key),tab,options,selected=>{tab=selected;});
+          if(reportPane) {
+            if(key==="award"&&v?.result?.scoreVersion===2) {
+              reportPane.insertAdjacentHTML("beforebegin",careerDetails("2000年の得点・受賞内訳",
+                careerRankingHTML(v.result,"2000年の確定成績",true)));
+            }
+            careerMountPane(reportPane,careerReport(engine,key),tab,options,selected=>{tab=selected;});
+          }
         };
         pane.onclick=event=>{
           const button=event.target.closest("button");
@@ -26300,33 +26757,136 @@
     });
   }
 
+  function finalRankingPresentation(result, index, beat) {
+    const groups=finalRankGroups(result.rows);
+    const group=groups[index];
+    const final=index===groups.length-1;
+    const concealed=["rankIntro","placeIntro","finalists","suspense","grandCue"].includes(beat);
+    const shown=new Set(groups.slice(0,concealed?index:index+1).flat().map(row=>row.id));
+    const ownAward=!concealed&&final&&result.rows[0].id===engine.PM;
+    const finalists=final?group.toSorted((a,b)=>a.id-b.id).map(row=>COMPANY_NAMES[row.id]):[];
+    let speech;
+    switch(beat) {
+      case "rankIntro": speech="それでは、いよいよ総合順位の発表です！"; break;
+      case "placeIntro": speech=(index===0?"まず、":"続いて、")+"第"+group[0].rank+"位の発表です。"; break;
+      case "finalists": speech=finalists.length===2?"さあ、残るは"+finalists.join("と")+"の2社となりました！":"残るは、首位の発表です！"; break;
+      case "suspense": speech="11年間にわたる激しい競争。その頂点に立つのは、果たして"+(finalists.length===2?"どちらの企業":"どの企業")+"なのでしょうか。"; break;
+      case "grandCue": speech="2000年、総合経営大賞に輝いた企業は――"; break;
+      case "personal": speech=ownAward?"社長、本当におめでとうございます！　11年間にわたる激しい競争を勝ち抜き、ついに頂点に立ちましたね！":
+        "社長、11年間の企業経営、本当にお疲れさまでした。今回は総合優勝には届きませんでしたね。"; break;
+      case "reflect": speech="それでは、これまでの11年間の経営を振り返ってみましょう。"; break;
+      default: speech=final?COMPANY_NAMES[result.rows[0].id]+"です！！　おめでとうございます！":
+        "第"+group[0].rank+"位は、"+COMPANY_NAMES[group[0].id]+"です！";
+    }
+    const html='<ol class="career-final-ranks" aria-label="総合順位" style="--career-rank-count:'+result.rows.length+'">'+
+      result.rows.map(row=>{
+        const visible=shown.has(row.id), champion=visible&&row.rank===1;
+        return '<li class="career-final-row'+(champion?' career-final-champion':'')+'"><strong class="career-final-place">'+row.rank+
+          '位</strong><div class="career-final-identity">'+(visible?careerIdentity(row.id,true):"")+'</div>'+
+          '<strong class="career-final-points">'+(visible?finalPointText(row.total):"")+'</strong></li>';
+      }).join("")+'</ol>';
+    return {speech,ownAward,html};
+  }
+
+  function advanceFinale(v, position) {
+    if(position.phase==="special"&&position.index===FINAL_SPECIAL.length-1&&position.beat===3) {
+      if(v.finaleBeat==="departmentsEnd") {
+        v.step++;
+        v.finaleBeat="rankIntro";
+      } else v.finaleBeat="departmentsEnd";
+      return true;
+    }
+    if(position.phase!=="rank")return false;
+    const groups=finalRankGroups(v.result.rows);
+    const final=position.index===groups.length-1;
+    switch(v.finaleBeat) {
+      case "rankIntro": v.finaleBeat=final?"finalists":"placeIntro"; break;
+      case "placeIntro":
+      case "grandCue": delete v.finaleBeat; break;
+      case "finalists": v.finaleBeat="suspense"; break;
+      case "suspense": v.finaleBeat="grandCue"; break;
+      case "personal": v.finaleBeat="reflect"; break;
+      case "reflect": delete v.finaleBeat; v.step++; break;
+      default:
+        if(final) v.finaleBeat="personal";
+        else {
+          v.step++;
+          v.finaleBeat=position.index+1===groups.length-1?"finalists":"placeIntro";
+        }
+    }
+    return true;
+  }
+
+  function finalClosingPresentation(result) {
+    const own=result.rows.find(row=>row.id===engine.PM);
+    const won=own?.rank===1;
+    const headline=won?"GAME CLEAR":own?"総合 第"+own.rank+"位":"総合順位発表 終了";
+    const caption=won?"ゲームクリアおめでとうございます！":"11年間の経営、お疲れさまでした";
+    const summary=own?careerCompanyName(own.id)+(won?" ／ 総合優勝":"")+" ／ "+finalPointText(own.total):"";
+    const text=won?"社長、本当にお疲れさまでした！　私たちの挑戦は、これからも続きます。":
+      "社長、私たちの挑戦はまだ終わっていません。これからも頑張りましょう！";
+    return {won,text,html:'<span class="career-closing-kicker">2000年 総合経営大賞</span><strong>'+headline+
+      '</strong><span class="career-closing-caption">'+caption+'</span><span class="career-closing-summary">'+summary+'</span>'};
+  }
+
   function renderCareerBeat() {
     const v=engine.career.victory, step=v.step, result=v.result;
     const board=$("annualResults");
     board.classList.add("career-ceremony-board");
-    const visible=step>=1;
+    const position=result.scoreVersion===2?finalCeremonyPosition(result,step):null;
+    const opening=position?.phase==="opening";
+    const overview=opening&&v.openingOverview===true;
+    const closing=position?.phase==="close";
+    const finalRanking=position?.phase==="rank";
+    const visible=(step>=1||overview)&&!closing;
+    const special=position?.phase.startsWith("special")??false;
+    board.classList.toggle("career-basic-fixed",overview||position?.phase==="basic");
+    board.classList.toggle("career-special-fixed",special);
+    board.classList.toggle("career-final-fixed",finalRanking);
+    annualDialog.classList.toggle("career-special-dialogue",special);
+    annualDialog.classList.toggle("career-finale-dialogue",finalRanking||closing);
+    $("careerClosingTitle").hidden=!closing;
+    $("careerOpeningTitle").hidden=!opening||overview;
     board.hidden=!visible;
     annualDialog.classList.toggle("annual-results-visible",visible);
-    let text="2000年 総合経営大賞を開会します。";
+    let text=opening?"お疲れさまでした。これより、2000年総合経営大賞を開会します。":
+      "2000年 総合経営大賞を開会します。";
     let mood="normal";
-    board.classList.toggle("career-ranking-reveal",step===4);
-    if(step>=1&&step<=3) {
+    const ranking=position?position.phase==="rank":step===4;
+    board.classList.toggle("career-ranking-reveal",ranking&&!finalRanking);
+    if(overview) {
+      text="それでは、基本5部門の発表です。";
+      board.innerHTML=careerBasicBoard(result,0);
+    } else if(position?.phase==="basic"||special) {
+      const announcement=special?finalSpecialPresentation(result,position):finalDepartmentPresentation(result,position);
+      text=v.finaleBeat==="departmentsEnd"?"以上で、すべての部門の発表が終了しました。":announcement.speech;
+      mood=announcement.ownAward&&v.finaleBeat!=="departmentsEnd"?"happy":"normal";
+      board.innerHTML=announcement.html;
+    } else if(!position&&step>=1&&step<=3) {
       const announcement=careerDepartmentHTML(result,step);
       text=announcement.speech;
       mood=announcement.ownAward?"happy":"normal";
       board.innerHTML=announcement.html;
-    } else if(step===4) {
-      const announcement=careerRankPresentation(result,annualView.careerRankIndex??0);
+    } else if(ranking) {
+      const announcement=finalRanking?finalRankingPresentation(result,position.index,v.finaleBeat):
+        careerRankPresentation(result,annualView.careerRankIndex??0);
       text=announcement.speech;
       mood=announcement.ownAward?"happy":"normal";
       board.innerHTML=announcement.html;
-    } else if(step===5){
+    } else if(position?position.phase==="report":step===5){
       text="これまでの経営を振り返りましょう。";
-      board.innerHTML='<div id="careerCeremonyPane"></div>'+
+      const scores=position?careerDetails("2000年の得点・受賞内訳",careerRankingHTML(result,"2000年の確定成績",true)):"";
+      board.innerHTML=scores+'<div id="careerCeremonyPane"></div>'+
         '<div class="career-ceremony-export"><button type="button" class="ui-btn sm" id="careerCeremonyDownload">分析JSON</button></div>';
       $("careerCeremonyDownload").onclick=()=>downloadCareer("award");
       careerMountPane($("careerCeremonyPane"),careerReport(engine,"award"));
-    } else if(step===6){
+    } else if(closing) {
+      const ending=finalClosingPresentation(result);
+      $("careerClosingTitle").innerHTML=ending.html;
+      board.replaceChildren();
+      text=ending.text;
+      mood=ending.won?"happy":"normal";
+    } else if(step===careerLastStep(result)){
       text="成績発表を閉会します。引き続き経営を続けられます。";
       board.innerHTML='<div class="career-panel"><h3>閉会</h3><p>総合経営大賞の発表を終了しました。</p></div>';
     }
@@ -26334,13 +26894,13 @@
     board.scrollTop=0;
     const all=$("annualAll");
     all.hidden=all.disabled=true;
-    $("annualNext").textContent=step===6?"経営に戻る":"次へ";
-    setModalDialogue({message:text,mood,animate:true});
+    $("annualNext").textContent=step===careerLastStep(result)?"経営に戻る":"次へ";
+    setModalDialogue({message:text,mood,animate:!position});
   }
 
   function advanceCareerBeat() {
     const v=engine.career.victory;
-    if(v.step===6){
+    if(v.step===careerLastStep(v.result)){
       const view=annualView;
       view.ready=false;
       annualDialog.classList.add("annual-exit");
@@ -26356,7 +26916,7 @@
       },duration);
       return;
     }
-    if(v.step===4){
+    if(v.result.scoreVersion!==2&&v.step===4){
       const idx=annualView.careerRankIndex??0;
       if(idx+1<careerRankReveals(v.result.rows).length){
         annualView.careerRankIndex=idx+1;
@@ -26365,7 +26925,16 @@
         return;
       }
     }
-    v.step++;
+    if(v.result.scoreVersion===2&&v.step===0&&v.openingOverview!==true) {
+      v.openingOverview=true;
+    } else {
+      delete v.openingOverview;
+      const position=v.result.scoreVersion===2?finalCeremonyPosition(v.result,v.step):null;
+      if(!position||!advanceFinale(v,position)) {
+        // Skip the former separate explanation while preserving every saved step number.
+        v.step+=position?.phase==="special"&&position.beat===0?2:1;
+      }
+    }
     engine.lastTurnSnapshot=engine.captureSnapshot();
     saveAutosave();
     renderCareerBeat();
@@ -26508,7 +27077,10 @@
     const guests = awards ? notice.guestComparison : notice.rows.some(isAnnualGuest);
     const art = awards ? "award_ceremony_bg.webp" : "exhibition_hall_bg.webp";
     openModal(title, '<div class="annual-stage"><img class="annual-artwork" src="assets/' + art +
-      '" alt="" width="1672" height="941"><section id="annualResults" class="annual-board' + (guests ? ' annual-guest-board' : '') + '" aria-label="' + title +
+      '" alt="" width="1672" height="941">'+
+      (career?'<p class="career-opening-title" id="careerOpeningTitle" hidden><strong>総合経営大賞</strong></p>'+
+        '<div class="career-opening-title career-closing-title" id="careerClosingTitle" hidden></div>':"")+
+      '<section id="annualResults" class="annual-board' + (guests ? ' annual-guest-board' : '') + '" aria-label="' + title +
       'の結果" hidden>' + (career ? "" : awards ? annualAwardBoard(notice) : annualExhibitionBoard(notice)) + '</section></div>' +
       '<footer class="annual-actions">' + annualButton("annualNext", "次へ") + annualButton("annualAll", "一括発表", true) + '</footer>',
       { role: "secretary", hideHeaderClose: true, dialogue: { message: "" } });

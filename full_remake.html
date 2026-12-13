@@ -826,6 +826,12 @@
     min-width: 0;
     transition: background 0.12s, border-color 0.12s, transform 0.08s;
   }
+  .pc-dock-card.delivery-job { background: #402651; border-color: #d8a5fb; color: #f8efff; }
+  .delivery-card-body { display: grid; gap: 2px; min-width: 0; width: 100%; text-align: left; font-size: 11px; line-height: 1.28; }
+  .delivery-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .delivery-card-title b { color: #f2cafc; }
+  .delivery-card-body progress { width: 100%; height: 6px; accent-color: #d397fa; }
+  .delivery-card-numbers { overflow-wrap: anywhere; }
   .pc-dock-card:hover {
     background: rgba(30, 58, 138, 0.78);
     border-color: #7dd3fc;
@@ -913,7 +919,7 @@
     .pc-dock { padding: 5px 6px 6px; gap: 3px; }
     .pc-dock-head { font-size: 11px; }
     .pc-dock-hint { display: none; }
-    .pc-dock-grid .pipe-job {flex-basis:196px;}
+    .pc-dock-grid .pipe-job, .pc-dock-grid .delivery-job {flex-basis:196px;}
     .pc-dock-grid {
       display: flex;
       flex-wrap: nowrap;
@@ -5328,7 +5334,7 @@
 <section class="below-deck">
   <div class="below-head">
     <span>システム設定・サウンド・セーブ／ロード</span>
-    <span style="font-size:10px;color:#94a3b8;">GAMEPLAY-05I2A ・ 開発ライン基盤候補版 ・ Format v19</span>
+    <span style="font-size:10px;color:#94a3b8;">GAMEPLAY-05I3C ・ 納品用在庫確保候補版 ・ Format v20</span>
   </div>
   <div class="below-body">
     <div class="toolbar-row">
@@ -5448,8 +5454,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-05I3B-REPUTATION-AND-PRODUCT-BALANCE-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-05I3B-REPUTATION-AND-PRODUCT-BALANCE-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-05I4B1-INVENTORY-REACTIVE-CPU-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-05I4B1-INVENTORY-REACTIVE-CPU-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -13380,6 +13386,17 @@
       (p.contractGeneration ?? null) === c.generation && annualProductKey(engine.PM, p) === c.key ? p : null;
   }
 
+  function activeDeliveryReservation(engine) {
+    const contract = engine.contracts.current;
+    if (engine.allCpuMode || contract?.status !== "active" || !Number.isInteger(contract.slot)) return null;
+    const product = contractProductIdentity(engine, contract);
+    return product ? { contract, product } : null;
+  }
+
+  function reservedDeliveryStock(reservation, stock = reservation?.product.stock) {
+    return reservation ? Math.min(reservation.contract.quantity, Math.max(0, Math.floor(stock))) : 0;
+  }
+
   function contractProduct(engine, c) {
     const p = contractProductIdentity(engine, c);
     return p && checkProductMinimumRequirements(p, c.segment, c.min).ok &&
@@ -13867,13 +13884,15 @@
     if(c.months.at(-1)?.[0]===at)return;
     const offered=new Map(result.items.map(p=>[p.companyId*8+p.slot,p]));
     const rows=[];
+    const reservation = activeDeliveryReservation(e);
     const lastChange=new Map(c.changes.filter(r=>r.length>=11).map(r=>[r[1],r]));
     for(const cid of e.getAliveCompanyIds()) for(const p of e.products[cid]) {
       if(!p.developed)continue;
       const id=careerProduct(e,cid,p,true);
       const market=offered.get(cid*8+p.id);
       rows.push([id,p.lastSold,...MARKET_SEGMENT_IDS.map(s=>p.lastSoldBySegment[s]||0),
-        market?.startStock??p.stock,p.stock,p.price,p.unitCost,market?.awareness??p.awareness,market?.soldOut?1:0]);
+        market ? market.startStock + (reservation?.product === p ? reservedDeliveryStock(reservation) : 0) : p.stock,
+        p.stock,p.price,p.unitCost,market?.awareness??p.awareness,market?.soldOut?1:0]);
       const prev=c.months.at(-1)?.[3].find(r=>r[0]===id);
       const anyChange=lastChange.get(id);
       if(!prev||!anyChange||["cpu","graphics","sound","memory"].some((k,i)=>p.specs[k]!==anyChange[7+i])) {
@@ -14832,6 +14851,7 @@
       const st = this.ST[companyId];
       if (!st) return null;
       const prods = this.products[companyId] || [];
+      const reservation = companyId === this.PM ? activeDeliveryReservation(this) : null;
       return {
         companyId,
         name: COMPANY_NAMES[companyId],
@@ -14862,7 +14882,7 @@
             lastImprovedMonth: p.lastImprovedMonth || 0,
             awareness: normalizeAwareness(p.awareness),
             price: p.price,
-            onSale: p.stock > 0
+            onSale: p.stock > (reservation?.product === p ? reservedDeliveryStock(reservation) : 0)
           }))
       };
     }
@@ -15908,6 +15928,7 @@
     buildMarketSnapshotProducts({ companyId = this.PM, overrides = null, withEvents = true } = {}) {
       const promoMult = Number(MARKET_DEMAND_CONFIG.temporaryPromotionMultiplier) || 1.25;
       const list = [];
+      const reservation = activeDeliveryReservation(this);
 
       for (const cid of COMPANY_IDS) {
         if (!this.ST[cid] || this.ST[cid][9] === 0) continue;
@@ -15925,13 +15946,14 @@
             ? overrides.slotOverrides[slot]
             : null;
           if (slotOv && slotOv.developed === false) continue;
+          const bound = reservation?.product === p ? reservation : null;
 
           if (slotOv) {
             const bits = Number(slotOv.bits !== undefined ? slotOv.bits : p.bits) || 0;
             const price = Math.max(0, Math.round(Number(slotOv.price !== undefined ? slotOv.price : p.price) || 0));
             const baseStock = slotOv.stock !== undefined ? Number(slotOv.stock) : Number(p.stock);
             const addStock = slotOv.addStock !== undefined ? Number(slotOv.addStock) : 0;
-            const stock = Math.max(0, Math.floor((baseStock || 0) + (addStock || 0)));
+            const totalStock = Math.max(0, Math.floor((baseStock || 0) + (addStock || 0)));
             const name = slotOv.name !== undefined ? String(slotOv.name) : String(p.name || "");
             const presetId = slotOv.presetId !== undefined ? slotOv.presetId : (p.presetId || null);
             const rawSpecs = slotOv.specs !== undefined ? slotOv.specs : p.specs;
@@ -15946,7 +15968,8 @@
                 presetId,
                 specs,
                 price,
-                stock,
+                stock: totalStock - reservedDeliveryStock(
+                  name === p.name && bits === p.bits && presetId === p.presetId ? bound : null, totalStock),
                 awareness: normalizeAwareness(slotOv.awareness ?? p.awareness),
                 reputation: slotOv.reputation !== undefined ? normalizeReputation(slotOv.reputation, REPUTATION_CONFIG) : compRep,
                 promotionMultiplier: compPromo,
@@ -15965,7 +15988,7 @@
                 presetId: p.presetId || null,
                 specs,
                 price: p.price,
-                stock: Math.max(0, Math.floor(p.stock)),
+                stock: Math.max(0, Math.floor(p.stock)) - reservedDeliveryStock(bound),
                 awareness: normalizeAwareness(p.awareness),
                 reputation: compRep,
                 promotionMultiplier: compPromo,
@@ -16422,6 +16445,14 @@
         throw new Error(`市場配分不変条件エラー: totalSold(${result.totalSold}) + unsatisfied(${result.unsatisfiedDemand}) !== demand(${result.demand})`);
       }
 
+      const reservation = activeDeliveryReservation(this);
+      const reserved = reservedDeliveryStock(reservation);
+      if (reservation) {
+        const item = result.items.find(row => row.companyId === this.PM && row.slot === reservation.product.id);
+        if (item && item.sold > Math.floor(reservation.product.stock) - reserved) {
+          throw new Error("市場配分に納品用在庫が含まれています。");
+        }
+      }
       const segOrder = MARKET_SEGMENTS_CONFIG.segmentOrder;
       const soldByCompany = {};
       const revByCompany = {};
@@ -16491,7 +16522,7 @@
         for (const p of this.products[cid]) {
           if (p.developed) {
             p.awareness = normalizeAwareness(p.awareness) * MANAGEMENT_CONFIG.awarenessDecay;
-            cStock += Math.max(0, Math.floor(p.stock));
+            cStock += Math.max(0, Math.floor(p.stock)) - (reservation?.product === p ? reserved : 0);
           }
         }
         endStockByCompany[cid] = cStock;
@@ -17262,6 +17293,148 @@
   });
 
   // 決済後に自社の販売機会を記録。v19から判断用キャッシュも復元する。
+  const CPU_INVENTORY_FEATURES = Object.freeze({ personality: true, reactive: true });
+  const CPU_INVENTORY_PERSONALITY = Object.freeze({
+    maintain: [1.15, 1, 1.05, 1, .95],
+    price: [1, 1.20, .95, 1.10, 1.10],
+    performance: [1, 1.10, 1.20, .95, 1],
+    supply: [1.15, 1.10, 1, 1.05, 1],
+    promotion: [1, 1.05, 1, 1.15, 1.05],
+    wait: [1.05, .95, 1.05, 1, 1]
+  });
+  const CPU_INVENTORY_RULES = Object.freeze({ history: 4, historyMonths: 6,
+    acuteRatio: .50, slowRatio: .75, normalLoss: 1000, smallLoss: 250, priceLimit: 14,
+    overlap: .12, minPriceGrossFraction: .04, priceNoiseFloor: 1000 });
+
+  function cpuInventoryObservation(own, product, rows = [], availableStock = product.stock) {
+    const now = calcAbsMonth(own.year, own.month);
+    const key = annualProductKey(own.companyId, product);
+    const revision = product.lastImprovedYear > 0 && product.lastImprovedMonth > 0
+      ? calcAbsMonth(product.lastImprovedYear, product.lastImprovedMonth) : -Infinity;
+    rows = Array.isArray(rows) ? rows.filter(row => row && row.at >= revision) : [];
+    const latest = rows[0];
+    const data = { key, slot: product.id, name: product.name, availableStock, state: "unknown",
+      latest: latest ?? null, baseline: null, seasonalFactor: null, drop: null };
+    if (!latest || latest.at !== now - 1) return data;
+    if (!latest.start || latest.soldOut || (latest.start < 1000 && latest.sold >= latest.start * .8)) {
+      return { ...data, state: "supply" };
+    }
+    const previous = rows.slice(1).filter(row => row.start >= 1000 && row.sold > 0 &&
+      latest.at - row.at <= CPU_INVENTORY_RULES.historyMonths);
+    if (previous.length < 2) {
+      if (availableStock > 0 && (product.monthsActive <= 1 || rows.length > 1 && rows.slice(1).every(row => row.start === 0)) && latest.start >= 3000 &&
+          latest.sold < latest.start * .25) data.state = "initial";
+      return data;
+    }
+    const reference = previous.map(row => {
+      const factor = latest.season / Math.max(1, row.season);
+      return { factor, units: row.sold * factor, lowerBound: row.soldOut };
+    }).sort((a,b) => a.units-b.units);
+    const mid = Math.floor(reference.length / 2);
+    const median = reference.length % 2 ? reference[mid].units : (reference[mid-1].units + reference[mid].units) / 2;
+    const loss = median - latest.sold;
+    Object.assign(data, { baseline: Math.round(median), drop: Math.round(loss),
+      seasonalFactor: reference.map(row=>row.factor), lowerBoundCount: reference.filter(row=>row.lowerBound).length });
+    if (!availableStock) return { ...data, state: "supply" };
+    const minLoss = Math.min(CPU_INVENTORY_RULES.normalLoss, Math.max(CPU_INVENTORY_RULES.smallLoss, median * .2));
+    if (latest.end > 0 && loss >= minLoss && latest.sold <= median * CPU_INVENTORY_RULES.acuteRatio) data.state = "acute";
+    else if (latest.end > 0 && loss >= minLoss && latest.sold <= median * CPU_INVENTORY_RULES.slowRatio &&
+        rows[1].end > 0 && rows[1].sold * latest.season / Math.max(1, rows[1].season) <= median * .85) data.state = "slow";
+    else data.state = "stable";
+    return data;
+  }
+
+  function isInventoryRecovery(signal) {
+    return signal && ["acute", "slow", "initial"].includes(signal.state);
+  }
+
+  function cpuPublicPriceModel(own, publishedRanking, stocks) {
+    const demand = getBaseSegmentDemands(own.year, own.month);
+    const minima = computeDateMinimumRequirements(own.year, own.month, MARKET_LIFECYCLE_CONFIG);
+    const fit = p => Object.fromEntries(MARKET_SEGMENT_IDS.map(id =>
+      [id, evaluateSegmentFit(p, id, MARKET_SEGMENTS_CONFIG, minima.dateFactor, minima)]));
+    // Last published ranking only. Rival inventory, forecasts and the live status of a rival's turn are inaccessible here.
+    const rivals = publishedRanking.filter(p=>p.companyId !== own.companyId && p.sold > 0 && p.specs).map(p => ({
+      companyId:p.companyId, slot:p.slot, name:p.name, bits:p.bits, presetId:p.presetId,
+      price:p.price, sold:p.sold, soldOut:!!p.soldOut, soldBySegment:{...p.soldBySegment},
+      fit:fit({specs:p.specs, presetId:p.presetId, price:p.price, awareness:p.awarenessAtSale ?? 0,
+        reputation:REPUTATION_CONFIG.neutral})
+    }));
+    const products = own.developedProducts.filter(p=>stocks.get(p.id)>0).map(p => ({
+      p, stock:stocks.get(p.id), fit:fit({...p,reputation:own.reputation})
+    }));
+    const rivalWeights = Object.fromEntries(MARKET_SEGMENT_IDS.map(id=>[id, rivals.reduce((sum,p)=>
+      sum + p.fit[id] ** 1.4 * (p.soldOut ? .65 : 1), .25)]));
+    function predict(slot = -1, changes = {}) {
+      const proposed = products.map(({p,stock,fit:original}) => p.id === slot
+        ? { p:{...p,...changes}, stock, fit:fit({...p,...changes,reputation:own.reputation}) }
+        : { p, stock, fit:original });
+      const total = { sold:0, gross:0, revenue:0, bySlot:{} };
+      const weights = Object.fromEntries(MARKET_SEGMENT_IDS.map(id=>[id, proposed.reduce((sum,m)=>
+        sum + m.fit[id] ** 1.4, rivalWeights[id])]));
+      for (const {p,stock,fit:f} of proposed) {
+        const estimate = MARKET_SEGMENT_IDS.reduce((sum,id)=>sum + demand[id]*(f[id]**1.4)/weights[id], 0);
+        const sold = Math.min(stock,Math.round(estimate));
+        total.bySlot[p.id] = sold;
+        total.sold += sold;
+        total.revenue += sold * p.price / 10000;
+        total.gross += sold * (p.price - p.unitCost) / 10000;
+      }
+      return total;
+    }
+    return { rivals, fit, predict, baseline:predict() };
+  }
+
+  function cpuReactivePrices(own, product, signal, previous, model, cooldown) {
+    const focus = model.fit({...product, reputation:own.reputation});
+    const competitors = model.rivals.map(rival => {
+      const overlap = MARKET_SEGMENT_IDS.reduce((sum,id)=>sum +
+        Math.min(focus[id], rival.fit[id]) * (rival.soldBySegment[id] || 0), 0) / Math.max(1,rival.sold);
+      return {...rival, overlap};
+    }).filter(r=>r.overlap>=CPU_INVENTORY_RULES.overlap)
+      .sort((a,b)=>b.overlap*b.sold-a.overlap*a.sold).slice(0,3);
+    const cause = [];
+    const priorPrice = previous[1]?.price;
+    const justRaised = Number.isFinite(priorPrice) && signal.latest.price > priorPrice * 1.04;
+    if (justRaised) cause.push("price_increase");
+    if (competitors.some(r=>r.price<product.price*.95)) cause.push("public_cheaper_overlap");
+    if (Math.max(...Object.values(focus)) < .08) cause.push("weak_current_fit");
+    if (product.awareness < 20) cause.push("low_awareness");
+    const floor = Math.ceil(product.unitCost*1.15/1000)*1000;
+    const budget = MARKET_SEGMENTS_CONFIG.segments[product.presetId]?.budgetYen ?? 320000;
+    const anchors = [.85,.90,.95,1.05,1.10].map(k=>product.price*k).concat(
+      [product.unitCost*1.35,budget*.85,budget,priorPrice],competitors.flatMap(p=>[p.price,p.price*.97]));
+    const prices = [...new Set(anchors.filter(Number.isFinite).map(p=>Math.max(floor,Math.round(p/1000)*1000)))]
+      .filter(p=>Math.abs(p-product.price)>=Math.max(1000,product.price*.02)).slice(0,CPU_INVENTORY_RULES.priceLimit);
+    const base = model.baseline;
+    const comparisons = [];
+    let best = null;
+    for (const price of prices) {
+      const estimate = model.predict(product.id,{price});
+      const units = (estimate.bySlot[product.id]??0) - (base.bySlot[product.id]??0);
+      const net = estimate.sold - base.sold, gross = estimate.gross-base.gross, revenue = estimate.revenue-base.revenue;
+      const reference = signal.baseline ?? signal.latest.sold;
+      const enough = net>=Math.max(CPU_INVENTORY_RULES.priceNoiseFloor,reference*.1) ||
+        (reference<10000 && net>=Math.max(250,reference*.15) && gross>=Math.max(50,own.monthlyPayroll*.05));
+      const emergency = signal.state==="acute" && price<product.price &&
+        net>=Math.max(1200,reference*.12) && (justRaised || cause.includes("public_cheaper_overlap"));
+      const reversing = Number.isFinite(priorPrice) && priorPrice!==signal.latest.price &&
+        Math.sign(signal.latest.price-priorPrice)!==Math.sign(price-product.price);
+      const reason = cooldown && (!emergency || reversing && !(justRaised && price>=priorPrice*.97)) ? "cooldown" :
+        price<product.price && !justRaised && !cause.includes("public_cheaper_overlap") ? "no_markdown_evidence" :
+        units<=0 || !enough ? "no_portfolio_recovery" :
+        gross<Math.max(50,base.gross*CPU_INVENTORY_RULES.minPriceGrossFraction) || revenue<=0 ? "no_portfolio_profit" : "eligible";
+      const entry = {price, units:estimate.bySlot[product.id]??0, portfolioSold:estimate.sold, portfolioGross:estimate.gross,
+        revenueAtSettlementBeforeTax:estimate.revenue, netUnits:net, netGross:gross, netRevenue:revenue, emergency:cooldown&&emergency, reason};
+      comparisons.push(entry);
+      if (reason!=="eligible") continue;
+      const value = gross + Math.min(gross*.08,net*(product.price-product.unitCost)/100000);
+      if (!best || value>best.value) best={...entry,value};
+    }
+    return {slot:product.id,cause, competitors,baseline:base, comparisons,best,
+      awareness:product.awareness,reputation:own.reputation,fit:focus,priorPrice};
+  }
+
   const cpuSalesObservations = new WeakMap();
   function rememberCpuSales(engine, result, absMonth) {
     const previous = cpuSalesObservations.get(engine);
@@ -17277,8 +17450,16 @@
         margin: item.price - product.unitCost
       };
       const prior = previous?.get(item.companyId)?.get(key)?.opportunities || [];
-      company.set(key, { absMonth, latest, opportunities: latest.available
-        ? [latest.sold, ...prior].slice(0, 2) : prior });
+      const observation = { absMonth, latest, opportunities: latest.available
+        ? [latest.sold, ...prior].slice(0, 2) : prior };
+      if (engine.cpuThinker?.inventoryFeatures?.reactive) {
+        const oldRows = previous?.get(item.companyId)?.get(key)?.inventory;
+        const season = getBaseSegmentDemands(result.year, result.month).total;
+        const row = {at:absMonth,start:item.startStock,end:item.endStock,sold:item.sold,
+          soldOut:item.soldOut,price:item.price,season};
+        observation.inventory = [row,...(Array.isArray(oldRows) ? oldRows : [])].slice(0,CPU_INVENTORY_RULES.history);
+      }
+      company.set(key, observation);
     }
     cpuSalesObservations.set(engine, companies);
   }
@@ -17401,9 +17582,10 @@
 
 
   class CpuThinker {
-    constructor(config = CPU_AI_CONFIG, cashflowConfig = CPU_CASHFLOW_CONFIG) {
+    constructor(config = CPU_AI_CONFIG, cashflowConfig = CPU_CASHFLOW_CONFIG, inventoryFeatures = CPU_INVENTORY_FEATURES) {
       this.config = config;
       this.cashflowConfig = cashflowConfig;
+      this.inventoryFeatures = { ...inventoryFeatures };
     }
 
     getPersonality(companyId) {
@@ -17433,6 +17615,36 @@
       const buyEvaluations = [];
       const researchComparisons = [];
       const hireEvaluations = [];
+      const {personality: inventoryPersonality, reactive: inventoryReactive} = this.inventoryFeatures;
+      const observed = cpuSalesObservations.get(engine)?.get(companyId);
+      const inventorySignals = new Map();
+      const priceDiagnostics = [];
+      let publicPriceModel;
+      const marketStocks = new Map();
+      if (inventoryReactive) {
+        const reservation = engine.PM === companyId ? activeDeliveryReservation(engine) : null;
+        for (const p of own.developedProducts) {
+          const stock = Math.max(0, p.stock - (reservation?.product.id===p.id ? reservedDeliveryStock(reservation) : 0));
+          marketStocks.set(p.id,stock);
+          const rows = observed?.get(annualProductKey(companyId,p))?.inventory;
+          inventorySignals.set(p.id,cpuInventoryObservation(own,p,rows,stock));
+        }
+      }
+      const getPublicPriceModel = () => publicPriceModel ??= cpuPublicPriceModel(own,
+        engine.lastMarketResult?.ranking ?? [],marketStocks);
+      const strategy = (cmd,slot,meta={}) => {
+        const signal = inventorySignals.get(slot);
+        let purpose = ({4:"price",5:"maintain",6:"promotion",12:"wait",13:"performance",14:"promotion"})[cmd];
+        if (cmd===14 && !own.developedProducts.some(p=>p.id===slot)) purpose=undefined;
+        if (cmd===5 && meta.supply) purpose="supply";
+        const fixed = inventoryPersonality && purpose ? CPU_INVENTORY_PERSONALITY[purpose][companyId-1] : null;
+        const weight = fixed ?? pers.weights?.[cmd] ?? 1;
+        let situation = 1;
+        if (inventoryReactive && meta.recovery) situation=signal?.state==="acute"&&signal.drop>signal.baseline*.7?1.20:1.15;
+        if (inventoryReactive && cmd===5 && meta.supply) situation=meta.cover<.25?1.20:1.10;
+        if (inventoryReactive && cmd===5 && meta.excess) situation=.90;
+        return {purpose,weight,situation,weightSource:fixed===null?"legacy_command":"inventory_personality"};
+      };
       const salaryEvaluations = [];
       let workforceForecast;
       let hireContext = null;
@@ -17541,18 +17753,19 @@
         return { penalty, note: notes.join(" / ") };
       };
 
-      const addCandidate = (cmd, action, label, baseScore, params, reason, plan = null, breakdown = "") => {
-        const weight = (pers.weights && pers.weights[cmd] !== undefined) ? pers.weights[cmd] : 1.0;
+      const addCandidate = (cmd, action, label, baseScore, params, reason, plan = null, breakdown = "", meta = {}) => {
+        const {purpose,weight,situation,weightSource}=strategy(cmd,params.slot,meta);
         const noiseRange = Number(this.config.randomNoiseRange) || 0;
         const noise = (rng() * 2 - 1) * noiseRange;
         const clampedBase = Number.isFinite(baseScore) ? baseScore : 0;
-        const finalScore = clampedBase * weight + noise;
+        const finalScore = clampedBase * weight * situation + noise;
         candidates.push({
           cmd,
           action,
           label,
           baseScore: Math.round(clampedBase * 10) / 10,
           weight,
+          ...((inventoryReactive || inventoryPersonality) && purpose ? {purpose,situation,weightSource} : {}),
           noise: Math.round(noise * 10) / 10,
           finalScore: Math.round(finalScore * 10) / 10,
           params,
@@ -18133,9 +18346,11 @@
           const life=lifecycleBySlot.get(p.id);
           const unitCost=engine.getProductionUnitCostMan(p.id,companyId);
           const firstProduction=cpuNeedsFirstProduction(engine.actionHistory,own,p);
-          const wasSoldOut=p.stock===0&&p.lastSold>0;
+          const signal=inventorySignals.get(p.id);
+          const available=inventoryReactive ? marketStocks.get(p.id) : p.stock;
+          const wasSoldOut=inventoryReactive ? !!signal?.latest?.soldOut : p.stock===0&&p.lastSold>0;
           const demandBasis=Math.max(demandFor(p),wasSoldOut ? p.lastSold*1.1 : 0);
-          const cover=demandBasis>0?p.stock/demandBasis:null;
+          const cover=demandBasis>0?available/demandBasis:null;
           const transition=firstProduction?null:transitions.get(p.id);
           let budget=Math.min(own.cash,productionBudget);
           let lot=cpuProductionLot(own.maxProduction,normalCapacity,budget,unitCost,!!transition);
@@ -18178,6 +18393,10 @@
           const lessStockout=Math.max(0,baselinePlan.stockoutMonths-plan.stockoutMonths);
           const supply=Math.min(1,lot.qty/Math.max(1,demandBasis));
           const risk=calcRiskPenalty(plan,{isImmediateSpend:true});
+          const excess=inventoryReactive && isInventoryRecovery(signal) && cover>=.7 && !firstProduction;
+          if (excess && sold<Math.max(1000,demandBasis*.1)) {reject("滞留在庫を抱えたまま増産しても実効販売増なし");continue;}
+          const productionStrategy={supply:!firstProduction && (wasSoldOut || cover!==null && cover<.7) &&
+            sold>=CPU_PRODUCTION.minimumDemand,excess,cover};
           const launchBonus=firstProduction?CPU_LIFECYCLE.firstProductionBonus:0;
           const breakdown={
             base:44,
@@ -18198,9 +18417,11 @@
             endCashBeforeSettlement:plan.endCashBeforeSettlement,postSettlementCash:plan.postSettlementCash,
             downsidePostSettlementCash:plan.downsidePostSettlementCash,projectedSoldUnits:plan.projectedSoldUnits,
             stockoutMonths:plan.stockoutMonths,riskLevel:plan.riskLevel,score:Math.round(score*10)/10, breakdown});
-          if(score>bestProdScore){
+          const modifiers=strategy(5,p.id,productionStrategy);
+          const rankedScore=inventoryReactive||inventoryPersonality ? score*modifiers.weight*modifiers.situation : score;
+          if(rankedScore>(bestProd?.rankedScore??-Infinity)){
             bestProdScore=score;
-            bestProd={product:p,qty:lot.qty,tag:lot.tag,plan,demandBasis,wasSoldOut,
+            bestProd={product:p,qty:lot.qty,tag:lot.tag,plan,demandBasis,wasSoldOut,productionStrategy,rankedScore,
               breakdown:Object.entries(breakdown).map(([k,v])=>k+" "+v.toFixed(1)).join(" / ")};
           }
         }
@@ -18208,7 +18429,7 @@
           bestProdRef=bestProd;
           bestProdScoreRef=bestProdScore;
           addCandidate(5,"produce","パソコン生産",bestProdScore,{slot:bestProd.product.id,qty:bestProd.qty},
-            bestProd.product.name+" を "+bestProd.qty.toLocaleString()+"台生産（"+bestProd.tag+"）",bestProd.plan,bestProd.breakdown);
+            bestProd.product.name+" を "+bestProd.qty.toLocaleString()+"台生産（"+bestProd.tag+"）",bestProd.plan,bestProd.breakdown,bestProd.productionStrategy);
         } else addExcluded(5,"パソコン生産",rejectReason,bestProd?.plan??null);
       }
 
@@ -18269,9 +18490,35 @@
           let bestPriceScore = -Infinity;
 
           for (const p of own.developedProducts) {
-            const sinceChange = own.turnIndex - (p.lastPriceChangeTurn || -999);
+            const sinceChange = own.turnIndex - (inventoryReactive ? (p.lastPriceChangeTurn ?? -999) : (p.lastPriceChangeTurn || -999));
+            const cooldown=sinceChange < this.config.priceChangeCooldownMonths;
             const isLossPrice = p.price <= p.unitCost * 1.05;
-            if (!isLossPrice && sinceChange < this.config.priceChangeCooldownMonths) continue;
+            const signal=inventorySignals.get(p.id);
+            if (!isLossPrice && inventoryReactive && isInventoryRecovery(signal)) {
+              const rows=observed.get(signal.key).inventory;
+              const comparison=cpuReactivePrices(own,p,signal,rows,getPublicPriceModel(),cooldown);
+              priceDiagnostics.push(comparison);
+              const best=comparison.best;
+              if (!best) continue;
+              const plan=buildAnnualCashPlan(engine,own,market,pers,{type:"change_price",slot:p.id,price:best.price},cfCfg);
+              if ((plan.payrollDeficitRisk && !baselinePlan.payrollDeficitRisk) ||
+                  plan.downsideContinuityMonths<Math.min(2.5,baselinePlan.downsideContinuityMonths)) {
+                best.reason="annual_finance";
+                continue;
+              }
+              const score=65 + Math.min(18,best.netUnits/1800) +
+                Math.min(16, best.netGross / Math.max(1,own.monthlyPayroll)*10);
+              const meta={recovery:true};
+              const modifiers=strategy(4,p.id,meta);
+              const ranked=score*modifiers.situation;
+              if (ranked > (bestPriceAct?.ranked ?? -Infinity)) {
+                bestPriceScore=score;
+                bestPriceAct={slot:p.id,price:best.price,plan,meta,ranked,
+                  reason:p.name+" 実売低下への価格対抗（自社計 "+best.netUnits+"台、粗利増・1手番）"};
+              }
+              continue;
+            }
+            if (!isLossPrice && cooldown) continue;
 
             // 製品の4部門予算帯・原価・現在価格から価格候補を生成（消費者評価へ原価は入れない）
             let segAnchor = 220000;
@@ -18319,12 +18566,13 @@
               Math.round((p.price * 1.10) / 1000) * 1000,
               Math.round((p.price * 1.20) / 1000) * 1000
             ];
-            if (rivalMinPriceByBit[p.bits]) {
+            if (!inventoryReactive && rivalMinPriceByBit[p.bits]) {
               pricePool.push(Math.round((rivalMinPriceByBit[p.bits] * 0.92) / 1000) * 1000);
               pricePool.push(Math.round((rivalMinPriceByBit[p.bits] * 1.00) / 1000) * 1000);
             }
             const uniqueCands = [...new Set(pricePool.map((v) => Math.max(minProfitPrice, v)))]
-              .filter((v) => Math.abs(v - p.price) >= Math.max(3000, p.price * 0.05));
+              .filter((v) => Math.abs(v - p.price) >= Math.max(3000, p.price * 0.05) &&
+                (!inventoryReactive || signal?.state!=="supply" || isLossPrice || v>p.price));
 
             let bestCand = null;
             for (const candPrice of uniqueCands) {
@@ -18358,15 +18606,16 @@
                 : `${p.name} を ${bestCand.price.toLocaleString()}円 へ値上げ（利益率改善見込）`;
             }
 
-            if (score > bestPriceScore) {
+            if ((inventoryPersonality || inventoryReactive) && (score<=0 || p.price===bestCand.price)) continue;
+            if (score > (bestPriceAct?.ranked ?? -Infinity)) {
               const pricePlan = buildAnnualCashPlan(engine, own, market, pers, { type: "change_price", slot: p.id, price: bestCand.price }, cfCfg);
               bestPriceScore = score;
-              bestPriceAct = { slot: p.id, price: bestCand.price, reason, plan: pricePlan };
+              bestPriceAct = { slot: p.id, price: bestCand.price, reason, plan: pricePlan, ranked:score };
             }
           }
 
           if (bestPriceAct) {
-            addCandidate(4, "change_price", "価格変更", bestPriceScore, { slot: bestPriceAct.slot, price: bestPriceAct.price }, bestPriceAct.reason, bestPriceAct.plan);
+            addCandidate(4, "change_price", "価格変更", bestPriceScore, { slot: bestPriceAct.slot, price: bestPriceAct.price }, bestPriceAct.reason, bestPriceAct.plan, "", bestPriceAct.meta);
           } else {
             addExcluded(4, "価格変更", "価格見直しによる有意な粗利改善なし（またはクールダウン中）");
           }
@@ -19084,7 +19333,11 @@
           const plan = buildAnnualCashPlan(engine, own, market, pers, { type: "improve_product", slot: product.id }, cfCfg);
           if (!plan.payrollDeficitRisk && !plan.contingencyBreached) {
             addCandidate(13, "improve_product", "製品改良", 75 + Math.min(38, value * 90),
-              { slot: product.id, confirm: true }, product.name + " の性能・原価を改善する余地", plan);
+              { slot: product.id, confirm: true }, product.name + " の性能・原価を改善する余地", plan, "", {
+                recovery: inventoryReactive && isInventoryRecovery(inventorySignals.get(product.id)) &&
+                  plan.projectedSoldUnits > baselinePlan.projectedSoldUnits + 1000 &&
+                  plan.postSettlementCash > baselinePlan.postSettlementCash
+              });
           }
         }
         if (promotion) {
@@ -19096,7 +19349,10 @@
             const salesGain = plan.projectedNetSalesMan - baselinePlan.projectedNetSalesMan;
             if (!plan.payrollDeficitRisk && !plan.contingencyBreached && (salesGain > plan.immediateSpend || potential > quote.costMan*3)) {
               addCandidate(14, "advertise", "宣伝", 52 + (medium==="television"?10:0) + Math.min(22, Math.max(0,salesGain / plan.immediateSpend - 1) * 6),
-                { slot: product.id, medium }, product.name + " の主力販売拡大", plan);
+                { slot: product.id, medium }, product.name + " の主力販売拡大", plan, "", {
+                  recovery: inventoryReactive && isInventoryRecovery(inventorySignals.get(product.id)) && salesGain > plan.immediateSpend &&
+                    plan.postSettlementCash > baselinePlan.postSettlementCash
+                });
               break;
             }
           }
@@ -19158,6 +19414,7 @@
         : (own.totalStock < 50 ? "在庫切れ" : (stockCoverMonths < 0.8 ? "不足" : (stockCoverMonths < 2.2 ? "適正" : "潤沢")));
 
       const log = {
+        ...(inventoryReactive ? { inventory:[...inventorySignals.values()], priceDiagnostics } : {}),
         year: own.year,
         month: own.month,
         BE: timing.BE,
@@ -19222,7 +19479,16 @@
     for (const c of log.candidates) {
       const namePad = (c.label + "　　　　　").slice(0, 7);
       const riskStr = c.cashPlan ? ` [${c.cashPlan.riskLevel} 末:${formatManYenShort(c.cashPlan.endCashBeforeSettlement)}]` : "";
-      lines.push(`${namePad} ${String(c.finalScore).padStart(5, " ")}点 (基礎${c.baseScore} × 性格${c.weight} + 乱数${c.noise >= 0 ? "+" : ""}${c.noise})${riskStr}`);
+      lines.push(`${namePad} ${String(c.finalScore).padStart(5, " ")}点 (基礎${c.baseScore} × 性格${c.weight}${c.purpose ? " ["+c.purpose+"/"+c.weightSource+"] × 状況"+c.situation : ""} + 乱数${c.noise >= 0 ? "+" : ""}${c.noise})${riskStr}`);
+    }
+    for (const signal of log.inventory || []) {
+      lines.push("在庫判断 "+signal.key+" "+signal.state+" "+JSON.stringify(signal.latest) +
+        " 基準販売 "+(signal.baseline??"—")+" 季節比 "+JSON.stringify(signal.seasonalFactor));
+    }
+    for (const price of log.priceDiagnostics || []) {
+      lines.push("価格対抗 "+price.slot+" 原因 "+price.cause.join("/")+" 競合 "+price.competitors.map(r=>r.name+" "+r.price+"円").join(" / "));
+      for (const row of price.comparisons) lines.push("  "+row.price+"円 自社 "+row.portfolioSold+
+        "台 / 粗利 "+Math.round(row.portfolioGross)+"万円 "+row.reason+(row.emergency?" 緊急":""));
     }
     if (Array.isArray(log.researchComparisons) && log.researchComparisons.length > 0) {
       lines.push("--- 研究開発候補比較 ---");
@@ -21387,6 +21653,17 @@
         const v=$("pipePrice");if(v.value&&v.reportValidity())runEngineCommand(4,{slot,price:Number(v.value)})};
     }});
   }
+  function deliveryReservationCard(reservation) {
+    const { contract, product } = reservation;
+    const reserved = reservedDeliveryStock(reservation);
+    const left = Math.max(0, contract.deadline - careerNow(engine) + 1);
+    return `<span class="delivery-card-body">
+      <span class="delivery-card-title"><b>納品準備中</b> ${escapeHtml(product.name)}</span>
+      <progress aria-label="納品用在庫" value="${reserved}" max="${contract.quantity}"></progress>
+      <span class="delivery-card-numbers">${reserved.toLocaleString()}／${contract.quantity.toLocaleString()}台　残り${left}ターン</span>
+    </span>`;
+  }
+
   function renderPcDock() {
     const grid = $("pcDockGrid");
     if (!grid) return;
@@ -21394,6 +21671,7 @@
 
 
     const b=engine.plant?.[engine.PM]||emptyPlant();
+    const reservation = activeDeliveryReservation(engine);
     for (const [pos,u] of b.order.entries()) {
       const j=b.jobs.find(x=>x.cmd===2?x.slot===u:x.extra===u);
       if(b.jobs.some(x=>x.cmd===2&&x.extra===u))continue;
@@ -21416,13 +21694,14 @@
           j.cmd===2?pendingForm(j):stopForm(j.slot,true)};
         grid.appendChild(btn);continue;
       }
-      btn.className = "pc-dock-card" + (dev ? "" : " empty");
+      const preparingDelivery = reservation?.product.id === u;
+      btn.className = "pc-dock-card" + (preparingDelivery ? " delivery-job" : dev ? "" : " empty");
       if (btn.setAttribute) btn.setAttribute("data-dock-slot", String(u));
       btn.title = dev
         ? `NO.${u} ${engine.PN[u]} (${bits}bit / 定価 ${formatYen(price)}) — タップで生産・価格変更・中止`
         : `NO.${u} 空き枠 — タップして新規パソコンを開発`;
 
-      btn.innerHTML = `
+      btn.innerHTML = preparingDelivery ? deliveryReservationCard(reservation) : `
         ${renderPcIcon(dev ? bits : 0, { small: true })}
         <span class="pc-dock-info">
           <span class="pc-dock-top">
@@ -25351,6 +25630,8 @@
             const overBudget = engine.bugFixMode && cost > curCash;
             const curStock = Math.floor(engine.SD[selectedSlot][2]);
             const afterStock = curStock + q;
+            const reservation = activeDeliveryReservation(engine);
+            const reserved = reservation?.product === prodObj ? reservedDeliveryStock(reservation, afterStock) : null;
             const pred = engine.predictMonthlyMarket({
               companyId: engine.PM,
               overrides: { slotOverrides: { [selectedSlot]: { addStock: q } } }
@@ -25363,6 +25644,7 @@
             hint.className = "hint-box num" + (overBudget ? " danger" : (afterCash < 0 ? " warn" : ""));
             hint.innerHTML =
               `必要費用: <strong>${formatManYen(cost)}</strong> ／ 生産後残高: <strong>${formatManYen(afterCash)}</strong> ／ 獲得技術: <strong>+${prodTechGain.toLocaleString()}</strong><br>` +
+              (reserved === null ? "" : `生産後の納品用確保: <strong>${reserved.toLocaleString()}／${reservation.contract.quantity.toLocaleString()}台</strong><br>`) +
               `生産後在庫: <strong>${afterStock.toLocaleString()}台</strong> → 予測販売台数: <strong>${predSold.toLocaleString()}台</strong>（想定需要 約${uncDem.toLocaleString()}台）<br>` +
               `<span style="font-size:10.5px;color:#475569;">※現在の公開市場に基づく参考予測です。他社の行動により実際の販売台数は変動します。</span>` +
               (overBudget ? `<br><strong>※ ${TEXTS.noMoney}（資金MAX以内にしてください）</strong>` : "");
@@ -25843,7 +26125,9 @@
     const total = product.lastSold;
     if (!Number.isFinite(sold) || sold < 0 || !Number.isFinite(total) || total < sold ||
         (rank ? rank.sold !== total || rank.soldBySegment?.[segment] !== sold : total !== 0)) return null;
-    return { month, sold, share: sold / demand, total, stock: product.stock, price: rank?.price ?? product.price };
+    const reservation = activeDeliveryReservation(engine);
+    const reserved = reservation?.product.id === product.id ? reservedDeliveryStock(reservation) : 0;
+    return { month, sold, share: sold / demand, total, stock: product.stock - reserved, price: rank?.price ?? product.price };
   }
 
   function getAdvisorSalesReason(product, segment, sample, market, min) {
@@ -26008,6 +26292,7 @@
   function persistContractUi() {
     saveAutosave();
     renderStatusDock();
+    renderPcDock();
     renderContractButton();
   }
 
@@ -26165,6 +26450,7 @@
     const { amount, current, stock, ready, taxMayChange } = contractPreview(c, item);
     const terms = contractTerms(c);
     const shortage = Math.max(0, c.quantity - stock);
+    const reserved = reservedDeliveryStock(activeDeliveryReservation(engine));
     const undecidedOrder = c.status === "offer" && c.termsVersion >= 13 && !custom && !immediate;
     const success = c.successReputation ?? (undecidedOrder && ready ? CONTRACT_CONFIG.immediateReputation : terms.success);
     const reputation = "成功 ＋" + success + (terms.failure ? " ／ 失敗 −" + Math.abs(terms.failure) : "");
@@ -26179,8 +26465,9 @@
       (era ? contractEraDetail(c, item) : "") +
       (custom ? dt("指定用途・BIT", MARKET_SEGMENTS_CONFIG.segments[c.segment].label + " ／ " + c.bits + "BIT") : "") +
       target + dt("注文台数", contractNumber(c.quantity) + "台") +
-      (item ? dt("現在庫", contractNumber(stock) + "台") +
-        (!immediate ? dt("不足台数", contractNumber(shortage) + "台") : "") : "") +
+      (item ? dt("現在庫", contractNumber(stock) + "台") : "") +
+      dt("納品用確保台数", contractNumber(reserved) + "台") +
+      dt("不足台数", contractNumber(shortage) + "台") +
       dt("評判", reputation, "contract-reputation");
     const capacity = c.status === "active" && shortage > 0 && !immediate
       ? dt("月産目安（通常）", contractNumber(engine.getMaxProduction(engine.PM, { withEvents: false })) + "台") : "";
@@ -26215,7 +26502,7 @@
     if (requiredCash > 0 && requiredCash > engine.ST[engine.PM][0]) {
       warning.push({ text: "現在の運営金では必要な" + (missingCustom ? "開発・" : "") + "生産費が不足する可能性があります。", alert: true });
     }
-    if (shortage && !immediate) warning.push({ text: "納入まで在庫は通常販売されます。" });
+    warning.push({ text: "受注後は納品に必要な在庫が優先的に確保されます。" });
 
     return '<div class="contract-brief"><div class="hint-box contract-card">' + customer + '<dl>' + delivery +
       capacity + '</dl></div><div class="hint-box contract-card">' + comparison +
@@ -28855,7 +29142,7 @@
     getResearchTierSpec, calcDevCostFromTech, calculateTechnologyGain,
     computeRemainingFiscalTiming, projectFuturePayroll, buildAnnualCashPlan, cpuEstimateMarket, cpuEstimatedSegmentDemands,
     buildCpuRollingDemandForecast, estimateCpuSellableMonthlyDemand, generateCpuHireCandidates, evaluateRolling12MonthWorkforcePlan,
-    createSeededRng, runAutoSimulation, formatCpuDecisionLog, formatCompanyActionMessage, formatStackedActionText,
+    createSeededRng, runAutoSimulation, formatCpuDecisionLog, CPU_INVENTORY_FEATURES, CPU_INVENTORY_PERSONALITY, cpuInventoryObservation, cpuReactivePrices, cpuPublicPriceModel, formatCompanyActionMessage, formatStackedActionText,
     formatSingleAlertMessage, buildSecretaryAlertSummary, renderTopAlertChip, renderRciGauge, buildMarketSalesComment,
     isPriceChangeEvent, formatSegmentSalesSummary, formatProductLastMonthSales,
     getFilteredDemandHistory, openDevResultModal, marketInfoUIState,

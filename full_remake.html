@@ -4924,6 +4924,46 @@
   .report-stack-bubble .product-name-color, #advisorList .product-name-color {
     color: color-mix(in srgb, var(--product-name-color) 42%, #fff);
   }
+
+  .market-requirements { display:grid; grid-template-columns:minmax(0,1fr); gap:3px; min-width:0; color:#334155; font-size:11px; line-height:1.2; }
+  .market-req-caption { color:#475569; font-size:11px; }
+  .market-req-item { min-width:0; display:grid; gap:1px; }
+  .market-req-title { display:flex; column-gap:4px; align-items:baseline; white-space:nowrap; }
+  .market-req-metric { margin-left:auto; font-weight:800; }
+  button.market-req-metric {
+    border:0; padding:2px 0; background:none; font:inherit; font-weight:800;
+    white-space:nowrap; cursor:pointer; touch-action:manipulation;
+  }
+  button.market-req-metric:focus-visible { outline:2px solid #2563eb; outline-offset:1px; }
+  .market-fit-line { display:flex; align-items:center; gap:5px; }
+  .market-fit-line .spec-bar-track { flex:1; min-width:0; height:7px; }
+  .market-fit-value { min-width:3ch; text-align:right; font-weight:700; white-space:nowrap; }
+  .market-req-short { color:#991b1b; font-weight:750; }
+  .market-req-recovered { color:#166534; }
+  .improvement-specs { display:flex; flex-wrap:wrap; gap:2px 8px; margin:4px 0; }
+  .price-market-preview { padding:5px 0; }
+  @media (max-width: 600px) {
+    .price-market-preview { margin-inline:-15px; }
+    .dev-result-box > .market-requirements, .hint-box > .market-requirements { margin-inline:-10px; }
+    .market-req-title { font-size:10.5px; column-gap:2px; }
+    .market-req-title > * { font-feature-settings:"palt"; letter-spacing:-0.30px; }
+    .market-req-title button.market-req-metric { letter-spacing:-0.30px; }
+    .market-req-both { font-size:10px; column-gap:1px; }
+    .market-req-both > *, .market-req-both button.market-req-metric { letter-spacing:-0.48px; }
+  }
+  .hire-range-value { font-size:1.25em; }
+  #mHireCount { margin:4px 0 0; min-height:32px; }
+  .hire-range-ends { display:flex; justify-content:space-between; color:#475569; font-size:11px; }
+  .market-modal-actions {
+    position:sticky; bottom:0; z-index:1;
+    background:#eef1f6; padding:4px; border-radius:6px;
+  }
+  .hire-context, .hire-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  .hire-modes { padding:0; margin:8px 0; border:0; min-width:0; }
+  .hire-modes label { display:flex; align-items:center; gap:8px; padding:7px 0; }
+  .hire-limit { margin-bottom:8px; }
+  .hire-limit[hidden] { display:none; }
+
 </style>
 </head>
 <body>
@@ -5454,8 +5494,8 @@
   //    ※将来企業数を増やす場合も COMPANY_DEFS と CPU_AI_CONFIG の拡張で対応可能
   // =========================================================================
   const MAX_PRODUCT_SLOTS = 8;
-  const RULES_SIGNATURE = "GAMEPLAY-05I4B1-INVENTORY-REACTIVE-CPU-CANDIDATE-1";
-  const UI_BUILD_SIGNATURE = "GAMEPLAY-05I4B1-INVENTORY-REACTIVE-CPU-CANDIDATE-1";
+  const RULES_SIGNATURE = "GAMEPLAY-05I5A-REPUTATION-ADVERTISING-BALANCE-CANDIDATE-1";
+  const UI_BUILD_SIGNATURE = "GAMEPLAY-05I4B2B-FINAL-UI-POLISH-CANDIDATE-1";
 
   // 企業評判設定（GAMEPLAY-04D4A CORPORATE_REPUTATION_V1：初期値・係数・増減・イベント重みを集約）
   const REPUTATION_CONFIG = Object.freeze({
@@ -5463,7 +5503,7 @@
     max: 100,
     neutral: 50,
     initialByCompany: Object.freeze({ 1: 90, 2: 70, 3: 60, 4: 35, 5: 10 }),
-    segmentWeights: Object.freeze({ home: 0.50, business: 0.30, game: 0.20, professional: 0.10 }),
+    segmentWeights: Object.freeze({ home: 0.20, business: 0.20, game: 0.10, professional: 0.20 }),
     decayPoints: Object.freeze([[0, .25], [20, .50], [40, .75], [60, 1], [80, 1.50], [90, 2], [100, 2]].map(Object.freeze)),
     actions: Object.freeze({
       develop: 3,
@@ -6870,7 +6910,7 @@
       replacementBandRatio: 0.65,
       cheapPriceBonus: 0.3
     }),
-    advertisingBoost: Object.freeze({ home: 0.5, game: 0.3, business: 0.1, professional: 0.05 }),
+    advertisingBoost: Object.freeze({ home: 0.5, game: 0.3, business: 0.25, professional: 0.15 }),
     advertising: Object.freeze({
       magazine: Object.freeze({ label: "雑誌広告", costMan: 50000, gain: 15 }),
       retail: Object.freeze({ label: "店頭キャンペーン", costMan: 150000, gain: 35 }),
@@ -21556,6 +21596,7 @@
   }
 
   let modalDialogue = null;
+  let activeModalDialogueOptions = null;
   let modalTypeTimer = null;
   const modalDialogueViews = new Map();
 
@@ -21577,6 +21618,7 @@
 
   function setModalDialogue({ message, role = "secretary", mood = "normal", speaker, animate = false }) {
     stopModalTyping();
+    activeModalDialogueOptions = { message, role, mood, speaker, animate };
     const key = JSON.stringify([$("modalTitle").textContent, message, role, mood, speaker]);
     let view = modalDialogueViews.get(key);
     if (!view) {
@@ -21645,10 +21687,22 @@
   function pendingForm(j,price=false){
     const slot=j.slot,p=j.plan;
     openModal(price?"開発中の価格変更":"開発中",`<p class="hint-box">${escapeHtml(j.name)} ／ ${pipeDate(j.due)}完成予定<br>定価 ${formatYen(p.price)} ・ 認知度 ${Math.round(p.awareness)}<br>生産・販売・改良は完成後に可能です。</p>
-      ${price?`<label>新しい定価（円）<input class="ui-input" type="number" min="0" id="pipePrice" value="${p.price}"></label>`:
+      ${price?`<label>新しい定価（円）<input class="ui-input" type="number" min="0" id="pipePrice" value="${p.price}"></label>
+        <div id="pipeMarketPreview"></div>`:
       '<button class="ui-btn" id="pipeAd">宣伝</button><button class="ui-btn danger" id="pipeStop">開発中止</button>'}
-      <button class="ui-btn primary" id="pipeOK">${price?"価格を変更する（1手番）":"価格変更"}</button>`,{onReady:()=>{
+      <div class="${price ? "market-modal-actions" : ""}"><button class="ui-btn primary" id="pipeOK">${price?"価格を変更する（1手番）":"価格変更"}</button></div>`,{onReady:()=>{
       if(!price){$("pipeAd").onclick=()=>openCommandForm(14,{slot});$("pipeStop").onclick=()=>stopForm(slot)}
+      if (price) {
+        const input = $("pipePrice");
+        const refresh = () => {
+          $("pipeMarketPreview").innerHTML = p.expectedSpecs
+            ? buildSegmentFitBarsHtml(p.expectedSpecs, input.value !== "" && input.validity.valid ? input.valueAsNumber : null,
+                { presetId: p.presetId, expected: true, advice: "pending" })
+            : '<p class="hint-box">この開発計画には期待性能の記録がありません。</p>';
+        };
+        input.addEventListener("input", refresh);
+        refresh();
+      }
       $("pipeOK").onclick=()=>{if(!price)return pendingForm(j,true);
         const v=$("pipePrice");if(v.value&&v.reportValidity())runEngineCommand(4,{slot,price:Number(v.value)})};
     }});
@@ -21921,37 +21975,125 @@
   }
 
 
+
+
+  function marketRequirementLabel(gate) {
+    const ratio = Math.round(100 * gate.actualQualityQ / gate.minQualityQ);
+    const percent = gate.qualityOk ? Math.max(100, ratio) : Math.min(99, ratio);
+    const cpu = "必要CPU " + Math.ceil(gate.minCpu - 1e-9);
+    const quality = "必要性能 " + percent + "%";
+    return gate.cpuOk ? quality : gate.qualityOk ? cpu : cpu + "／" + quality;
+  }
+
   function buildSegmentFitBarsHtml(specs, price, opts = {}) {
     if (!specs) return "";
-    const curYear = (engine && Number.isInteger(engine.BC)) ? engine.BC : 1989;
-    const curMonth = (engine && Number.isInteger(engine.BE)) ? calcDisplayMonth(engine.BE > 0 ? engine.BE : 1) : 4;
+    const curYear = engine.BC;
+    const curMonth = calcDisplayMonth(engine.BE > 0 ? engine.BE : 1);
     const minReq = computeDateMinimumRequirements(curYear, curMonth, MARKET_LIFECYCLE_CONFIG);
-    const reqMult = (engine && typeof engine.getCurrentRequirementMultipliers === "function")
-      ? engine.getCurrentRequirementMultipliers()
-      : null;
-    const rep = opts && opts.reputation !== undefined
-      ? normalizeReputation(opts.reputation, REPUTATION_CONFIG)
-      : (engine && engine.PM ? engine.getCompanyReputation(engine.PM) : REPUTATION_CONFIG.neutral);
-    const fits = evaluateProductFits({ specs, price, presetId:opts.presetId, promotionMultiplier: 1, reputation: rep }, MARKET_SEGMENTS_CONFIG, reqMult, minReq);
+    const reqMult = engine.getCurrentRequirementMultipliers();
+    const rep = opts.reputation !== undefined ? normalizeReputation(opts.reputation, REPUTATION_CONFIG)
+      : engine.PM ? engine.getCompanyReputation(engine.PM) : REPUTATION_CONFIG.neutral;
+    const fitsFor = values => Number.isFinite(price) && price >= 0 ? evaluateProductFits({
+      specs: values, price, presetId: opts.presetId, promotionMultiplier: 1, reputation: rep
+    }, MARKET_SEGMENTS_CONFIG, reqMult, minReq) : null;
+    const fits = fitsFor(specs);
+    const priorFits = opts.beforeSpecs ? fitsFor(opts.beforeSpecs) : null;
+    const pctAt = (scores, sid) => scores ? Math.round((Number(scores[sid]) || 0) * 100) : null;
     return `
-      <div class="spec-bar-list num">
-        ${MARKET_SEGMENT_IDS.map((sid) => {
+      <div class="market-requirements num">
+        <div class="market-req-caption">${curYear}年${curMonth}月基準の4部門適合度${opts.expected ? " ／ 期待値・完成時は変動" : ""}</div>
+        ${MARKET_SEGMENT_IDS.map(sid => {
           const seg = MARKET_SEGMENTS_CONFIG.segments[sid];
-          const gate = checkProductMinimumRequirements({ specs }, sid, minReq, MARKET_SEGMENTS_CONFIG, MARKET_LIFECYCLE_CONFIG);
-          const pct = Math.round((Number(fits[sid]) || 0) * 100);
-          const valHtml = !gate.ok
-            ? `<span style="color:#dc2626;font-size:10px;font-weight:800;">最低性能未達</span>`
-            : `${pct}%`;
-          return `
-            <div class="spec-bar-row">
-              <span class="spec-bar-label" style="color:${seg.color};">${escapeHtml(seg.label)}</span>
-              <span class="spec-bar-track"><span class="spec-bar-fill" style="width:${pct}%;background:${seg.color};"></span></span>
-              <span class="spec-bar-val">${valHtml}</span>
+          const gate = checkProductMinimumRequirements({ specs }, sid, minReq);
+          const prior = opts.beforeSpecs && checkProductMinimumRequirements({ specs: opts.beforeSpecs }, sid, minReq);
+          const pct = pctAt(fits, sid);
+          const beforePct = pctAt(priorFits, sid);
+          const value = escapeHtml(marketRequirementLabel(gate));
+          const metric = gate.ok
+            ? `<span class="market-req-metric" title="部門性能の最低要求に対する充足率">${value}</span>`
+            : `<button class="market-req-metric market-req-short" type="button" data-market-advice="${opts.advice || "general"}"
+                ${Number.isInteger(opts.slot) ? `data-advice-slot="${opts.slot}"` : ""}
+                aria-label="${escapeHtml(seg.label)} ${value}。開発部長に相談">${value}</button>`;
+          return `<div class="market-req-item" data-segment="${sid}">
+            <div class="market-req-title${!gate.cpuOk && !gate.qualityOk ? " market-req-both" : ""}"><strong style="color:${seg.color};">${escapeHtml(seg.label)}</strong>
+              ${!gate.ok ? `<span class="market-req-short">${escapeHtml(gate.reason)}</span>`
+                : prior && !prior.ok ? '<strong class="market-req-recovered">未達 → 合格</strong>' : ""}
+              ${metric}
             </div>
-          `;
+            <div class="market-fit-line">
+              <span class="spec-bar-track" aria-hidden="true"><span class="spec-bar-fill" style="width:${pct ?? 0}%;background:${seg.color};"></span></span>
+              <span class="market-fit-value">${pct === null ? "価格不明" : (beforePct === null ? "" : beforePct + "% → ") + pct + "%"}</span>
+            </div>
+          </div>`;
         }).join("")}
-      </div>
-    `;
+      </div>`;
+  }
+
+  function marketAdviceText(mode, slot, sid) {
+    const company = engine.PM;
+    const label = MARKET_SEGMENTS_CONFIG.segments[sid].label;
+    const product = Number.isInteger(slot) && engine.products[company]?.[slot];
+    const generalAdvice = "部門性能の％は最低要求に対する充足率です。販売適合度とは別に、CPUの条件も確認してください。";
+    if (mode === "design") return label + "では、今の設計の期待性能が不足しています。設計タイプの変更や技術研究を検討してください。";
+    if (mode === "pending") return label + "では、この計画の期待性能が不足しています。完成性能を確認してから、改良や次の設計をご検討ください。";
+    if (!["completed", "improvement"].includes(mode) || !product?.developed) return generalAdvice;
+    const stockPlan = engine.ST[company];
+    const option = expectedImprovement(product, stockPlan[6]);
+    if (!option) return generalAdvice;
+    if (jobFor(engine, company, slot)) return "この機種は作業中です。完了後に性能をご確認ください。";
+    if (!vacant(engine, company).length) return "改良を始めるには空き枠が1つ必要です。";
+    if (stockPlan[0] < option.costMan) return "今の資金では改良を始められません。";
+    const projected = applyImprovementDesign(product, option.expectedSpecs, option.expectedUnitCost).specs;
+    let date = { year: engine.BC, month: calcDisplayMonth(engine.BE > 0 ? engine.BE : 1) };
+    let passing = 0;
+    for (let i = 0; i < 3; i++) {
+      date = getNextCalendarYearMonth(date.year, date.month);
+      if (checkProductMinimumRequirements({ specs: projected }, sid, date).ok) passing++;
+    }
+    const step = mode === "improvement" ? "表示中の改良" : "一度の改良";
+    const view = label + "では、";
+    return passing === 3 ? view + step + "で届く見込みがあります。期待値での判断です。"
+      : passing > 0 ? view + step + "で届くかは微妙です。完了時期によって変わります。"
+      : view + "現在の技術力では" + step + "で届く見込みは低いです。";
+  }
+
+  let marketAdvice = null;
+  function clearMarketAdvice(restore) {
+    if (!marketAdvice) return;
+    const { displayed, prior, observer } = marketAdvice;
+    marketAdvice = null;
+    observer.disconnect();
+    if (restore && modalDialogue === displayed && prior) setModalDialogue(prior);
+  }
+
+  $("modalBody").addEventListener("click", event => {
+    const target = event.target.closest("[data-market-advice]");
+    if (!target) return;
+    const same = marketAdvice?.target === target;
+    clearMarketAdvice(true);
+    if (same) return;
+    const sid = target.closest("[data-segment]").dataset.segment;
+    const prior = activeModalDialogueOptions;
+    const message = marketAdviceText(target.dataset.marketAdvice, Number(target.dataset.adviceSlot), sid);
+    setModalDialogue({ role: "engineer", speaker: "開発部長", message });
+    const observer = new MutationObserver(() => {
+      if (!target.isConnected) clearMarketAdvice(true);
+    });
+    observer.observe($("modalBody"), { childList: true, subtree: true });
+    marketAdvice = { displayed: modalDialogue, prior, observer, target };
+  });
+
+  function matchingResultProduct(info) {
+    const product = engine.products[engine.PM]?.[info.slot];
+    return product?.developed && product.name === info.name && product.bits === info.bits &&
+      product.presetId === info.presetId &&
+      PRODUCT_DESIGN_CONFIG.specKeys.every(key => product.specs?.[key] === info.specs?.[key]) ? product : null;
+  }
+
+  function resultPrice(info) {
+    const price = matchingResultProduct(info)?.price;
+    if (Number.isFinite(price) && price >= 0) return price;
+    return Number.isFinite(info.price) && info.price >= 0 ? info.price : null;
   }
 
   // 常時表示 問屋需給（翌月見込み）インジケーターの描画（読み取り専用・副作用ゼロ・未来乱数非参照）
@@ -22179,7 +22321,7 @@
     [/^製造中止/, "engineer", "製造を中止するパソコンを選んでください。"],
     [/^宣伝/, "sales", "宣伝する製品と広告の方法を選んでください。"],
     [/^パソコン売る/, "sales", "今月の販売促進を行いますか？"],
-    [/^社員募集/, "general_affairs", "今月の募集希望人数をお決めください。採用結果は月末にお伝えします。"],
+    [/^社員募集/, "general_affairs", "募集方法をお選びください。採用結果は月末にお伝えします。"],
     [/^給料変える/, "general_affairs", "社員の月給を決めてください。"],
     [/^研究開発/, "engineer", "研究開発に投入する予算をお選びください。"],
     [/^市場情報/, "sales", "国内市場の需要と販売状況をご確認いただけます。"],
@@ -22215,6 +22357,7 @@
     dialogue = null
   } = {}) {
     closeCategoryMenu();
+    clearMarketAdvice(false);
     stateUI.modalOnClose = typeof onClose === "function" ? onClose : null;
     stateUI.modalHeaderCloseAction = typeof onHeaderClose === "function" ? onHeaderClose : null;
     const heading = $("modalTitle");
@@ -22264,6 +22407,7 @@
   }
 
   function closeModal({ invokeOnClose = true } = {}) {
+    clearMarketAdvice(false);
     $("ovModal").classList.remove("active");
     clearContractHeading();
     stopModalTyping();
@@ -24735,13 +24879,15 @@
             <option value="${id}">${ad.label} ／ ${formatManYen(engine.getAdvertisingQuote(id).costMan)} ／ 認知度 +${ad.gain} ／ 評判 +${getAdvertisingReputationGain(id)}</option>`).join("")}
         </select>`}
       <div id="mManagementPreview" class="hint-box num"></div>
-      <button id="mExec" class="ui-btn primary" type="button">${improvement ? "改良を開始する" : "宣伝を実行する"}</button>
-      <button id="mCancel" class="ui-btn" type="button">キャンセル</button>
+      ${improvement ? '<div id="mImprovementMarket" class="hint-box"></div>' : ""}
+      <div class="${improvement ? "market-modal-actions" : ""}"><button id="mExec" class="ui-btn primary" type="button">${improvement ? "改良を開始する" : "宣伝を実行する"}</button>
+      <button id="mCancel" class="ui-btn" type="button">キャンセル</button></div>
     `, {
       onReady: () => {
         const selector = $("mManagementProduct");
         const medium = $("mAdvertisingMedium");
         const info = $("mManagementPreview");
+        const market = $("mImprovementMarket");
         const exec = $("mExec");
         const refresh = () => {
           const product = products.find((entry) => entry.id === Number(selector.value));
@@ -24751,6 +24897,7 @@
           info.classList.toggle("warn", !canAfford);
           if (!option) {
             info.textContent = "この機種は対象にできません。";
+            if (market) market.innerHTML = "";
             return;
           }
           const cost = option.costMan;
@@ -24761,6 +24908,15 @@
           const contractNotice = improvement && engine.contracts.current?.status === "active" &&
             engine.contracts.current.slot === product.id ? " ／ 契約用の在庫も廃棄されます。納期は変わりません。" : "";
           info.textContent = `費用 ${costText} ／ ${details}${canAfford ? "" : " ／ 資金不足"}${contractNotice}`;
+          if (market) {
+            const expected = applyImprovementDesign(product, option.expectedSpecs, option.expectedUnitCost).specs;
+            const labels = { cpu: "CPU", graphics: "映像", sound: "音響", memory: "メモリ" };
+            const stats = PRODUCT_DESIGN_CONFIG.specKeys.map(key =>
+              `<span>${labels[key]} ${product.specs[key]} → <strong>${expected[key]}</strong></span>`).join("");
+            market.innerHTML = `<strong>現在 → 改良後の期待性能</strong><div class="improvement-specs num">${stats}</div>` +
+              buildSegmentFitBarsHtml(expected, product.price,
+                { presetId: product.presetId, expected: true, beforeSpecs: product.specs, advice: "improvement", slot: product.id });
+          }
         };
         selector.addEventListener("change", refresh);
         medium?.addEventListener("change", refresh);
@@ -24797,6 +24953,11 @@
         refresh();
       }
     });
+  }
+
+  function recruitmentOutlookText(expected) {
+    if (expected > 0 && expected < 50) return "100人未満";
+    return `約${(Math.round(expected / 100) * 100).toLocaleString()}人`;
   }
 
   function openCommandForm(cmdId, opts = {}) {
@@ -25149,12 +25310,15 @@
           <small id="mDevNameNotice" role="status" hidden>この名称は既に使われています。そのまま開発できます。</small>
         </div>
 
+        <div id="mDevDetails" class="hint-box num"></div>
+
         <div class="slider-group">
           <div class="slider-top-row">
             <label for="mDevPrice">1台あたり定価（円）</label>
             <input id="mDevPrice" class="slider-num-input num" type="number" inputmode="numeric" min="0" step="1000" value="${currentPrice}">
           </div>
           <input id="mDevPriceRange" class="ui-range" type="range" min="0" max="${Math.max(500000, currentPrice * 3)}" step="1000" value="${currentPrice}">
+          <div id="mDevMarket" class="price-market-preview"></div>
           <div class="preset-row">
             <button type="button" class="preset-btn" data-mode="cost" data-mult="1.2">期待原価×1.2</button>
             <button type="button" class="preset-btn" data-mode="cost" data-mult="1.45">期待原価×1.45</button>
@@ -25165,7 +25329,7 @@
 
         <div id="mDevPreview" class="hint-box num"></div>
 
-        <div style="display:flex;gap:8px;">
+        <div class="market-modal-actions" style="display:flex;gap:8px;">
           <button id="mExec" class="ui-btn primary" type="button" style="flex:1;">開発を開始する</button>
           <button id="mCancel" class="ui-btn" type="button" style="flex:1;">キャンセル</button>
         </div>
@@ -25175,6 +25339,7 @@
           const inpPrice = $("mDevPrice");
           const rngPrice = $("mDevPriceRange");
           const preview = $("mDevPreview");
+          const details = $("mDevDetails");
           const input = $("mDevName");
           const nameNotice = $("mDevNameNotice");
           let automaticName = true;
@@ -25242,14 +25407,17 @@
               return `<span class="spec-mini-chip">${lbl} <strong>${ev}</strong> <span style="color:#64748b;">(${mn}〜${mx})</span></span>`;
             }).join("") : "";
 
+            $("mDevMarket").innerHTML = exp ? buildSegmentFitBarsHtml(exp.expectedSpecs, p,
+              { reputation: previewRep, presetId: selectedPreset, expected: true, advice: "design" }) : "";
             preview.className = "hint-box num" + ((!canAfford || occupied) ? " danger" : (expProfit < 0 ? " warn" : ""));
-            preview.innerHTML =
+            details.className = preview.className;
+            details.innerHTML =
               `<strong>開発 ${PIPE_MONTHS[selectedBits]}か月 ・ ${pipeDate(careerNow(engine)+PIPE_MONTHS[selectedBits])}完成予定</strong><br>開発費（確定）: <strong>${formatManYen(dc)}</strong>${eventCost}${canAfford ? "" : " <strong>[資金不足]</strong>"} ／ 完成時技術: <strong>+${devTechGain.toLocaleString()}</strong> ／ 設計: <strong>${escapeHtml(presetSpec ? presetSpec.label : selectedPreset)}</strong><br>` +
               `期待1台原価: <strong>${formatYen(expUc)}</strong> <span style="color:#64748b;">(想定幅 ${formatYen(ucRange.min)}〜${formatYen(ucRange.max)})</span> ／ 期待粗利: <strong>${formatYen(expProfit, { signed: true })}</strong>` +
               (expProfit < 0 ? " <strong>⚠ 期待原価を下回る赤字価格です</strong>" : "") + "<br>" +
               `<div style="margin-top:4px;font-size:10.5px;color:#334155;font-weight:700;">期待性能とぶれ幅（現在技術 ${Math.round(curTech).toLocaleString()} 基準）:</div>` +
-              `<div class="spec-mini-chips" style="margin-bottom:5px;">${specRangeRow}</div>` +
-              (exp ? `<div style="margin-top:4px;"><div style="font-size:10.5px;color:#334155;font-weight:700;margin-bottom:3px;">期待値ベース 4部門適合度（参考）</div>${buildSegmentFitBarsHtml(exp.expectedSpecs, p, { reputation: previewRep, presetId:selectedPreset })}</div>` : "") +
+              `<div class="spec-mini-chips" style="margin-bottom:5px;">${specRangeRow}</div>`;
+            preview.innerHTML =
               `<section class="dev-standard-forecast"><b>標準市場（需給＋50）での販売見込み</b>
                 <dl><div><dt>想定月間販売</dt><dd>約 ${refSales.toLocaleString()}台</dd></div>
                 <div><dt>想定月間粗利益</dt><dd>${formatManYen(grossYen/10000)}</dd></div>
@@ -25439,6 +25607,7 @@
             <input id="mNewPrice" class="slider-num-input num" type="number" inputmode="numeric" min="0" step="1000" value="${currentPrice}">
           </div>
           <input id="mNewPriceRange" class="ui-range" type="range" min="0" max="${Math.max(500000, initAnchor * 3, currentPrice)}" step="1000" value="${currentPrice}">
+          <div id="mPriceMarket" class="price-market-preview"></div>
           <div class="preset-row">
             <button type="button" class="preset-btn" data-mode="cost" data-mult="1.2">原価×1.2</button>
             <button type="button" class="preset-btn" data-mode="cost" data-mult="1.5">原価×1.5</button>
@@ -25449,7 +25618,7 @@
 
         <div id="mPricePreview" class="hint-box num"></div>
 
-        <div style="display:flex;gap:8px;">
+        <div class="market-modal-actions" style="display:flex;gap:8px;">
           <button id="mExec" class="ui-btn primary" type="button" style="flex:1;">定価を変更する</button>
           <button id="mCancel" class="ui-btn" type="button" style="flex:1;">キャンセル</button>
         </div>
@@ -25484,12 +25653,13 @@
             const predSold = it ? it.sold : 0;
             const uncDem = it ? Math.round(it.unconstrainedDemand) : 0;
 
+            $("mPriceMarket").innerHTML = prod?.specs ? buildSegmentFitBarsHtml(prod.specs, p,
+              { presetId: prod.presetId, advice: "completed", slot: selectedSlot }) : "";
             prev.className = "hint-box num" + (profitPerUnit < 0 ? " warn" : "");
             prev.innerHTML =
               `1台原価（固定）: <strong>${formatYen(uc)}</strong> ／ 1台粗利益: <strong>${formatYen(profitPerUnit, { signed: true })}</strong>` +
               (profitPerUnit < 0 ? " <strong>⚠ 赤字価格です</strong>" : "") + "<br>" +
               (prod && prod.specs ? `<div style="margin:3px 0;">${formatSpecsChipsHtml(prod.specs)}</div>` : "") +
-              (prod && prod.specs ? `<div style="margin:4px 0;"><div style="font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px;">この価格での4部門適合度</div>${buildSegmentFitBarsHtml(prod.specs, p, {presetId:prod.presetId})}</div>` : "") +
               `現時点の予測販売台数: <strong>${predSold.toLocaleString()}台</strong>（現在庫 ${stock.toLocaleString()}台 ／ 想定需要 約${uncDem.toLocaleString()}台）<br>` +
               `<span style="font-size:10.5px;color:#475569;">※現在の公開市場に基づく参考予測です。他社の行動により実際の販売台数は変動します。</span>`;
           };
@@ -25697,69 +25867,73 @@
       return;
     }
 
-    // 7: 社員募集（GAMEPLAY-04A：上限10,000人・新経済規模の刻みとプリセットへ接続）
+
+    // 7: 社員募集
     if (cmdId === 7) {
-      const sliderMax = ECONOMY_OPS_CONFIG.maxHirePerTurn;
-      const hireStep = ECONOMY_OPS_CONFIG.hireStep;
-      const hirePresets = ECONOMY_OPS_CONFIG.hirePresets;
-      const curStaff = engine.ST[engine.PM][4];
-      const curSal = engine.ST[engine.PM][5];
+      const maximum = ECONOMY_OPS_CONFIG.maxHirePerTurn;
+      const [, , , , staff, salary] = engine.ST[engine.PM];
+      const month = calcDisplayMonth(engine.BE);
+      const reputation = engine.getCompanyReputation(engine.PM);
+      const outlook = recruitmentOutlookText(expectedRecruitment({ month, salary, staff, reputation }, maximum));
       openModal("社員募集", `
-        <div class="hint-box">社員 ${Math.round(curStaff).toLocaleString()}人 ／ 月給 ${formatManYen(curSal)}<br>
-          通常生産能力 ${productionCapacity(curStaff).toLocaleString()}台 ／ <strong>${laborSeason(calcDisplayMonth(engine.BE))}</strong><br>
-          採用人数は給与・評判・企業規模・今月の採用状況に応じ、月末に確定します。</div>
-        <div class="slider-group">
-          <div class="slider-top-row">
-            <label for="mHireCount">募集希望人数（人）<br><small>上限 ${sliderMax.toLocaleString()}人</small></label>
-            <input id="mHireCount" class="slider-num-input num" type="number" inputmode="numeric" min="0" max="${sliderMax}" step="${hireStep}" value="100">
+        <div class="hint-box">
+          <div class="hire-context num">
+            <span>社員数 ${Math.round(staff).toLocaleString()}人</span>
+            <span>通常生産能力 ${productionCapacity(staff).toLocaleString()}台</span>
+            <span>月給 ${formatManYen(salary)}</span>
+            <span>企業評判 ${formatReputationValue(reputation)}</span>
           </div>
-          <input id="mHireRange" class="ui-range" type="range" min="0" max="${sliderMax}" step="${hireStep}" value="100">
-          <div class="preset-row">
-            ${hirePresets.map((v) => `<button type="button" class="preset-btn" data-add="${v}">+${v.toLocaleString()}</button>`).join("")}
-            <button type="button" class="preset-btn sub" data-add="clear">クリア</button>
-          </div>
+          <p>今月の採用環境：<strong>${laborSeason(month)}</strong><br>
+          <strong id="mHireOutlook">応募見込み：${outlook}</strong><br>
+          他社が募集しなかった場合の目安。採用人数は月末に確定します。</p>
         </div>
-        <div id="mHireHint" class="hint-box num"></div>
-        <div style="display:flex;gap:8px;">
-          <button id="mExec" class="ui-btn primary" type="button" style="flex:1;">募集する</button>
-          <button id="mCancel" class="ui-btn" type="button" style="flex:1;">キャンセル</button>
+        <fieldset class="hire-modes">
+          <legend>募集方法</legend>
+          <label><input id="mHireMax" type="radio" name="hireMode" value="maximum" checked>可能な限り採用する</label>
+          <label><input id="mHireLimited" type="radio" name="hireMode" value="limited">採用人数の上限を指定する</label>
+        </fieldset>
+        <div id="mHireLimit" class="hire-limit" hidden>
+          <div class="slider-top-row">
+            <label for="mHireCount">採用人数の上限</label>
+            <output class="hire-range-value num" id="mHireLimitValue" for="mHireCount">500人</output>
+          </div>
+          <input id="mHireCount" class="ui-range" type="range" min="0" max="1000" step="10" value="500" aria-describedby="mHireHint">
+          <div class="hire-range-ends"><span>0人</span><span>1,000人</span></div>
+          <div id="mHireHint" class="hint-box num" aria-live="polite"></div>
+        </div>
+        <div class="hire-actions">
+          <button id="mExec" class="ui-btn primary" type="button">募集する</button>
+          <button id="mCancel" class="ui-btn" type="button">キャンセル</button>
         </div>
       `, {
-        onReady: (body) => {
-          const inp = $("mHireCount");
-          const rng = $("mHireRange");
+        onReady: () => {
+          const limited = $("mHireLimited");
+          const section = $("mHireLimit");
+          const input = $("mHireCount");
           const hint = $("mHireHint");
-
-          const upd = () => {
-            let n = Math.max(0, Math.floor(Number(inp.value) || 0));
-            const applied = Math.min(sliderMax, n);
-            const curPayroll = curStaff * curSal;
-            const afterPayroll = (curStaff + applied) * curSal;
-            hint.innerHTML = `希望人数をすべて採用した場合の月間人件費
-              <strong>${formatManYen(afterPayroll)}</strong>（現在 ${formatManYen(curPayroll)}）`;
+          const exec = $("mExec");
+          const refresh = () => {
+            section.hidden = !limited.checked;
+            const count = limited.checked ? input.valueAsNumber : maximum;
+            exec.disabled = count === 0;
+            $("mHireLimitValue").textContent = count.toLocaleString() + "人";
+            hint.classList.toggle("warn", count === 0);
+            hint.textContent = count === 0 ? "上限を10人以上に設定してください。"
+              : `上限まで採用した場合の月間人件費 ${formatManYen((staff + count) * salary)}`;
+            return count;
           };
-
-          rng.addEventListener("input", () => { inp.value = rng.value; upd(); });
-          inp.addEventListener("input", () => {
-            const n = Math.max(0, Math.floor(Number(inp.value) || 0));
-            rng.value = String(Math.min(sliderMax, n));
-            upd();
+          $("mHireMax").addEventListener("change", refresh);
+          limited.addEventListener("change", refresh);
+          input.addEventListener("input", refresh);
+          exec.addEventListener("click", () => {
+            if (exec.disabled) return;
+            const count = refresh();
+            if (count === 0) return;
+            exec.disabled = true;
+            runEngineCommand(7, { count });
           });
-          body.querySelectorAll(".preset-btn").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              audio.beepClick();
-              const v = btn.getAttribute("data-add");
-              let next = v === "clear" ? 0 : (Math.max(0, Math.floor(Number(inp.value) || 0)) + Number(v));
-              next = Math.min(sliderMax, next);
-              inp.value = String(next);
-              rng.value = String(Math.min(sliderMax, next));
-              upd();
-            });
-          });
-
-          upd();
-          $("mExec").addEventListener("click", () => runEngineCommand(7, { count: Number(inp.value) }));
           $("mCancel").addEventListener("click", closeModal);
+          refresh();
         }
       });
       return;
@@ -28064,24 +28238,29 @@
     if (labor.pending === null || !["player_turn", "settlement"].includes(engine.phase)) return false;
     const row = labor.history.findLast(item => item.at === labor.pending && item.id === engine.PM);
     if (!row) return false;
-    const belowTarget = row.requested > 0 && row.rate < 0.5;
+    const maximumRecruitment = row.requested === ECONOMY_OPS_CONFIG.maxHirePerTurn;
+    const belowTarget = !maximumRecruitment && row.requested > 0 && row.rate < 0.5;
     const number = n => n.toLocaleString("ja-JP", { maximumFractionDigits: 1 });
     const people = n => Math.round(n).toLocaleString() + "人";
     const message = row.requested === 0 ? "今回の募集希望人数は0人でした。" :
+      row.hired === 0 ? "今月は採用できませんでした。" :
+      maximumRecruitment ? "今月の採用が確定しました。" :
       belowTarget ? "今回は希望を大幅に下回りました。今後の採用時期や給与もご検討ください。" :
-      row.hired === row.requested ? "希望どおり採用できました。" : "今月の採用が確定しました。採用者の給与は翌月から発生します。";
+      row.hired === row.requested ? "希望どおり採用できました。" : "今月の採用が確定しました。";
     openModal("社員募集の結果", `
       <p class="hint-box ${belowTarget ? "warn" : ""}">${Math.floor(row.at / 12)}年${row.at % 12 + 1}月の募集
-        ${belowTarget ? " ／ 希望を大幅に下回りました" : ""}</p>
+        ${maximumRecruitment ? " ／ 可能な限り採用" : belowTarget ? " ／ 希望を大幅に下回りました" : ""}
+        ${row.hired === 0 ? "<br>今月は採用できませんでした。" : ""}</p>
       <table class="info-table num"><tbody>
-        <tr><th>募集人数</th><td>${people(row.requested)}</td></tr>
+        ${maximumRecruitment ? "" : `<tr><th>募集人数</th><td>${people(row.requested)}</td></tr>`}
         <tr><th>実際の採用人数</th><td><strong>${people(row.hired)}</strong></td></tr>
-        <tr><th>採用達成率</th><td>${row.requested ? number(row.rate * 100) + "%" : "—"}</td></tr>
+        ${maximumRecruitment ? "" : `<tr><th>採用達成率</th><td>${row.requested ? number(row.rate * 100) + "%" : "—"}</td></tr>`}
         <tr><th>社員数</th><td>${people(row.before)} → ${people(row.after)}</td></tr>
         <tr><th>通常生産能力</th><td>${number(productionCapacity(row.before))} → ${number(productionCapacity(row.after))}台</td></tr>
         <tr><th>月間人件費増加</th><td>${formatManYen(row.hired * row.salary, { signed: true })}</td></tr>
         <tr><th>技術力獲得</th><td>+${number(row.tech)}</td></tr>
       </tbody></table>
+      <p class="market-req-caption">採用者の給与は翌月から発生します。</p>
       <button id="recruitmentResultClose" type="button" class="ui-btn primary">確認して次へ</button>`, {
       role: "general_affairs", dialogue: { message, mood: belowTarget ? "worried" : row.hired > 0 ? "happy" : "normal" },
       onReady: () => { $("recruitmentResultClose").onclick = () => closeModal(); },
@@ -28179,7 +28358,7 @@
         </div>
         <div class="dev-result-box">
           <h4>4部門 適合度（現在定価基準）</h4>
-          ${buildSegmentFitBarsHtml(devInfo.specs, price, {presetId:devInfo.presetId})}
+          ${buildSegmentFitBarsHtml(devInfo.specs, resultPrice(devInfo), {presetId:devInfo.presetId, advice:"completed", slot:matchingResultProduct(devInfo)?.id})}
         </div>
       </div>
 
@@ -28230,6 +28409,7 @@
     const labels = { cpu: "CPU", graphics: "グラフィック", sound: "サウンド", memory: "メモリ" };
     const cost = Number.isInteger(info.costMan) ? formatManYen(info.costMan) : formatYen(info.costMan * 10000);
     const dialogue = { message: `『${info.name}』の改良が完了しました。性能と1台あたりの原価をご確認ください。`, mood: "happy" };
+    const market = buildSegmentFitBarsHtml(info.specs, resultPrice(info), { presetId: info.presetId, advice: "completed", slot: matchingResultProduct(info)?.id });
     openProductResultModal("製品改良完了！", `
       ${renderProductResultHero(info, `改良費 ${cost}`)}
       <table class="info-table num">
@@ -28243,12 +28423,13 @@
           ${info.reputationChange ? `<tr><th>企業評判</th><td>${formatReputationValue(info.reputationChange.before)} → <strong>${formatReputationValue(info.reputationChange.after)}</strong>（${formatReputationDelta(info.reputationChange.delta)}）</td></tr>` : ""}
         </tbody>
       </table>
+      <div class="dev-result-box"><h4>4部門 適合度（現在定価基準）</h4>${market}</div>
     `, onContinue, "次へ", dialogue);
   }
 
   function openProductResultModal(title, html, onContinue, nextLabel = "確認して次へ", dialogue = null) {
     openModal(title, `${html}
-      <button id="mDevResultClose" class="ui-btn primary" type="button">${nextLabel}</button>
+      <div class="market-modal-actions"><button id="mDevResultClose" class="ui-btn primary" type="button">${nextLabel}</button></div>
     `, {
       wide: true,
       role: "engineer",
@@ -28364,7 +28545,9 @@
       ? ` ／ ${salesEv.year}年${salesEv.month}月末の自社販売 ${Math.floor(salesEv.totalSold).toLocaleString()}台`
       : "";
     const researchChant = cmdId === 9 ? RESEARCH_CHANT + " ／ " : "";
-    const playerSummaryText = researchChant + res.message + extra;
+    const commandMessage = cmdId === 7 && params.count === ECONOMY_OPS_CONFIG.maxHirePerTurn
+      ? "可能な限り採用する条件で社員を募集しました。" : res.message;
+    const playerSummaryText = researchChant + commandMessage + extra;
     const moodCtx = { cmdId, cmdResult: res, phase: engine.phase, settlement: engine.lastSettlement };
 
     let mainRendered = false;
